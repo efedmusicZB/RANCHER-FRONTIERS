@@ -1,6 +1,10 @@
-# Windlass Encore — implementation and playtest
+# Implementation and playtest
 
-**The release is one [standalone HTML file](RANCHER_FRONTIERS.html).** The game, procedural geometry, interface and synthesized score are embedded. SHA-256 `13942c7f559980a8c6502834ecd1a337d5ccbe938eb762d6956b2f3a33173801`.
+The mobile release has its own phone journeys, rendering measurements and device coverage. [Mobile Adventure report](MOBILE.md)
+
+## Windlass Encore release record
+
+The preceding Windlass Encore release bundled its procedural geometry, interface and synthesized score in a single HTML file. Its archived SHA-256 was `13942c7f559980a8c6502834ecd1a337d5ccbe938eb762d6956b2f3a33173801`.
 
 ## What you can play
 

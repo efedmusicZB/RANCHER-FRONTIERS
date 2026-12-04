@@ -4,8 +4,11 @@
   const $ = selector => document.querySelector(selector);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const A = (label,run,detail) => ({label,run,detail});
+  let touch=window.matchMedia('(pointer: coarse)').matches;
+  document.documentElement.classList.toggle('touch-ui',touch);
+  TouchTravel.viewport();
   const defaults = {
-    music:.38, effects:.65, sensitivity:1, quality:'high',
+    music:.38, effects:.65, sensitivity:1, quality:touch?'balanced':'high',
     bindings:{interact:'KeyE',journal:'KeyJ',jump:'Space',recenter:'KeyC',approach:'KeyW',retreat:'KeyS',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',slot4:'Digit4'},
     padBindings:{confirm:0,back:1,menu:9,jump:2,recenter:3,slot1:0,slot2:2,slot3:3,slot4:1}
   };
@@ -15,7 +18,8 @@
     settings = {...defaults,...saved,bindings:{...defaults.bindings,...saved.bindings},padBindings:{...defaults.padBindings,...saved.padBindings}};
   } catch {}
   let state, mode='title', pageBack, preview=null, fightKind='', battleFrom='', noticeTimer;
-  let currentSave=null, pose=null, near=null, aimId='', device='keyboard', sceneSeconds=0, withoutStorage=false;
+  let currentSave=null, pose=null, near=null, aimId='', device=touch?'touch':'keyboard', sceneSeconds=0, withoutStorage=false;
+  let visitId='',lastTrail='',trailTime=0,resetFinger=()=>{},raf=0,lastPaint=0,graphicsLost=false;
   let lastTime=0, lastHUD=0, jump=false, recenter=false, lookX=0, lookY=0, drag=null, padLast=[];
   const held = new Set();
   const locations={ranch:'The Windlass',...Object.fromEntries(Object.entries(Career.regions).map(([id,r])=>[id,r.name]))};
@@ -24,6 +28,7 @@
   const padNames=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','↑','↓','←','→','Guide'];
   function prompt(action,padAction=action){
     if(device==='gamepad')return padNames[settings.padBindings[padAction]] || padAction;
+    if(device==='touch')return action.startsWith('slot')?action.slice(4):'Visit';
     return (settings.bindings[action]||action).replace(/^Key|^Digit/,'').replace('Arrow','');
   }
   const exploration=()=>Object.hasOwn(locations,mode);
@@ -37,6 +42,22 @@
     try { return fn(); } catch(e) {toast(e.message || String(e)); console.error(e); }
   }
   function storageFailure() {withoutStorage=true;$('#storage').hidden=false;}
+  const trailKey=()=>state?.debug?'windlass.place.sandbox.1':'windlass.place.career.1';
+  const trailStamp=()=>[state.mon.id,state.region,state.week,state.trip?.id||0].join('/');
+  function storeTrail(){
+    if(!state?.mon||!exploration()||mode!==(state.trip?state.region:'ranch'))return;
+    const p=World.position(),text=JSON.stringify({stamp:trailStamp(),x:+p.x.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(3)});
+    if(lastTrail===text)return;
+    try{localStorage.setItem(trailKey(),text);lastTrail=text;}catch{storageFailure();}
+  }
+  function readTrail(){
+    try{
+      const p=JSON.parse(localStorage.getItem(trailKey()));
+      if(p?.stamp===trailStamp()&&[p.x,p.z,p.yaw].every(Number.isFinite)&&Math.abs(p.x)<=78&&p.z>=-69&&p.z<=42)return p;
+    }catch{}
+    return null;
+  }
+  function stopTravel(){visitId='';resetFinger();World.stopWalking();$('#trail-pin').hidden=true;}
   function save() {
     if(!state)return;
     try {const success=Career.save(state); if(success===false) storageFailure();}
@@ -60,7 +81,7 @@
     $('#world').focus({preventScroll:true});hud();
   }
   function panel({title:heading,eyebrow='',body='',actions=[],back=close,variant='',wide=false}) {
-    held.clear();if(mode==='battle') Battle.pause(true);
+    held.clear();storeTrail();stopTravel();if(mode==='battle') Battle.pause(true);
     const pane=$('#pane');pane.className=variant || (wide?'wide':'');pageBack=back;
     $('#pane-wrap').hidden=false;
     pane.innerHTML='<button type="button" class="close-pane" aria-label="Back">×</button><p class="pane-kicker">'+esc(eyebrow)+'</p><h2 id="pane-title">'+esc(heading)+'</h2><div class="pane-body">'+body+'</div><div class="actions"></div>';
@@ -75,20 +96,20 @@
     $('#marks').replaceChildren();
   }
   function renderState() {
-    return {partner:mode==='shrine'?preview:state?.mon,region:state?.region||'coast',cleared:flag('boss'),surveys:state?.surveys,projects:state?.projects,atlasSeed:state?.atlasSeed,quality:settings.quality,battle:mode==='battle'?Battle.view():null};
+    return {partner:mode==='shrine'?preview:state?.mon,region:state?.region||'coast',cleared:flag('boss'),surveys:state?.surveys,projects:state?.projects,atlasSeed:state?.atlasSeed,quality:settings.quality,touch,battle:mode==='battle'?Battle.view():null};
   }
   function scene(name,where=null){
     hidePanel();clearTimeout(noticeTimer);$('#notice').classList.remove('visible');Title.hide();mode=name;near=null;aimId='';sceneSeconds=0;$('#interaction').replaceChildren();$('#marks').replaceChildren();
-    World.scene(name,renderState());if(where) World.restore(where);
+    stopTravel();$('#game').dataset.scene=name;World.scene(name,renderState());if(where) World.restore(where);
     GameAudio.scene(name);$('#hud').hidden=!exploration();$('#battle-host').hidden=name!=='battle';hud();
   }
   function resume(next){
     state=next;
     if(!state.mon) return shrine();
-    scene(state.trip?state.region:'ranch');
+    scene(state.trip?state.region:'ranch',readTrail());
     toast('Week '+state.week+' · '+state.mon.name+' is with you.');
   }
-  function replaceState(next){state=next;save();resume(next);}
+  function replaceState(next){state=next;try{localStorage.removeItem(trailKey());}catch{}lastTrail='';save();resume(next);}
   function title(){
     hidePanel();mode='title';preview=null;
     try{currentSave=Career.load(false)||currentSave;}catch(e){toast(e.message);}
@@ -156,13 +177,24 @@
     $('#partner-name').textContent=state.mon?.name || 'Open berth';
     $('#partner-condition').textContent=state.mon?state.mon.form+' · '+Career.condition(state.mon):'Visit the Shrine';
     $('#objective span').textContent=objective()[0];
-    $('#world-controls').textContent=device==='gamepad'?'Left stick  Walk   ·   Right stick  Look   ·   Confirm  Interact':'WASD  Walk   ·   Drag / ← →  Look   ·   Space  Jump   ·   E  Interact   ·   M  Route book';
+    $('#world-controls').textContent=device==='touch'?'Tap ground to walk · Drag to look':device==='gamepad'?'Left stick  Walk   ·   Right stick  Look   ·   Confirm  Interact':'WASD  Walk   ·   Drag / ← →  Look   ·   Space  Jump   ·   E  Interact   ·   M  Route book';
+  }
+  function visit(site){
+    if(!exploration()||modal()||!site)return;
+    const p=World.position();
+    if(Math.hypot(site.x-p.x,site.z-p.z)<=1.9){stopTravel();interact(site.id);return;}
+    if(World.guide(site.id)){visitId=site.id;toast('Walking to '+site.name);}
+    else toast('The way is blocked. Choose a closer point on the trail.');
   }
   function routeBook(){
     const points=World.stations(), target=objective()[1];
     const cards=points.map(p=>'<button class="route-card" data-route="'+esc(p.id)+'"><b>'+(p.id===target?'◇ ':'')+esc(p.name)+'</b><small>'+esc(hints[p.id]||(p.id==='scout'?'Read the signal and take a dispatch':p.id.startsWith('post')?'Outer trail beacon':'Visit station'))+'</small></button>').join('');
-    panel({eyebrow:locations[mode]+' · wayfinding',title:'Route book',wide:true,body:'<p>'+esc(objective()[0])+' Select a place to walk there with your partner. Move manually to leave the path.</p><div class="route-list">'+cards+'</div>',actions:[A('Back to the trail',close)]});
-    document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{const id=el.dataset.route;close();aimId=id;World.guide(id);toast('Walking to '+points.find(p=>p.id===id).name);});
+    const routeHint=device==='touch'?'Tap a place to walk there and visit. Tap other ground to change course.':'Select a place to walk there with your partner. Move manually to leave the path.';
+    panel({eyebrow:locations[mode]+' · wayfinding',title:'Route book',wide:true,body:'<p>'+esc(objective()[0])+' '+routeHint+'</p><div class="route-list">'+cards+'</div>',actions:[A('Back to the trail',close)]});
+    document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{const id=el.dataset.route;close();aimId=id;
+      const site=points.find(p=>p.id===id);
+      if(device==='touch')visit(site);else {World.guide(id);toast('Walking to '+site.name);}
+    });
   }
   const passages={
     basin:'Apricot cliffs fall away to a row of idle water lifts. A boatwright waves a cracked glass vane at Pip. The lower canal has run dry.',
@@ -293,7 +325,7 @@
     handlers[id]?.();
   }
   function startBattle(kind,sandboxRank=null){
-    battleFrom=mode==='battle'?battleFrom:mode;pose=World.position();fightKind=kind;
+    storeTrail();if(mode!=='battle')pose=World.position();battleFrom=mode==='battle'?battleFrom:mode;fightKind=kind;
     const receipt=state.mon.id+'-'+Date.now().toString(36);
     const ordinary=['wild','forest','basin','ridge','market','escort','nightWatch'].includes(kind);
     const encounter=kind==='escort'?state.region:['nightWatch','loftSpar'].includes(kind)?'watchwing':kind;
@@ -327,7 +359,8 @@
     if(!Battle.isActive())return;
     const actions=[A('Resume duel',close)];
     if(['practice','wild','forest','basin','ridge','market','escort','nightWatch','loftSpar'].includes(fightKind))actions.push(A('Call partner back',()=>Battle.escape()));
-    panel({eyebrow:'Duel paused',title:'Take a breath',body:'<p>During a Technique both fighters commit to the shot. SPEED helps defenders sidestep quick blows or block heavy ones. The duel clock and GUTS resume when the camera returns. Answer a charge before the camera cuts. Approach or retreat with W/S or the arrow keys. Use 1–4 for Techniques. If time runs out, the higher remaining HP percentage wins. Equal fractions draw.</p>',actions,back:close});
+    const controls=touch?'Hold a distance button with your left thumb. Tap a Technique with your right.':'Approach or retreat with W/S or the arrow keys. Use 1–4 for Techniques.';
+    panel({eyebrow:'Duel paused',title:'Take a breath',body:'<p>'+controls+' During a Technique both fighters commit to the shot. SPEED helps defenders dodge or block. Answer a charge before the camera cuts. At timeout, the higher remaining HP percentage wins. Equal percentages draw.</p>',actions,back:close});
   }
   function launchSandbox(){
     try{state=Career.load(true)||Career.newGame(true);}catch{state=Career.newGame(true);storageFailure();}if(!state.mon)Career.adopt(state,Career.examples[0],'Scout');
@@ -376,7 +409,7 @@
     if(mode==='battle')return pauseBattle();if(exploration())pauseExplore();
   }
   window.addEventListener('keydown',e=>{
-    device='keyboard';GameAudio.unlock();
+    if(!touch||!(/^(INPUT|TEXTAREA)$/.test(e.target.tagName)))device='keyboard';GameAudio.unlock();
     if(e.code==='Escape'){e.preventDefault();if(!e.repeat)back();return;}
     const editing=/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName);
     if(modal()){
@@ -397,14 +430,35 @@
     else if(e.code===k.recenter)recenter=true;
   });
   window.addEventListener('keyup',e=>held.delete(e.code));
-  const blur=()=>{held.clear();drag=null;lookX=lookY=0;if(mode==='battle'&&!modal())pauseBattle();};
-  window.addEventListener('blur',blur);document.addEventListener('visibilitychange',()=>{if(document.hidden)blur();});
-  const canvas=$('#world');canvas.addEventListener('pointerdown',e=>{if(exploration()){drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);}});
+  const blur=()=>{held.clear();stopTravel();drag=null;jump=recenter=false;lookX=lookY=0;storeTrail();if(mode==='battle'&&!modal())pauseBattle();};
+  function suspend(){blur();cancelAnimationFrame(raf);raf=0;lastTime=lastPaint=0;GameAudio.suspend();}
+  function wake(){if(!graphicsLost&&!document.hidden&&!raf){lastTime=lastPaint=0;raf=requestAnimationFrame(frame);}}
+  window.addEventListener('blur',blur);window.addEventListener('pagehide',suspend);window.addEventListener('pageshow',wake);
+  document.addEventListener('freeze',suspend);document.addEventListener('resume',wake);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else wake();});
+  window.addEventListener('orientationchange',blur);
+  window.matchMedia('(orientation: landscape)').addEventListener('change',()=>{if(touch)blur();});
+  window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen'){
+    device='touch';touch=true;document.documentElement.classList.add('touch-ui');
+  }GameAudio.unlock();},{capture:true});
+  const canvas=$('#world');canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&exploration()&&!modal()){drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);}});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();graphicsLost=true;suspend();toast('Graphics interrupted. Your journey is paused.');});
+  canvas.addEventListener('webglcontextrestored',()=>{try{World.recover(renderState());graphicsLost=false;lastViewport='';wake();toast('Graphics restored.');}catch{toast('Reopen the game to restore the graphics. Your saved career is available.');}});
   canvas.addEventListener('pointermove',e=>{if(drag){lookX-=(e.clientX-drag[0])*.006;lookY+=(e.clientY-drag[1])*.004;drag=[e.clientX,e.clientY];}});
   canvas.onlostpointercapture=canvas.onpointerup=()=>{drag=null;};
+  resetFinger=TouchTravel.bind(canvas,{canWalk:()=>exploration()&&!modal(),orbit:(dx,dy)=>{lookX-=dx*.006;lookY+=dy*.004;},
+    walk:(x,y)=>{
+      const face=World.siteAt(x,y);
+      if(face){visit(face);return;}
+      const point=World.groundAt(x,y);
+      if(!point){toast('Tap the trail below the horizon, or choose Route book.');return;}
+      const site=World.stations().find(s=>Math.hypot(s.x-point.x,s.z-point.z)<=1.5);
+      if(site){visit(site);return;}
+      visitId='';if(!World.walkTo(point))toast('The way is blocked. Tap a closer patch of ground.');
+    }});
   function padInput(dt){
     let pad;try{pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);}catch{}
-    if(!pad){if(device==='gamepad')device='keyboard';padLast=[];return {x:0,z:0,rx:0,ry:0};}
+    if(!pad){if(device==='gamepad')device=touch?'touch':'keyboard';padLast=[];return {x:0,z:0,rx:0,ry:0};}
     const now=pad.buttons.map(b=>b.pressed),edge=n=>now[n]&&!padLast[n];const map=settings.padBindings;
     const axis=n=>Math.abs(pad.axes[n]||0)>.18?pad.axes[n]:0;
     if(now.some(Boolean)||axis(0)||axis(1)||axis(2)||axis(3)){device='gamepad';GameAudio.unlock();}
@@ -421,34 +475,72 @@
     padLast=now;return {x:axis(0),z:-axis(1),rx:-axis(2)*dt*2.4,ry:axis(3)*dt*1.4};
   }
   function updateMarkers(){
-    const marks=$('#marks');marks.replaceChildren();if(modal())return;
+    const marks=$('#marks');if(modal())return;
+    marks.setAttribute('aria-hidden',String(!touch));
     const chosen=[];const goal=objective()[1];
     const list=World.markers().sort((a,b)=>(b.id===goal)-(a.id===goal)||a.distance-b.distance);
     for(const p of list){
-      if(chosen.length>=4||chosen.some(q=>Math.abs(p.x-q.x)<95&&Math.abs(p.y-q.y)<22))continue;
-      chosen.push(p);const mark=document.createElement('span');mark.className='marker';mark.textContent=(p.id===goal?'◇ ':'')+p.name;mark.style.left=p.x+'px';mark.style.top=p.y+'px';marks.append(mark);
+      if(chosen.length>=(touch?3:4)||chosen.some(q=>Math.abs(p.x-q.x)<110&&Math.abs(p.y-q.y)<(touch?46:22)))continue;
+      chosen.push(p);
+      let mark=marks.querySelector('[data-site="'+p.id+'"]');
+      if(!mark||mark.tagName!==(touch?'BUTTON':'SPAN')){
+        mark?.remove();mark=document.createElement(touch?'button':'span');mark.className='marker';mark.dataset.site=p.id;
+        if(touch){mark.type='button';mark.setAttribute('aria-label','Visit '+p.name);mark.onclick=()=>visit(World.stations().find(s=>s.id===p.id));}
+        mark.append(document.createElement('span'));marks.append(mark);
+      }
+      const label=(p.id===goal?'◇ ':'')+p.name;
+      if(mark.firstChild.textContent!==label)mark.firstChild.textContent=label;
+      const left=touch?Math.max(57,Math.min(marks.clientWidth-57,p.x)):p.x;
+      mark.style.left=left+'px';mark.style.top=p.y+'px';
     }
+    for(const el of [...marks.children])if(!chosen.some(p=>p.id===el.dataset.site))el.remove();
     const item=World.near(),box=$('#interaction');
-    if(item?.id!==near?.id||!box.childElementCount){
-      box.replaceChildren();if(item){const btn=document.createElement('button');btn.className='near';btn.innerHTML='<kbd>'+esc(device==='gamepad'?'A':settings.bindings.interact.replace('Key',''))+'</kbd>'+esc(item.name);btn.onclick=()=>guard(()=>interact());box.append(btn);}
+    if(item?.id!==near?.id||box.dataset.device!==device){
+      box.dataset.device=device;box.replaceChildren();if(item){const btn=document.createElement('button');btn.className='near';btn.innerHTML='<kbd>'+esc(prompt('interact','confirm'))+'</kbd>'+esc(item.name);btn.onclick=()=>guard(()=>interact());box.append(btn);}
       near=item;
     }
   }
+  let hudSignature='',lastViewport='';
   function frame(time){
-    const dt=Math.min(.1,Math.max(0,(time-lastTime)/1000));lastTime=time;
+    raf=0;if(document.hidden)return;
+    raf=requestAnimationFrame(frame);
+    const on=!modal(),size=canvas.clientWidth+'x'+canvas.clientHeight;
+    const interval=touch?(on||mode==='shrine'?1000/30:1000/12):0;
+    if(size===lastViewport&&lastPaint&&time-lastPaint+.8<interval)return;
+    const dt=lastTime?Math.min(.1,Math.max(0,(time-lastTime)/1000)):0;
+    lastTime=lastPaint=time;
     const gauge=document.querySelector('.tide-gauge i');
     if(gauge){const t=World.tide();gauge.style.left=(t*97)+'%';const label=t<=.34?'Ebb · cast now':'Swell · wait for the water to drop';const word=$('#tide-word');if(word.textContent!==label)word.textContent=label;}
-    const pad=padInput(dt),k=settings.bindings,on=!modal(),pressed=(...keys)=>keys.some(key=>held.has(key))?1:0;
+    const pad=padInput(dt),k=settings.bindings,pressed=(...keys)=>keys.some(key=>held.has(key))?1:0;
     if(mode==='battle'&&on)Battle.tick(dt,{approach:Math.max(pressed(k.approach,'ArrowUp','ArrowRight','KeyD'),pad.x,pad.z),retreat:Math.max(pressed(k.retreat,'ArrowDown','ArrowLeft','KeyA'),-pad.x,-pad.z)});
     const x=pressed('KeyD')-pressed('KeyA')+pad.x,z=pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')+pad.z;
     const input=on?{x,z,sprint:pressed('ShiftLeft','ShiftRight'),jump,recenter,lookX:(lookX+dt*1.9*(pressed('ArrowLeft')-pressed('ArrowRight'))+pad.rx)*settings.sensitivity,lookY:(lookY+pad.ry)*settings.sensitivity}:{};
-    World.tick(mode==='battle'&&!on?0:dt,input,renderState());
+    const frozen=mode==='battle'&&!on&&size===lastViewport;
+    if(!frozen)World.tick(mode==='battle'&&!on?0:dt,input,renderState());
+    lastViewport=size;
     if(mode==='battle')Battle.paintStage();sceneSeconds+=dt;lookX=lookY=0;jump=recenter=false;
-    if(exploration()&&time-lastHUD>140){updateMarkers();hud();lastHUD=time;}
-    requestAnimationFrame(frame);
+    if(exploration()&&on){
+      if(x||z)visitId='';
+      const target=World.destination(),pin=$('#trail-pin');
+      const point=touch&&target?World.floorPoint(target.x,target.z):null;
+      pin.hidden=!point;if(point){pin.style.left=point.x+'px';pin.style.top=point.y+'px';}
+      if(visitId){
+        const site=World.stations().find(s=>s.id===visitId),p=World.position();
+        if(site&&Math.hypot(site.x-p.x,site.z-p.z)<=1.65){stopTravel();guard(()=>interact(site.id));}
+        else if(!target){visitId='';toast('Walk closer to visit this landmark.');}
+      }
+      if(time-trailTime>4500){storeTrail();trailTime=time;}
+      if(time-lastHUD>140){
+        updateMarkers();
+        const sig=[mode,state.week,state.coins,state.mon?.id,state.mon?.form,objective()[0],device].join('/');
+        if(sig!==hudSignature){hud();hudSignature=sig;}lastHUD=time;
+      }
+    }
   }
   $('#objective').onclick=$('#route').onclick=routeBook;$('#openJournal').onclick=$('#menu').onclick=()=>Journal.open('journal');
+  $('#jump-touch').onclick=()=>{jump=true;};$('#center-touch').onclick=()=>{recenter=true;};
+  $('#travel-menu').onclick=pauseExplore;
   window.App={get state(){return state;},get mode(){return mode;},get inTitle(){return mode==='title';},settings,applySettings,save,scene,panel,title,toast,close,prompt,pauseBattle,replaceState,adopt:shrine};
-  try{World.init(canvas);applySettings();title();requestAnimationFrame(frame);}
+  try{World.init(canvas);applySettings();title();wake();}
   catch(error){panel({eyebrow:'Startup',title:'The game could not start',body:'<p>'+esc(error.message)+'</p>',actions:[A('Retry',()=>location.reload())]});console.error(error);}
 })();

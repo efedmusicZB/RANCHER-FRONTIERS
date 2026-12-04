@@ -2,6 +2,10 @@
 
 **The Bell at Brinewake** is a private, standalone 3D monster-raising RPG. A second note is coming from the ferry bell. Your new partner hears it before the crew does.
 
+## Phone play
+
+Open the private HTTPS game on your phone. Tap the trail to walk, drag to look and tap a landmark to visit. In a duel, hold a distance control with your left thumb and tap a Technique with your right. The Home Screen edition can relaunch offline. [Phone access, installation and save transfer](MOBILE.md)
+
 ## Play
 
 Download **[RANCHER_FRONTIERS.html](RANCHER_FRONTIERS.html)** and double-click it in a desktop browser with WebGL enabled. Firefox was tested from a cold start with networking turned off. The one HTML file contains the renderer, art, interface and synthesized score. Sound starts with your first interaction.

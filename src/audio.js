@@ -48,7 +48,7 @@ window.GameAudio = (() => {
         for(let i=0;i<samples.length;i++) {seed=(Math.imul(seed,1664525)+1013904223)>>>0; samples[i]=seed/2147483648-1;}
         musicBus.gain.value=music*.34; effectsBus.gain.value=effects*.49;
       }
-      if(context.state==='suspended') await context.resume();
+      if(context.state==='suspended'||context.state==='interrupted') await context.resume();
       if(!scheduler){ nextNote=context.currentTime+.035; scheduler=setInterval(sequence,60); }
       return context.state==='running';
     } catch { return false; }
@@ -203,5 +203,9 @@ window.GameAudio = (() => {
       default:ping(74,0,.07,.20);ping(81,.025,.1,.11);
     }
   }
-  return {unlock,scene,sfx,volume};
+  function suspend(){
+    if(scheduler){clearInterval(scheduler);scheduler=null;}
+    if(context?.state==='running')context.suspend().catch(()=>{});
+  }
+  return {unlock,scene,sfx,volume,suspend};
 })();

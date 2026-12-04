@@ -316,6 +316,11 @@
     if(player.hp<=0 || enemy.hp<=0)finish(s,'ko');else if(s.time<=0)finish(s,'time');
   }
   let current=null,host=null,end=null,els={},pointerAxis=0,displayTimer=0,lastEvent=-1;
+  const fingers=new Map();
+  function releaseMovement(){
+    fingers.clear();pointerAxis=0;
+    for(const btn of host?.querySelectorAll('[data-d]')||[])delete btn.dataset.held;
+  }
   function $q(sel){return host.querySelector(sel);}
   function paint() {
     const s=current;if(!host || !s)return;
@@ -392,11 +397,24 @@
       btn.className='btl-card';btn.dataset.slot=i;
       btn.innerHTML='<span class="bt-key">'+(i+1)+'</span><canvas class="bt-glyph" aria-hidden="true"></canvas><span class="bt-tech">'+m.name+'</span><span class="bt-terms">'+m.range+' · '+m.cost+' G</span><small></small>';
       DuelHUD.icon(btn.querySelector('canvas'),id);
-      btn.title=m.description+(m.defense==='guard'?'':' Fast defenders can '+m.defense+' this move.');btn.onclick=()=>attack(i);els.cards.push(btn);hand.append(btn);
+      btn.title=m.description+(m.defense==='guard'?'':' Fast defenders can '+m.defense+' this move.');
+      let lastTouch=-Infinity;
+      btn.onpointerdown=e=>{
+        if(e.pointerType==='mouse')return;
+        e.preventDefault();lastTouch=performance.now();attack(i);
+      };
+      btn.onclick=e=>{if(!e.detail||performance.now()-lastTouch>800)attack(i);};
+      els.cards.push(btn);hand.append(btn);
     });
     for(const button of host.querySelectorAll('[data-d]')){
-      button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);pointerAxis=Number(button.dataset.d);};
-      button.onlostpointercapture=button.onpointerup=()=>{pointerAxis=0;};
+      function sync(){
+        pointerAxis=[...fingers.values()].at(-1)||0;
+        for(const btn of host?.querySelectorAll('[data-d]')||[]){
+          if(Number(btn.dataset.d)===pointerAxis)btn.dataset.held='true';else delete btn.dataset.held;
+        }
+      }
+      button.onpointerdown=e=>{if(current?.paused)return;e.preventDefault();button.setPointerCapture(e.pointerId);fingers.set(e.pointerId,Number(button.dataset.d));sync();};
+      button.onlostpointercapture=button.onpointercancel=button.onpointerup=e=>{fingers.delete(e.pointerId);sync();};
     }
     paint();
   }
@@ -408,12 +426,12 @@
   function endBout(){
     const outcome=current.outcome,callback=end;
     if(host)host.innerHTML='';
-    current=host=end=null;els={};pointerAxis=0;
+    releaseMovement();current=host=end=null;els={};
     if(callback)callback(outcome);
   }
   function start(options){
     current=create(options.kind,options.mon,options.rng,options.rank);current.audio=true;
-    host=options.host || null;end=options.onEnd;pointerAxis=0;displayTimer=0;lastEvent=-1;mount();return current;
+    host=options.host || null;end=options.onEnd;releaseMovement();displayTimer=0;lastEvent=-1;mount();return current;
   }
   function tick(dt,input={}){
     if(!current || current.paused)return;
@@ -428,7 +446,7 @@
     displayTimer+=dt;
     if(displayTimer>=.07 || current.event!==lastEvent){paint();lastEvent=current.event;displayTimer=0;}
   }
-  function pause(value){if(current){current.paused=!!value;pointerAxis=0;paint();}}
+  function pause(value){if(current){current.paused=!!value;releaseMovement();paint();}}
   function escape(){
     if(!current || current.done || !['practice','forest','basin','ridge','market','wild','watchwing'].includes(current.kind))return false;
     finish(current,'escape');endBout();return true;

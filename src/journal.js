@@ -246,14 +246,25 @@ window.Journal = (() => {
     setTimeout(()=>URL.revokeObjectURL(url),1500);
     App.toast("Career JSON prepared for download.");
   }
+  function shareFile(s){
+    const file=new File([Career.serialize(s)],'rancher-frontiers-week-'+s.week+'.json',{type:'application/json'});
+    return navigator.canShare?.({files:[file]})?file:null;
+  }
   function saves() {
     const s=state();
-    const body=hint("Take the whole career with you, including the calendar, inventory and partner history.")+
+    const body=hint("This browser keeps its own career. Download a backup or transfer the JSON to another device. Choose Import save there to continue.")+
       '<div class="jn-ledger">'+line("Current journal",s?.debug?"Sandbox":s?.mon?s.mon.name+" · week "+s.week:"New career")+'</div>'+
       '<label class="jn-file">Open a career JSON<input id="jn-import-file" type="file" accept=".json,application/json"></label>'+
       '<details class="jn-paste"><summary>Paste or copy save text</summary><textarea id="jn-json" aria-label="Career JSON" rows="4" spellcheck="false" placeholder="Paste career JSON here"></textarea><div class="jn-toggle">'+btn("paste","Read pasted JSON")+(s?btn("copy","Show current JSON"):"")+'</div></details>'+
       '<p id="jn-import-error" class="jn-error" role="alert"></p>';
-    present("Save & transfer","CAREER ARCHIVE",body,s?[action("Download JSON",exportFile),action("Save now",()=>{const ok=App.save();App.toast(ok===false?"Storage unavailable. Export this career.":"Save requested. You can also download a portable copy.");})]:[],App.inTitle?()=>App.title():goBack);
+    const actions=s?[action("Download JSON",exportFile),action("Save now",()=>{const ok=App.save();App.toast(ok===false?"Storage unavailable. Export this career.":"Career saved on this device.");})]:[];
+    if(s&&typeof File==='function'&&navigator.canShare){
+      try{const file=shareFile(s);if(file)actions.push(action('Share backup',async()=>{
+        try{await navigator.share({files:[file],title:'Rancher Frontiers career'});}
+        catch(e){if(e.name!=='AbortError')App.toast('Use Download JSON or copy the save text.');}
+      }));}catch{}
+    }
+    present("Save & transfer","CAREER ARCHIVE",body,actions,App.inTitle?()=>App.title():goBack);
     const fileBox=document.querySelector("#jn-import-file"), area=document.querySelector("#jn-json"),msg=document.querySelector("#jn-import-error");
     async function check(text) {
       try{
@@ -281,11 +292,14 @@ window.Journal = (() => {
     const cfg=App.settings;
     const slider=(key,name,min,max,step)=>'<label class="jn-slider" for="jn-'+key+'"><span>'+name+'</span><input type="range" id="jn-'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+Number(cfg[key])+'"><output for="jn-'+key+'">'+(key==="sensitivity"?Number(cfg[key]).toFixed(1)+"×":Math.round(cfg[key]*100)+"%")+'</output></label>';
     let body=slider("music","Music",0,1,.05)+slider("effects","Effects",0,1,.05)+slider("sensitivity","Camera speed",.4,2,.1);
-    body+='<label class="jn-select">Scenery detail<select id="jn-quality"><option value="high">Full effects</option><option value="low">Reduced effects</option></select></label>';
-    body+=hint("Walk with WASD or the left stick. Drag to orbit, or use the right stick. In a duel, approach or retreat to line up the four equipped Techniques.");
+    body+='<label class="jn-select">Scenery detail<select id="jn-quality"><option value="high">Full effects</option><option value="balanced">Balanced</option><option value="low">Reduced effects</option></select></label>';
+    const phone=document.documentElement.classList.contains('touch-ui');
+    body+=hint(phone?"Tap ground to walk, drag to look, or tap a landmark to visit. Route book lists every destination. In a duel hold distance with one thumb and tap a Technique with the other.":"Walk with WASD or the left stick. Drag to orbit, or use the right stick. In a duel, approach or retreat to line up the four equipped Techniques.");
+    if(window.PocketInstall)body+='<section class="jn-pocket"><h4>Home Screen & offline play</h4><p id="pocket-status" role="status"></p><p id="pocket-guide"></p><button id="pocket-install" class="jn-btn" hidden>Add to Home Screen</button></section>';
     body+='<details class="jn-mapkeys"><summary>Keyboard bindings</summary><div class="jn-keys">'+Object.entries(cfg.bindings||{}).map(([k,v])=>btn("bind-"+k,labels[k]||k,'<kbd>'+esc(v)+'</kbd>')).join("")+'</div></details>';
     body+='<details class="jn-mapkeys"><summary>Gamepad bindings</summary><div class="jn-keys">'+Object.entries(cfg.padBindings||{}).map(([k,v])=>'<label class="jn-select">'+esc(labels[k]||k)+'<select data-pad="'+esc(k)+'">'+padNames.map((name,i)=>'<option value="'+i+'" '+(i===v?"selected":"")+'>'+name+'</option>').join("")+'</select></label>').join("")+'</div></details>';
     present("Controls & sound","TRAVELLING RANCH",body,[],App.inTitle?()=>App.title():goBack);
+    window.PocketInstall?.paint();
     ["music","effects","sensitivity"].forEach(key=>{
       const el=document.querySelector("#jn-"+key);
       el.oninput=()=>{cfg[key]=Number(el.value);el.nextElementSibling.textContent=key==="sensitivity"?cfg[key].toFixed(1)+"×":Math.round(cfg[key]*100)+"%";App.applySettings();};

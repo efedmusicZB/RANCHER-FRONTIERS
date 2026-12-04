@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#123c42">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src blob: data:">
 <title>Rancher: Frontiers — The Bell at Brinewake</title>
@@ -12,13 +12,14 @@
 <main id="game">
 <canvas id="world" aria-label="Three-dimensional game world" tabindex="-1"></canvas>
 <div id="marks" aria-hidden="true"></div>
+<div id="trail-pin" hidden aria-hidden="true"></div>
 <section id="hud" hidden>
 <header class="world-head"><div class="compass-seal" aria-hidden="true">✦</div><div><small id="place-kind"></small><h1 id="place"></h1></div></header>
-<div class="ledger"><span id="week"></span><i></i><span id="coins"></span><button id="openJournal" title="Field journal (J)" aria-label="Open field journal">☰</button></div>
+<div class="ledger"><span id="week"></span><i></i><span id="coins"></span><button id="openJournal" title="Field journal (J)" aria-label="Open field journal">☰</button><button class="touch-extra" id="travel-menu" aria-label="Open journey menu">Menu</button></div>
 <button id="objective" class="objective" title="Open route book"><small>◇ &nbsp; CURRENT OBJECTIVE</small><span></span></button>
 <div class="partner-tag"><small>TRAVELLING PARTNER</small><strong id="partner-name"></strong><span id="partner-condition"></span></div>
 <div id="interaction"></div>
-<footer class="world-foot"><span id="world-controls"></span><button id="route">Route book</button><button id="menu">Journal</button></footer>
+<footer class="world-foot"><span id="world-controls"></span><button id="route">Route book</button><button id="menu">Journal</button><button class="touch-extra" id="jump-touch">Jump</button><button class="touch-extra" id="center-touch">Recenter</button></footer>
 </section>
 <section id="battle-host"></section><section id="title-host"></section>
 <div id="pane-wrap" hidden><div id="pane" role="dialog" aria-modal="true" aria-labelledby="pane-title"></div></div>

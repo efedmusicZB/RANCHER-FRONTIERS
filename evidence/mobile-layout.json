@@ -1,0 +1,34 @@
+{
+  "engine": "Chromium 156.0.8078.79",
+  "viewports": [
+    [
+      320,
+      568
+    ],
+    [
+      667,
+      320
+    ],
+    [
+      851,
+      393
+    ]
+  ],
+  "cutout_css_clearance": [
+    34,
+    21,
+    13
+  ],
+  "min_target_css_pixels": 44,
+  "manifest": "standalone",
+  "ranch_balanced_renderer": "ANGLE SwiftShader, one tab",
+  "ranch_sample": {
+    "frames": 64,
+    "fps": 27.8,
+    "median_ms": 33.1,
+    "canvas": [
+      681,
+      314
+    ]
+  }
+}

@@ -95,8 +95,8 @@ window.Surface=(()=>{
     const postU=uniforms(post,['pixel','source','ink']),shPos=gl.getAttribLocation(shadowProgram,'pos'),shVP=gl.getUniformLocation(shadowProgram,'lightVP'),pXY=gl.getAttribLocation(post,'point');
     // Orthographic sun projection centered on the playable ground.
     const lightVP=new Float32Array([.605/33,.657/33,.48/90,0,0,.564/33,-.81/90,0,.796/33,-.500/33,-.36/90,0,0,0,0,1]);
-    function bake(buffer,render){
-      shadow.resize(1024,1024);gl.bindFramebuffer(gl.FRAMEBUFFER,shadow.fb);gl.viewport(0,0,1024,1024);gl.enable(gl.DEPTH_TEST);
+    function bake(buffer,render,size){
+      shadow.resize(size,size);gl.bindFramebuffer(gl.FRAMEBUFFER,shadow.fb);gl.viewport(0,0,size,size);gl.enable(gl.DEPTH_TEST);
       gl.clearColor(1,1,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(shadowProgram);gl.uniformMatrix4fv(shVP,false,lightVP);
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(shPos);gl.vertexAttribPointer(shPos,3,gl.FLOAT,false,40,0,0);
       render();gl.disableVertexAttribArray(shPos);gl.bindFramebuffer(gl.FRAMEBUFFER,null);

@@ -86,9 +86,29 @@ window.World = (() => {
     forest:[['return','Ranch gate',0,9],['clue','Reed spring',-10,-6],['wild','Fern crossing',6,-6]]
   };
   const sceneSites=name=>sites[name]||window.Frontiers?.sites[name];
-  const stations=()=> (sceneSites(sceneName)||[]).map(([id,name,x,z])=>({id,name,x,z})).concat(fieldChart||[],window.Shipyard?.sites(sceneName,sceneState.projects)||[]);
+  let siteList=[],siteSignature='';
+  function stations(){
+    const q=sceneState.projects,signature=sceneName+'/'+(q?.nursery||0)+'/'+(q?.loft||0);
+    if(signature!==siteSignature){
+      siteSignature=signature;
+      siteList=(sceneSites(sceneName)||[]).map(([id,name,x,z])=>({id,name,x,z})).concat(fieldChart||[],window.Shipyard?.sites(sceneName,q)||[]);
+    }
+    return siteList;
+  }
   let sceneName='title',sceneState={},staticMesh,staticCount=0,sceneKey='',gl,prog,skyProg,canvas,cam,eye;
-  let anim=0,gait=0,look=0,pitch=.02,px=0,pz=7,py=0,velY=0,grounded=true,partnerX=1,partnerZ=8,partnerAngle=0,facing=0,guideId=null,nearItem=null,nearCallback=null;
+  let anim=0,gait=0,look=0,pitch=.02,px=0,pz=7,py=0,velY=0,grounded=true,partnerX=1,partnerZ=8,partnerAngle=0,facing=0,nearItem=null,nearCallback=null;
+  let waypoints=[],rayView=null;
+  const bounds=()=>fieldChart?[-78,78,-69,42]:[-21,21,-15,19];
+  function walkTo(point){
+    waypoints=point?TrailNavigation.route({x:px,z:pz},point,obstacles,bounds()):[];
+    return waypoints.length>0;
+  }
+  function groundAt(x,y){
+    if(!rayView)return null;
+    const {eye,at,fov,aspect}=rayView,forward=unit(sub(at,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
+    const v=Math.tan(fov/2),u=(2*x/dims[0]-1)*v*aspect,w=(1-2*y/dims[1])*v;
+    return TrailNavigation.ground(eye,unit(forward.map((n,i)=>n+right[i]*u+up[i]*w)),height,bounds());
+  }
   let buffers={},uniform={},skyUniform={},dims=[0,0],forest=false,detail=true,companionStride=0;
   const height=(x,z)=>sceneName==='battle'||sceneName==='shrine'?0:
     .24*Math.sin(x*.24)+.2*Math.cos(z*.36+x*.12)+.16*Math.sin(x*.42-z*.2)+
@@ -346,7 +366,7 @@ window.World = (() => {
   }
   function init(target,cb){
     canvas=target;nearCallback=cb;gl=canvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
-    if(!gl)throw Error('WebGL could not start. Enable graphics acceleration in your desktop browser and reopen this file.');
+    if(!gl)throw Error('WebGL could not start. Enable graphics acceleration or reopen the game in a browser with WebGL.');
     uintIndices=gl.getExtension('OES_element_index_uint');surface=Surface.init(gl,program);prog=program(Surface.vertex,Surface.fragment);skyProg=program(skyVS,skyFS);
     for(const u of ['vp','placement','spin','stretch','lean','lightVP','groundA','groundB','detail','shadeMap','staticMesh','fog','eye','time','flash'])uniform[u]=gl.getUniformLocation(prog,u);
     for(const a of ['pos','normal','col','mat'])uniform[a]=gl.getAttribLocation(prog,a);
@@ -378,7 +398,7 @@ window.World = (() => {
   const demo={family:'Hare',rig:'runner',color:'#ebbc79',accent:'#3e756c',temperament:'Curious',form:'Hare'};
   const guardian={rig:'shell',family:'Tollback',form:'Tollback',color:'#528f87',accent:'#edbb70'};
   function scene(name,state={}){
-    sceneName=name;sceneState=state;region=name==='title'?'coast':state.region||'coast';theme=Frontiers.styles[region];forest=region==='forest';guideId=null;nearItem=null;
+    sceneName=name;sceneState=state;region=name==='title'?'coast':state.region||'coast';theme=Frontiers.styles[region];forest=region==='forest';waypoints=[];nearItem=null;siteSignature='';rayView=null;
     fieldChart=Frontiers.chart(name,state.atlasSeed||0);
     const projects=state.projects;const projectKey=projects?[projects.nursery,projects.loft,projects.float].join('.'):'base';
     const key=name+'/'+projectKey+'/'+region+'/'+(fieldChart?state.atlasSeed:0)+'/'+(state.surveys?.[region]||'')+(name==='battle'?'/'+(state.battle?.kind==='boss'?'bell':'ring'):'');
@@ -387,7 +407,7 @@ window.World = (() => {
       if(name!=='battle'&&name!=='shrine')meadow(m,rand,name==='title');
       if(name==='shrine'){island(m,0,0,7,5,-.25,-4,'#aabd83',rand);}
       background(m,rand);staticCount=uploadGeometry(m,buffers.land,true);
-      surface.bake(buffers.land,()=>triangles(buffers.land,staticCount));sceneKey=key;
+      surface.bake(buffers.land,()=>triangles(buffers.land,staticCount),state.touch?512:1024);sceneKey=key;
       if(waterBoat)release(waterBoat.buf);waterBoat=null;if(name==='coast'){const boatMesh=new Mesh();boat(boatMesh,0,0,0,1.25,0,palette.teal);waterBoat=cacheMesh(boatMesh);}
     }
     px=0;pz=name==='ranch'?5.7:9;py=0;velY=0;grounded=true;look=0;pitch=.09;partnerX=px+1.1;partnerZ=pz+.25;partnerAngle=Math.PI;facing=Math.PI;stepPhase=0;epoch=0;
@@ -441,7 +461,7 @@ window.World = (() => {
       if(type==='human')person(mesh,0,0,0,0,1,p.color||palette.teal,angle,moving);
       else creature(mesh,0,0,0,0,1,p,angle,moving,0,gesture);
       entry=cacheMesh(mesh);modelCache.set(key,entry);
-      if(modelCache.size>260){const first=modelCache.keys().next().value;release(modelCache.get(first).buf);modelCache.delete(first);}
+      if(modelCache.size>(sceneState.touch?108:260)){const first=modelCache.keys().next().value;release(modelCache.get(first).buf);modelCache.delete(first);}
     }
     draw(entry.buf,entry.count,x,y,z,a,s,hit,transform);
   }
@@ -452,10 +472,11 @@ window.World = (() => {
   function movement(dt,i){
     look+=(i.lookX||0);pitch=clamp(pitch+(i.lookY||0),-.29,.75);if(i.recenter){look=0;pitch=.09;}
     let dx=i.x||0,dz=i.z||0;
-    if(Math.abs(dx)+Math.abs(dz)>.12)guideId=null;
-    const target=stations().find(s=>s.id===guideId);
-    if(target){const gap=hypot(target.x-px,target.z-pz);
-      if(gap<.82){guideId=null;}else {dx=(target.x-px)/gap;dz=(target.z-pz)/gap;}}
+    if(Math.abs(dx)+Math.abs(dz)>.12)waypoints=[];
+    while(waypoints.length&&hypot(waypoints[0].x-px,waypoints[0].z-pz)<.20)waypoints.shift();
+    const target=waypoints[0];
+    if(target){const divisor=Math.max(dt*(i.sprint?7:4.7),hypot(target.x-px,target.z-pz));
+      dx=(target.x-px)/divisor;dz=(target.z-pz)/divisor;}
     if(!target){const sx=dx,cz=dz;dx=sx*Math.cos(look)-cz*Math.sin(look);dz=-cz*Math.cos(look)-sx*Math.sin(look);}
     const n=hypot(dx,dz),v=(i.sprint?7:4.7);
     if(n>.08){const amount=dt*v/Math.max(n,1);let nx=px+dx*amount,nz=pz+dz*amount;
@@ -473,13 +494,15 @@ window.World = (() => {
     else if(temp==='Bold'&&nearItem?.id==='rival'){partnerAngle=Math.atan2(nearItem.x-partnerX,nearItem.z-partnerZ);}
     else if(temp==='Watchful')partnerAngle=Math.atan2(px-partnerX,pz-partnerZ);
     companionSpeed=speed;companionStride+=dt*(speed>.25?Math.max(4,speed*2):1.5);
-    const next=stations().map(s=>({...s,distance:hypot(s.x-px,s.z-pz)})).sort((a,b)=>a.distance-b.distance)[0];
-    const was=nearItem?.id;nearItem=next?.distance<=2.0?next:null;if(was!==nearItem?.id)nearCallback?.(nearItem);
+    let next=null,best=2.0;
+    for(const site of stations()){const dist=hypot(site.x-px,site.z-pz);if(dist<=best){next=site;best=dist;}}
+    const was=nearItem?.id;nearItem=next;if(was!==nearItem?.id)nearCallback?.(nearItem);
     return n>.08;
   }
   let scale=1,slow=0,fast=0,measure=0,frames=0;
   function resolution(dt,quality){
     if(quality==='low')return .55;
+    if(quality==='balanced')return .80;
     if(dt>0&&dt<.16){measure+=dt;frames++;}
     if(measure>=1.65){const fps=frames/measure;slow=fps<36?slow+1:0;fast=fps>56?fast+1:0;
       if(slow>=1){scale=Math.max(.55,scale-.13);slow=0;}
@@ -490,7 +513,7 @@ window.World = (() => {
   function render(dt,i,state){
     const factor=resolution(dt,state.quality);const w=Math.max(2,Math.round(canvas.clientWidth*factor)),h=Math.max(2,Math.round(canvas.clientHeight*factor));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-    anim+=dt;epoch+=dt;sceneState=state;detail=state.quality!=='low';
+    anim+=dt;epoch+=dt;sceneState=state;detail=state.quality==='high';
     const free=!!sceneSites(sceneName),walk=free&&movement(dt,i);
     const b=state.battle;let at,fov=.88;const poses=b?['player','enemy'].map(side=>DuelArt.pose(b,b[side],side,anim)):null;
     if(sceneName==='title'){eye=[2.25,3.8,16.5];at=[.1,2.9,-8];fov=.94;}
@@ -502,10 +525,22 @@ window.World = (() => {
       if(shot){eye=shot.eye;at=shot.at;fov=shot.fov;}
       else{eye=[mid+.96+beat.shakeX,2.62+gap*.073+beat.shakeY,distance];at=[mid+beat.shakeX*.6,1.06+beat.shakeY*.6,0];fov=.754;}
     }else {
-      const targetY=height(px,pz)+1.37+py*.38;let len=4.8;const si=Math.sin(look),co=Math.cos(look);
+      const narrow=state.touch&&w<h;
+      const targetY=height(px,pz)+1.37+py*.38;let len=narrow?5.45:4.8;const si=Math.sin(look),co=Math.cos(look);
       for(let d=.65;d<len;d+=.22){const x=px+si*d,z=pz+co*d;if(obstacles.some(o=>hypot(o.x-x,o.z-z)<o.r+.32)||cameraScenery.some(o=>hypot(x-o.x,z-o.z)<o.r+.20)){len=Math.max(.75,d-.25);break;}}
-      eye=[px+si*len,Math.max(height(px+si*len,pz+co*len)+.4,targetY+1.03+pitch*3.4),pz+co*len];at=[px-si*2.9,targetY+.35,pz-co*2.9];fov=.99;
+      eye=[px+si*len,Math.max(height(px+si*len,pz+co*len)+.4,targetY+1.03+pitch*3.4),pz+co*len];at=[px-si*2.9,targetY+.35,pz-co*2.9];fov=narrow?1.05:.99;
+      if(narrow&&state.partner){at[0]+=co*.59;at[2]-=si*.59;}
     }
+    if(state.touch&&w<h){
+      if(sceneName==='battle'&&poses){
+        const mid=(poses[0].x+poses[1].x)/2;
+        at=[mid,1.25+Math.min(1,(poses[0].y+poses[1].y)*.32),0];
+        const spacing=Math.abs(poses[0].x-poses[1].x)+3.7;
+        eye=[mid+(eye[0]-at[0])*.24,2.25,Math.max(6.4,spacing/(2*Math.tan(fov/2)*(w/h))+.95)];
+      }else if(sceneName==='title'){at=[1.6,2.45,-4];}
+    }
+    if(sceneName==='shrine'&&state.touch&&document.documentElement.clientWidth<document.documentElement.clientHeight){at=[0,1.37,0];eye=[.55,2.1,5.2];}
+    rayView={eye,at,fov,aspect:w/h};
     cam=cameraMatrix(eye,at,w/h,fov);dims=[canvas.clientWidth,canvas.clientHeight];surface.begin(w,h);
     gl.clearColor(.58,.8,.82,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);gl.useProgram(prog);gl.uniformMatrix4fv(uniform.vp,false,cam);gl.uniformMatrix4fv(uniform.lightVP,false,surface.lightVP);
@@ -582,6 +617,26 @@ window.World = (() => {
       return p&&distance<21&&p.x>45&&p.x<dims[0]-45&&p.y>65&&p.y<dims[1]-90?[{...s,...p,distance}]:[];
     });
   }
+  function siteAt(x,y){
+    let pick=null,nearest=25;
+    for(const site of stations()){
+      const d=hypot(site.x-px,site.z-pz);if(d>nearest)continue;
+      const ground=height(site.x,site.z),foot=project(site.x,ground,site.z),head=project(site.x,ground+1.9,site.z);
+      if(!head||!foot||y<head.y-4||y>foot.y+3)continue;
+      const mix=clamp((y-head.y)/Math.max(1,foot.y-head.y),0,1);
+      if(Math.abs(x-lerp(head.x,foot.x,mix))>clamp((foot.y-head.y)*.22,12,30))continue;
+      pick=site;nearest=d;
+    }
+    return pick;
+  }
   function restore(p){if(!p)return;px=p.x;pz=p.z;look=p.yaw||0;partnerX=px+1;partnerZ=pz+.5;}
-  return {Mesh,init,scene,tick:render,tide:()=>Shipyard.tide(anim),near:()=>nearItem,stations,markers,project,guide:id=>{guideId=id;},position:()=>({x:px,z:pz,yaw:look}),restore,setQuality:q=>{detail=q!=='low';}};
+  function recover(state){
+    const here={x:px,z:pz,yaw:look},name=sceneName;
+    modelCache.clear();waterBoat=rotorMesh=bellBody=null;sceneKey='';buffers={};
+    init(canvas,nearCallback);scene(name,state);restore(here);
+  }
+  return {Mesh,init,scene,tick:render,tide:()=>Shipyard.tide(anim),near:()=>nearItem,stations,markers,project,
+    guide:id=>walkTo(stations().find(s=>s.id===id)),walkTo,groundAt,siteAt,stopWalking:()=>{waypoints=[];},
+    destination:()=>waypoints.at(-1),floorPoint:(x,z)=>project(x,height(x,z)+.12,z),
+    position:()=>({x:px,z:pz,yaw:look}),restore,recover,setQuality:q=>{detail=q==='high';}};
 })();
