@@ -1,0 +1,56 @@
+.rf-title {
+  --paper:#f9eed5; --sun:#ffad60; --deep:#172d33;
+  position:absolute; inset:0; overflow:hidden; isolation:isolate; z-index:2;
+  color:var(--paper); text-align:left; pointer-events:auto;
+  font-family:"Barlow", "Arial", sans-serif;
+  background:linear-gradient(90deg,rgba(12,31,37,.83) 0%,rgba(15,37,43,.65) 23%,rgba(14,31,38,.29) 43%,transparent 68%),
+    linear-gradient(0deg,rgba(11,28,34,.65),transparent 18%,transparent 80%,rgba(15,39,47,.13));
+}
+.rf-masthead {position:absolute;left:5.2%;top:5.2%;display:flex;align-items:center;gap:12px;}
+.rf-crest {width:52px;height:52px;filter:drop-shadow(0 2px 3px #15343b65);}
+.rf-masthead span,.rf-port div {display:grid;gap:4px}
+.rf-masthead small,.rf-port small,.rf-chapter,.rf-title-tools {text-transform:uppercase;font:700 10px/1.2 "IBM Plex Mono","DejaVu Sans Mono",monospace;letter-spacing:.16em}
+.rf-masthead small {font-size:9px;color:#f3d799}
+.rf-masthead strong {font:italic 700 23px/1 Georgia,"DejaVu Serif",serif;letter-spacing:-.045em}
+.rf-title-body {position:absolute;left:5.6%;top:49%;transform:translateY(-45%);width:fit-content;max-width:53%;}
+.rf-chapter {display:flex;align-items:center;gap:9px;color:#ffe7b0;font-size:11px;letter-spacing:.22em}
+.rf-chapter i {width:24px;height:8px;display:block;transform:skewX(-24deg);background:repeating-linear-gradient(90deg,#f5a45c 0 5px,transparent 5px 8px);}
+.rf-logotype {display:block!important;overflow:visible;font-size:clamp(74px,8.7vw,162px)!important;line-height:.83!important;margin:.20em 0 .16em!important;letter-spacing:normal!important;color:var(--paper);transform:rotate(-2deg);transform-origin:15% 50%;}
+.rf-logotype b {position:relative;display:block;width:max-content;text-transform:uppercase;font:italic 1000 1em/.91 "Archivo Black","DejaVu Sans",Arial,sans-serif;letter-spacing:-.095em;transform:scaleX(.99) skewX(-5deg);transform-origin:left;text-shadow:1px 2px 0 #ccb68c,2px 5px 0 #152e36,3px 7px 0 #152e36,4px 9px 0 #c47c44; -webkit-text-stroke:.009em var(--paper);}
+.rf-logotype span {display:flex;align-items:center;gap:.36em;margin:.26em 0 0 .30em;text-transform:uppercase;font:italic 800 .30em/1 "Archivo Narrow","DejaVu Sans",Arial,sans-serif;letter-spacing:.26em;text-shadow:1px 2px 0 #153039;color:#f9d396;white-space:nowrap;}
+.rf-logotype span i {flex:1;min-width:.6em;height:.17em;display:block;transform:skewX(-27deg);border-top:2px solid #e7b377;border-bottom:1px solid #e7b377;opacity:.9;}
+.rf-chapter-name {font:italic 400 clamp(20px,2.1vw,33px)/1.2 Georgia,"DejaVu Serif",serif;color:#fff4da;margin:1.15em 0 1em;text-shadow:0 2px 6px #173139;}
+.rf-title-nav {display:grid;justify-items:start;row-gap:3px;padding-top:4px}
+.rf-title button {outline-offset:3px;font-family:inherit;cursor:pointer;text-align:left;box-sizing:border-box;transition:background .15s,color .15s,transform .15s;letter-spacing:.01em;}
+.rf-title .rf-ticket {
+  display:flex;align-items:center;gap:12px;width:clamp(215px,19vw,310px);height:clamp(44px,6.4vh,64px);
+  padding:0 15px 0 18px;margin-bottom:6px;border:0;border-radius:2px;color:#152d34;
+  font-size:clamp(16px,1.36vw,21px);font-weight:800;background:#ffae68;
+  clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,10px 100%,0 calc(100% - 10px));
+  box-shadow:inset 0 -3px #d18752; }
+.rf-ticket em {font:700 18px/1 Arial,sans-serif;border-left:1px dashed #814c31;margin-left:auto;padding-left:13px;}
+.rf-menu-icon {display:inline-grid;place-items:center;min-width:15px;font:normal 17px/1 "DejaVu Sans",Arial,sans-serif}
+.rf-ticket .rf-menu-icon {font-size:10px;transform:rotate(5deg);}
+.rf-title .rf-menu-row,.rf-title .rf-tool {display:flex;align-items:center;gap:13px;background:transparent;color:var(--paper);border:0;border-radius:2px;padding:8px 14px;font-size:14px;font-weight:650}
+.rf-menu-row .rf-menu-icon {color:#edc790;font-size:17px;}
+.rf-title .rf-menu-row:hover,.rf-title .rf-menu-row:focus-visible,.rf-title .rf-tool:hover,.rf-title .rf-tool:focus-visible {background:#17353acc;color:#ffcb91;outline:1px solid #f7dcb077;}
+.rf-title .rf-ticket:hover,.rf-title .rf-ticket:focus-visible {background:#ffc08a;transform:translateX(3px);}
+.rf-title .rf-ticket:focus-visible {box-shadow:inset 0 0 0 2px #fff1c8,inset 0 -4px #b27448;outline:none;}
+.rf-port {position:absolute;right:5%;top:6%;display:flex;align-items:center;gap:9px;padding:7px 21px 7px 9px;background:linear-gradient(115deg,#f6edd3,#ddd0ab);color:var(--deep);transform:rotate(2deg);filter:drop-shadow(2px 4px 2px #18363c60);border-radius:1px 5px 2px 6px;}
+.rf-port:before {content:"";position:absolute;inset:4px;border:1px solid #283b3a66;border-radius:2px;pointer-events:none}
+.rf-postmark {width:58px;height:58px}
+.rf-port small {font-size:8px;letter-spacing:.15em;color:#70452c;}
+.rf-port strong {font:italic 700 22px/1.05 Georgia,"DejaVu Serif",serif;letter-spacing:-.05em;white-space:nowrap}
+.rf-title-footer {position:absolute;bottom:4.1%;left:5.6%;right:5%;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #f5e6ba55;padding-top:10px}
+.rf-control {display:flex;align-items:center;gap:5px;color:#fff3d5;font:600 11px/1.2 "Barlow",Arial,sans-serif;letter-spacing:.02em}
+.rf-control kbd {font:700 12px/17px "IBM Plex Mono",monospace;text-align:center;min-width:19px;padding:0 2px;border-radius:3px;border:1px solid #e5e5c699;color:#fff6df}
+.rf-control kbd:last-child {margin-left:10px}
+.rf-title .rf-tool {font:700 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:.09em;text-transform:uppercase;padding:6px 8px;}
+@media(max-height:600px) {
+ .rf-masthead{top:3%}.rf-crest{width:39px;height:39px}.rf-title-body{top:48%;transform:translateY(-43%)}
+ .rf-logotype{font-size:clamp(68px,16vh,96px)!important}.rf-chapter-name{margin:.7em 0 .5em}.rf-title-nav{row-gap:0}.rf-title .rf-menu-row{padding:5px 10px}.rf-title-footer{bottom:2%}
+}
+@media(max-width:700px) {
+ .rf-title-body{max-width:86%}.rf-port{right:4%;bottom:12%;padding:4px 12px 4px 3px}.rf-port .rf-postmark{width:36px;height:36px}.rf-port strong{font-size:16px}.rf-port small{font-size:7px}
+}
+@media(prefers-reduced-motion:reduce){.rf-title button{transition:none}}

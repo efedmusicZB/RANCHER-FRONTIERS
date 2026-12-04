@@ -1,0 +1,33 @@
+{
+  "browser": "Firefox 153.5.1",
+  "renderer": "llvmpipe, or similar",
+  "artifact": "RANCHER_FRONTIERS.html",
+  "sha256": "13942c7f559980a8c6502834ecd1a337d5ccbe938eb762d6956b2f3a33173801",
+  "url_scheme": "file",
+  "navigator_onLine": false,
+  "journey": [
+    "adopt",
+    "walk",
+    "meal",
+    "POW training",
+    "shore expedition",
+    "Echo discovery",
+    "wild duel",
+    "use Echo",
+    "call partner back",
+    "return to Ranch",
+    "sling rescue",
+    "build Tidepool Nursery"
+  ],
+  "browser_processes": 2,
+  "partner": "Jell",
+  "week": 3,
+  "full_state_equal_after_browser_restart": true,
+  "document_navigations": [
+    1,
+    1
+  ],
+  "external_requests": 0,
+  "companion_file_requests": 0,
+  "console_errors": 0
+}

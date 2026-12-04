@@ -1,0 +1,127 @@
+[
+  {
+    "browser": "156.0.8078.79",
+    "engine": "Chromium",
+    "graphics": "ANGLE / SwiftShader",
+    "input": "scripted Playwright"
+  },
+  "Managed browser blocked file URLs. Loaded exact artifact bytes from an in-memory navigation with networking disabled and no server",
+  "Captured title",
+  "Adopted and named Beldum from STEVESTONE",
+  "Captured ranch",
+  {
+    "scene": "1280\u00d7720 ranch",
+    "frames": 60,
+    "average_fps": 10.0,
+    "median_ms": 100,
+    "p95_ms": 183.3
+  },
+  "Reached rest using movement keys",
+  "Meal consumed in free time; selected POW drill and confirmed its one-week cost and stat gain",
+  "Purchased and used a tonic without advancing the week",
+  "Focus loss froze the duel clock",
+  "Captured practice",
+  {
+    "duel": "practice",
+    "strategy": "passive",
+    "tells": [
+      "rush"
+    ],
+    "last_clock": 36.8,
+    "interrupts": 0,
+    "evades": 0,
+    "recovery_hits": 0,
+    "result": "\u00d7\n\nDUEL RESULT \u00b7 FRONTIER CIRCUIT\n\nTime to regroup\n\nBeacon \u00b7 Defeat.\n\nBreakwater Lunge decided the bout. Step back during a charge, then attack during recovery.\n\nBack to the trail\nTry the bout again\nNo week cost"
+  },
+  {
+    "duel": "practice",
+    "strategy": "plan",
+    "tells": [
+      "rush"
+    ],
+    "last_clock": 50.1,
+    "interrupts": 2,
+    "evades": 1,
+    "recovery_hits": 2,
+    "result": "\u00d7\n\nDUEL RESULT \u00b7 FRONTIER CIRCUIT\n\nVictory on the deck\n\nBeacon \u00b7 Victory.\n\nShoulder Check decided the bout. 2 interrupted \u00b7 1 evaded \u00b7 2 recovery hits.\n\nBack to the trail"
+  },
+  "Captured coast",
+  {
+    "scene": "1280\u00d7720 coast",
+    "frames": 60,
+    "average_fps": 5.4,
+    "median_ms": 183.3,
+    "p95_ms": 316.7
+  },
+  "Captured rematch",
+  {
+    "duel": "rematch",
+    "strategy": "plan",
+    "tells": [
+      "rush"
+    ],
+    "last_clock": 47.9,
+    "interrupts": 3,
+    "evades": 0,
+    "recovery_hits": 5,
+    "result": "\u00d7\n\nDUEL RESULT \u00b7 FRONTIER CIRCUIT\n\nVictory on the deck\n\nBeacon \u00b7 Victory. Earned 22 coins.\n\nReed Needle decided the bout. 3 interrupted \u00b7 0 evaded \u00b7 5 recovery hits.\n\n\u201cYou heard it before I did. Let me take the release rope.\u201d \u2014 Kit\nBack to the trail"
+  },
+  "Captured bell-rush",
+  {
+    "duel": "boss",
+    "strategy": "plan",
+    "tells": [
+      "bell"
+    ],
+    "last_clock": 51.7,
+    "interrupts": 2,
+    "evades": 0,
+    "recovery_hits": 5,
+    "result": "\u00d7\n\nDUEL RESULT \u00b7 FRONTIER CIRCUIT\n\nThe ferry bell rings true\n\nBeacon \u00b7 Victory. Earned 40 coins.\n\nReed Needle decided the bout. 2 interrupted \u00b7 0 evaded \u00b7 5 recovery hits.\n\nKit lifts the brass sleeve free. The second note dies. Tollback eases into the shallows, and the first ferr"
+  },
+  "Crossed to Fernwake Reach with the same named individual",
+  "Captured fernwake",
+  {
+    "duel": "tournament",
+    "strategy": "plan",
+    "tells": [],
+    "last_clock": 53.1,
+    "interrupts": 0,
+    "evades": 0,
+    "recovery_hits": 1,
+    "result": "\u00d7\n\nDUEL RESULT \u00b7 CUP CIRCUIT\n\nVictory on the deck\n\nBeacon \u00b7 Victory. Promoted to D. Beacon qualified for the Reed Cup and its 36-coin purse. Earned 28 coins. Week 5 begins.\n\nTap Strike decided the bout. 0 interrupted \u00b7 0 evaded \u00b7 1 recovery hits.\n\nBack to the trail"
+  },
+  "Changed encyclopedia family and inspected its entry",
+  "Managed browser blocked file URLs. Loaded exact artifact bytes from an in-memory navigation with networking disabled and no server",
+  "Closed the game tab, reopened the file offline, and resumed the same individual and progression",
+  "Managed browser blocked file URLs. Loaded exact artifact bytes from an in-memory navigation with networking disabled and no server",
+  "Imported the downloaded JSON into a fresh browser context; partner, calendar, progression, inventory and discoveries matched",
+  "Captured ranch-large",
+  {
+    "scene": "1600\u00d7900 ranch",
+    "frames": 60,
+    "average_fps": 2.8,
+    "median_ms": 333.3,
+    "p95_ms": 583.2
+  },
+  "No page exceptions, external requests or companion file loads",
+  "Ordinary weeks triggered Beldum \u2192 Metang. Name, individual ID, stats and equipped Techniques persisted",
+  "Retired Beacon to the album and adopted STEVESTONE again. Same newborn stats and spread, new ID, preserved career, inherited Echo access",
+  "No page exceptions, external requests or companion file loads",
+  "Managed browser blocked file URLs. Loaded exact artifact bytes from an in-memory navigation with networking disabled and no server",
+  "Adopted and named Hare from SALTSWIFT1",
+  {
+    "duel": "practice",
+    "strategy": "plan",
+    "tells": [
+      "rush"
+    ],
+    "last_clock": 57.4,
+    "interrupts": 0,
+    "evades": 1,
+    "recovery_hits": 2,
+    "result": "\u00d7\n\nDUEL RESULT \u00b7 FRONTIER CIRCUIT\n\nVictory on the deck\n\nLark \u00b7 Victory. Earned 18 coins.\n\nReed Needle decided the bout. 0 interrupted \u00b7 1 evaded \u00b7 2 recovery hits.\n\nBack to the trail"
+  },
+  "Hare won the same practice bout in an isolated career with browser storage blocked; warning remained visible and JSON export succeeded",
+  "No page exceptions, external requests or companion file loads"
+]

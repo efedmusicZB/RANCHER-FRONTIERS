@@ -1,6 +1,67 @@
 # RANCHER: FRONTIERS
 
-A private experimental 3D monster-raising RPG for desktop browsers, inspired by the travelling ranch and adventures of Monster Rancher EVO, the raising and tactical combat of Monster Rancher 3, and companion-led exploration in Digimon World: Next Order.
+**The Bell at Brinewake** is a private, standalone 3D monster-raising RPG. A second note is coming from the ferry bell. Your new partner hears it before the crew does.
+
+## Play
+
+Download **[RANCHER_FRONTIERS.html](RANCHER_FRONTIERS.html)** and double-click it in a desktop browser with WebGL enabled. Firefox was tested from a cold start with networking turned off. The one HTML file contains the renderer, art, interface and synthesized score. Sound starts with your first interaction.
+
+1. Choose **Begin journey**. At the Shrine, preview Jell, Treecko or Suezo, or enter ten letters or digits of your own. Choose **Reveal inscription**, give the newborn a name and adopt.
+2. At the feed rail, share a honey pear. At the training yard, choose a drill and read the one-week forecast. You can also head straight to Kit at the practice rail. A loss there costs no weeks.
+3. Open the **route book** to walk with your partner to a marked place. Press **E** on arrival. The tide chart sends you to Brinewake Quay. Look up the side path when you hear the bell's second note.
+
+| Action | Keyboard and mouse | Standard controller |
+| --- | --- | --- |
+| Walk and look | WASD, drag to turn, left/right arrows to orbit | Left stick, right stick |
+| Jump / recenter | Space / C | X / Y |
+| Interact / confirm | E in the world, Enter in menus, or click | A |
+| Route book / journal | M / J | RB / Menu |
+| Choose / back | Arrow keys or Tab, Esc to go back | D-pad / B |
+| Approach / retreat in a duel | W or right arrow / S or left arrow | Left stick right or up / left or down |
+| Use equipped Technique | 1, 2, 3, 4 | A, X, Y, B |
+| Pause duel | Esc | Menu |
+
+Hold Shift to sprint while walking. **Controls & sound** includes key and pad bindings, camera sensitivity, scenery detail and separate music and effects levels.
+
+## Two first-week spars
+
+At the Shrine, try **TIDEBLOCK1** for Jell. Visit Kit at the practice rail, hold **W** until Anchor Drop lights up and press **4**. The low camera follows Jell through the crouch, hang and landing. Wait for Kit to spend her rush and the hit can catch her in recovery.
+
+For a different opening, **BRASSBUOY1** summons Suezo. Press **2** from the starting distance to use Hollow Note. Watch Kit’s GUTS meter as the notes return. A block stops the drain. A free practice lets you try either plan before committing a week.
+
+## The Windlass shipyard
+
+Open **M → Windlass shipyard**, walk there, then press **E**. Pip's first commission is available from week one, including in an imported career.
+
+- **A berth for Minnow.** At Brinewake's Wrack Pool, watch the swell and cast on the ebb. The Net Rack has a cork sling if you want to bring the pup out against the tide. Back aboard, deliver Minnow to the shipyard. The new **Tidepool Nursery** travels with the Ranch. Visit the resident and pick one honey pear each week.
+- **A light left on.** Once the ferry is running and the nursery is open, Kit has a night-mail commission. Take the Windlass to Fernwake, follow Wick from the Unlit Beacon to the Alder Hollow, then visit the Night Roost. Reunite the watchwings with nesting silk or win the watchwing's trust in a duel. Back home, build the **Lantern Loft**. It offers free watchwing spars and teaches **Starfall Stamp**. Open the Technique satchel, select a slot, then select the learned move.
+- **Beyond Fernwake.** After freeing the reed beds, the outing chart offers Kilnstep Basin. Follow the local survey into Rimeglass Pass and Bellmarket Sound. Each inland region has three charted outer-trail beacons. Read the keeper's dispatch to identify a courier and its lamp signal. Matching the call or winning an escort bout brings different supplies home.
+
+The journal's **Ranch commissions** page records the current step. Builders remember how each rescue ended. Both structures and Starfall tuition stay with the Ranch when a partner retires.
+
+## Raising and duels
+
+Training, rest, a completed expedition and a tournament result each advance one week. Returning early also closes the outing for one week. Exploring, feeding, shopping, equipping and sparring leave the calendar in place. A meal and one effective care response are available each week. All numerical balancing and family traits are **prototype data**.
+
+Each attack card keeps its slot and shows its range and GUTS cost. A valid command pays once, locks the starting range and cuts to the Technique camera. Movement, other commands, the duel clock and GUTS recovery pause during that shot. The defender can automatically dodge a quick attack or block a heavier one, with odds influenced by relative SPD. A block blunts damage and stops knockback and Wither. Charges advertise their lane before the camera locks. Retreat or interrupt during that tell, then strike during recovery. Adjacent range bands overlap slightly. Both fighters receive a damage bonus against a long recovery. At timeout, remaining HP percentage decides the bout. Equal percentages draw.
+
+The journal's **Save & transfer** page exports a portable JSON career. Make an export before moving the HTML or switching browsers. If the browser blocks local storage, the game shows a warning and keeps the current session playable. The title screen also accepts an exported career from the earlier harbor or cinematic build. **Sandbox** on the title screen has a separate save slot for trying families, ages and encounters.
+
+**On run two** try `SALTSWIFT1`. Hare can retreat through Kit's lunge and answer with Lantern Flare while Kit catches her breath. If you prefer draining the opponent's GUTS, try `STEVESTONE` and raise the hovering Beldum to its first Growth day.
+
+## Build and verify
+
+From the checkout root, use Node.js 22 or newer. The build and logic tests need only Node's standard library. Node 24.22.3 was used for this release.
+
+```sh
+node tools/build.mjs
+node --test tests/*.test.cjs
+```
+
+The build bundles the editable files in `src/` into the standalone HTML. Browser automation and its optional prerequisites are documented in [PLAYTEST.md](PLAYTEST.md). The [checkpoints](CHECKPOINT.md) record the successive runnable builds.
+
+<details>
+<summary>Original project brief</summary>
 
 ## Objective
 
@@ -15,6 +76,4 @@ Build a genuinely enjoyable, standalone browser game as a proof of concept for a
 - This repository is independent of SUNRANCHER, SKYRANCHER, and MOONCATSLAB. Do not modify those projects, emulators, ISOs, or existing saves.
 - No public deployment, paid generation APIs, credit purchases, or usage-reset redemptions without explicit authorization.
 
-## Status
-
-Repository initialized for Codex. No game code or dependencies have been installed yet. The initial implementation, technology choices, and build/test setup are delegated to the coding agent using the approved GIGA prompt.
+</details>

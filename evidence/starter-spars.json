@@ -1,0 +1,22 @@
+{
+  "sha256": "13942c7f559980a8c6502834ecd1a337d5ccbe938eb762d6956b2f3a33173801",
+  "input": "scripted first-week keyboard and menu inputs",
+  "spars": [
+    {
+      "family_code": "TIDEBLOCK1",
+      "move": "slam",
+      "slot": 4,
+      "result": "hit",
+      "guts_removed": 0,
+      "week": 1
+    },
+    {
+      "family_code": "BRASSBUOY1",
+      "move": "drain",
+      "slot": 2,
+      "result": "hit",
+      "guts_removed": 18,
+      "week": 1
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "browser": "156.0.8078.79",
+  "renderer": "ANGLE / SwiftShader",
+  "open_game_tabs": 1,
+  "samples": [
+    {
+      "scene": "1280\u00d7720 Ranch, high",
+      "frames": 60,
+      "average_fps": 11.7,
+      "median_ms": 83.3,
+      "p95_ms": 133.3,
+      "canvas": [
+        704,
+        396
+      ]
+    },
+    {
+      "scene": "1280\u00d7720 Ranch, low",
+      "frames": 60,
+      "average_fps": 16.3,
+      "median_ms": 66.6,
+      "p95_ms": 100,
+      "canvas": [
+        704,
+        396
+      ]
+    },
+    {
+      "scene": "1600\u00d7900 Ranch, high",
+      "frames": 60,
+      "average_fps": 10.5,
+      "median_ms": 99.9,
+      "p95_ms": 150,
+      "canvas": [
+        880,
+        495
+      ]
+    },
+    {
+      "scene": "1600\u00d7900 Ranch, low",
+      "frames": 60,
+      "average_fps": 10.6,
+      "median_ms": 99.9,
+      "p95_ms": 166.7,
+      "canvas": [
+        880,
+        495
+      ]
+    }
+  ]
+}

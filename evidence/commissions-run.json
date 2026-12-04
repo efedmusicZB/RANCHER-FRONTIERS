@@ -1,0 +1,22 @@
+[
+  "Managed browser blocked file URLs. Loaded exact artifact bytes from an in-memory navigation with networking disabled and no server",
+  "Captured tidepool-nursery",
+  "Captured starfall",
+  "Captured starfall-impact",
+  {
+    "source": "scripted normal controls after using isolated sandbox to reopen the ferry",
+    "builds": [
+      "Tidepool Nursery",
+      "Lantern Loft"
+    ],
+    "field_routes": [
+      "timed ebb",
+      "nesting silk"
+    ],
+    "technique": "Starfall Stamp from equipped slot 4",
+    "weeks_spent": 2,
+    "same_partner": true,
+    "sha256": "939bb9e7ae11f6016e558ef0bc7e3dd89da8d7a0e3b42e0444c5a43e1b702bcb"
+  },
+  "No page exceptions, external requests or companion file loads"
+]

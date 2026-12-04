@@ -1,0 +1,26 @@
+[
+  {
+    "old_sha256": "9a293f6270088b76096e682d3f9313c7fb49dc23535318d941f3f5ba686a7c52",
+    "new_sha256": "13942c7f559980a8c6502834ecd1a337d5ccbe938eb762d6956b2f3a33173801",
+    "partner": "Pilot \u00b7 Beldum",
+    "week": 2,
+    "identity_and_raising_preserved": true,
+    "shipyard_available": true
+  },
+  {
+    "old_sha256": "224e43cd86034169c654942f1eb01df8d845033c47ef5c9f5cabecdfcd10d98f",
+    "new_sha256": "13942c7f559980a8c6502834ecd1a337d5ccbe938eb762d6956b2f3a33173801",
+    "partner": "Pilot \u00b7 Beldum",
+    "week": 2,
+    "identity_and_raising_preserved": true,
+    "shipyard_available": true
+  },
+  {
+    "old_sha256": "939bb9e7ae11f6016e558ef0bc7e3dd89da8d7a0e3b42e0444c5a43e1b702bcb",
+    "new_sha256": "13942c7f559980a8c6502834ecd1a337d5ccbe938eb762d6956b2f3a33173801",
+    "partner": "Pilot \u00b7 Beldum",
+    "week": 2,
+    "identity_and_raising_preserved": true,
+    "shipyard_available": true
+  }
+]

@@ -1,0 +1,18 @@
+# Runnable checkpoints
+
+All stages build from the repository root with `node tools/build.mjs`. Each produces `RANCHER_FRONTIERS.html`.
+
+| Stage | Verified at the time | Next step recorded at that stage |
+| --- | --- | --- |
+| First playable harbor | The bundled game supported adoption, a walkable Ranch, a coastal encounter, return and portable saves. | Finish Kit's rematch and the ferry encounter. |
+| The Bell at Brinewake | The scripted opening reached Fernwake, won promotion to D and transferred the same career to a fresh context. | Give combat clearer windups, travel and recoil. |
+| Cel-shaded harbor | The ferry arena, material shaders, silhouettes, animated rigs and impact pass were playable. Offline Firefox restored the entire career after a full process restart. | Broaden the voyage and change Technique presentation. |
+| Inland cinematic update | Techniques cut to an exclusive attack and response. Five regions and six cups were available. An isolated input run signed a dispatch, found the far beacon, repaired the lift and convoy, and reached the signal trial at Bellmarket. | Bring adventure consequences back aboard the Windlass. |
+| Windlass Quests | Two field commissions build the Tidepool Nursery and Lantern Loft. A browser player fitted out the loft, equipped Starfall Stamp and used the new shot. The seeded six-cup run and all 22 logic tests passed. Offline Firefox restored the week-three nursery, partner and inventory after quitting. | Take the two quest routes through a hands-on playtest. For the next animation pass, compare the anticipation and recovery of a light kick, a Wither pulse and the heavy Starfall landing on a desktop GPU. |
+| Windlass Encore | Jell’s Anchor Drop and Suezo’s Hollow Note use distinct anticipation, camera, sound and impacts in Kit’s first free spar. Offline save and three older-file imports are covered in the report. | Try both first-week spars on a hardware GPU and tune the camera for the larger evolved rigs. |
+
+## Resume here
+
+The current release fingerprint and browser records are in [PLAYTEST.md](PLAYTEST.md). To replay the two starter attacks, run `python3 tests/play_starters.py`. To reproduce the shipyard journey, run `python3 tests/play_commissions.py`. To visit it yourself, open the route book on the Ranch, choose **Windlass shipyard**, then interact with Pip.
+
+The commission ledger and its legacy defaults live in `src/commissions.js`. `src/shipyard.js` builds the quest landmarks and permanent home stations. `src/main.js` connects them to travel, dialogue and encounters. Starfall's rules, movement and camera are in `src/battle.js` and `src/duel-art.js`.

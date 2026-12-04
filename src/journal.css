@@ -1,0 +1,45 @@
+.jn {color:var(--ink);font-size:14px;line-height:1.42}
+.jn h3 {margin:3px 0 4px;font:700 28px/1.05 var(--serif)}
+.jn h4 {margin:15px 0 6px;font:700 16px var(--serif)}
+.jn p {margin:6px 0}
+.jn-hint {color:#405854}
+.jn-id {display:flex;align-items:center;gap:18px;margin:10px 0 14px}
+.jn-id p {font-size:13px;margin:4px 0}
+.jn-portrait {max-width:26%;width:114px;height:auto;border:1px solid #9caf98;border-radius:2px}
+.jn-id h3,.jn-line strong {overflow-wrap:anywhere}
+.jn-badge {font-size:9px;color:#8b482c;line-height:1.4;letter-spacing:.12em;font-weight:800;text-transform:uppercase}
+.jn-stats {display:grid;grid-template-columns:repeat(5,1fr);border-block:1px solid var(--line);padding:10px 0;margin-bottom:10px}
+.jn-stats div {text-align:center;border-right:1px solid var(--line)}
+.jn-stats div:last-child {border:0}
+.jn-stats small {display:block;font-size:10px;letter-spacing:.08em;color:var(--muted)}
+.jn-stats b {font:700 24px var(--serif)}
+.jn-ledger {margin:8px 0}
+.jn-line {display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px dotted #b9bca8;font-size:12px;padding:5px 0}
+.jn-line span {color:#536a62}
+.jn-line strong {text-align:right;max-width:70%}
+.jn-toggle {display:flex;flex-wrap:wrap;gap:6px;margin:7px 0}
+.jn-btn,.jn-stock-row,.jn-drill {border:1px solid #b5b9a3;background:#fffbed;padding:8px 10px;border-radius:3px;color:var(--ink);text-align:left;font-size:13px}
+.jn-btn:hover,.jn-stock-row:hover,.jn-drill:hover {background:#e8ead2}
+.jn-btn small,.jn-stock small,.jn-drill small,.jn-tech-list small {display:block;font-weight:400;font-size:11px;color:#546a61}
+.jn-drills,.jn-stock {display:grid;gap:5px;margin-top:10px}
+.jn-drill,.jn-stock-row {display:flex;align-items:center;gap:12px;width:100%}
+.jn-drill b,.jn-stock-row kbd {align-self:stretch;background:#dfe6d4;padding:5px;min-width:36px;display:grid;place-items:center;font-size:10px;letter-spacing:.06em}
+.jn-drill span,.jn-stock-row b {font-weight:bold}
+.jn-drill em,.jn-stock-row strong {margin-left:auto;white-space:nowrap;color:#975431;font-style:normal}
+.jn-current {border:2px solid #557c70}
+.jn-result {padding:8px 10px;background:#dfe9d3;border-left:3px solid #648869;animation:jn-arrive .4s ease-out}
+@keyframes jn-arrive {from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
+.jn-select,.jn-file,.jn-slider {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;font-size:12px;font-weight:700}
+.jn-select select,.jn-paste textarea,.jn-file input {max-width:65%;border:1px solid #a4b09e;background:#fffbed;color:var(--ink);border-radius:3px;padding:6px}
+.jn-tech-list {display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line)}
+.jn-tech-list div {padding:5px 8px;background:#f7f2de;font-size:12px;font-weight:700}
+.jn-file,.jn-paste,.jn-mapkeys {border-top:1px solid var(--line);padding:9px 0}
+.jn-paste summary,.jn-mapkeys summary {cursor:pointer;font-size:13px;font-weight:700}
+.jn-paste textarea {display:block;margin:8px 0;max-width:100%;width:100%;font-size:12px}
+.jn-error {color:#963c22;font-weight:bold;font-size:13px}
+.jn-slider span {min-width:96px}
+.jn-slider input {flex:1;min-width:45px}
+.jn-slider output {min-width:36px;text-align:right}
+.jn-keys {display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:8px}
+.jn-keys .jn-btn {display:flex;justify-content:space-between;align-items:center}
+.jn-keys kbd {color:#735942;font-size:11px;margin-left:8px}
