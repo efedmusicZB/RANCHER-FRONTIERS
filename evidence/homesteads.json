@@ -1,0 +1,15 @@
+{
+  "sha256": "517bc5e6030204acf40263b7f632ace3db384bf61a8db0c9ad2b267fb61d0228",
+  "input": "scripted keyboard/mouse; sandbox selected Fernwake and Basin",
+  "week": 11,
+  "ledger": {
+    "meal": 2,
+    "visit": 5,
+    "forest": 3,
+    "basin": 3,
+    "cove": true,
+    "home": true,
+    "letter": 2
+  },
+  "desk_position_unchanged": true
+}

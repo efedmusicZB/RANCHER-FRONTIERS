@@ -1,0 +1,21 @@
+{
+  "browser": "WebKitGTK MiniBrowser",
+  "version": "2.52.6",
+  "viewport": [
+    390,
+    664
+  ],
+  "input": "WebDriver mouse with emulated touch layout",
+  "journey": [
+    "adopt Jell",
+    "feed",
+    "train",
+    "visit coast",
+    "discover Echo",
+    "use Salt Bolt",
+    "pause and return",
+    "resume week three"
+  ],
+  "resumed_state_equal": true,
+  "hosted_sha256": "1346479c8a029add7bab8cb4231455308fcb8ae8ff172f13bd9083f4dde36c48"
+}

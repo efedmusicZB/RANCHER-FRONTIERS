@@ -23,7 +23,7 @@ The separate **RANCHER_FRONTIERS.html** is the complete double-click edition for
 | In play | Touch |
 | --- | --- |
 | Walk and look | Tap the ground to walk to the ring. Drag across the scene to turn the camera. Jump and Recenter are on the lower rail. |
-| Visit a place | Tap its label, tap the person or station, or choose it in **Route book**. Your partner follows. The interaction opens when you arrive. |
+| Visit a place | At home, tap **Ranch desk** to act immediately, or tap a station in the world to walk there. On an outing, tap a landmark or use **Route book**. The visit opens on arrival. |
 | Raise a partner | Tap a seal at the Shrine to use its inscription and default name. You can also enter a code and name with the phone keyboard. Drills and expeditions preview their week cost before confirmation. |
 | Duel | Hold **Retreat** or **Approach** on the left. Tap any of the four Techniques on the right. Each card shows its range, GUTS cost and availability. The two-bar button pauses the bout. |
 | Take a break | **Menu** opens the travel desk. Backgrounding the game pauses a live duel. Returning to the same tab lets you resume explicitly. If the browser closes, Continue restores the career at the approach to the encounter. |

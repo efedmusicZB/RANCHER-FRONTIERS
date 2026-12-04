@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const commissions=root.Commissions || (typeof require==='function'?require('./commissions.js'):null);
+  const homes=typeof Homesteads==='undefined'?require('./homesteads.js'):Homesteads;
   const VERSION = 1;
   const STATS = ['LIF','POW','INT','SPD','DEF'];
   const RIGS = ['brute','runner','sprite','orb','wing','drake','shell','fin','crawler','plant'];
@@ -161,7 +162,7 @@
   function newGame(debug=false){
     return {version:VERSION,debug:debug===true,week:1,region:'coast',rank:'E',coins:32,mon:null,
       flags:Object.fromEntries(flags.map(k=>[k,false])),inventory:{meal:2,tonic:1,charm:0},
-      atlasSeed:0,deliveries:0,projects:commissions.blank(),surveys:{},album:[],discovered:[],forms:[],trip:null,tripNumber:0,lastBout:null};
+      atlasSeed:0,deliveries:0,projects:commissions.blank(),homestead:homes.blank(),surveys:{},album:[],discovered:[],forms:[],trip:null,tripNumber:0,lastBout:null};
   }
   function uniqueID(){
     if (root.crypto?.randomUUID) return root.crypto.randomUUID();
@@ -212,7 +213,17 @@
     } else if(m.age===5) result+=' Growth day! Your partner found a steadier stride.';
     if(m.age===m.lifespan-8||m.age===m.lifespan-2) result+=' Elder season. '+(m.lifespan-m.age)+' weeks remain; the album is open for retirement.';
     if(m.age>=m.lifespan) result+=' '+retire(s,'lifespan');
+    if(s.mon&&m.fatigue>=36)result+=' Mara feels the tremor in '+m.name+'’s legs. “Rest this week.” Fatigue '+m.fatigue+'/100.';
+    if(s.week%4===1)result+=' The new month’s breakfast is ready at the Ranch.';
     return result;
+  }
+  function localDrill(s,onTrail=false){
+    if(onTrail)check(s.trip&&s.trip.region===s.region,'Visit the local trainer on an outing.');
+    const m=onTrail?partner(s):atHome(s),t=homes.schools[s.region];check(t&&s.homestead[s.region]===3,'Earn an invitation from the local trainer.');
+    const before=m.stats[t.stat];m.stats[t.stat]=Math.min(999,before+t.gain);m.fatigue=cap(m.fatigue+t.cost);
+    const result=t.keeper+' trained '+m.name+'. '+t.stat+' +'+(m.stats[t.stat]-before)+', fatigue +'+t.cost+'. ';
+    if(onTrail){record(s,t.drill+' at '+t.name+'.');return result+endTrip(s);}
+    return result+week(s,t.drill+' at '+t.name+'.');
   }
   function forecast(s,stat,advanced=false){
     const m=atHome(s); check(STATS.includes(stat),'Choose one of the five training stats.');
@@ -439,7 +450,7 @@
     need(integer(s.atlasSeed,0,4294967295)&&integer(s.deliveries,0,9999999));
     need(integer(raw.week,1,9999999)&&integer(raw.coins,0,99999999)&&Object.hasOwn(regions,raw.region)&&ranks.includes(raw.rank));
     Object.assign(s,{week:raw.week,coins:raw.coins,region:raw.region,rank:raw.rank});
-    s.projects=commissions.read(raw.projects,s.week);
+    s.projects=commissions.read(raw.projects,s.week);s.homestead=homes.read(raw.homestead,s.week);
     for(const k of flags){
       const value=k==='charter'&&raw.flags?.charter===undefined?false:raw.flags?.[k];need(typeof value==='boolean');s.flags[k]=value;
     }
@@ -489,7 +500,7 @@
     catch{throw new Error('Browser storage unavailable. Use manual JSON export this session.');}
     return data===null?null:parse(data,debug);
   }
-  const api={VERSION,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
+  const api={VERSION,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
   root.Career=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

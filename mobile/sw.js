@@ -1,7 +1,7 @@
 // Each hosted folder owns its cache. Existing tabs finish on their current release.
 const root=new URL(self.registration.scope);
 const prefix='windlass-pocket:'+root.pathname+':';
-const name=prefix+'6a391aae2dae777c';
+const name=prefix+'b1a27892f5ac592a';
 const paths=['index.html','frontiers.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 const files=paths.map(path=>new URL(path,root).href);
 self.addEventListener('install',event=>{

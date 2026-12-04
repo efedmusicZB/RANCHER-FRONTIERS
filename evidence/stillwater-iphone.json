@@ -1,0 +1,38 @@
+{
+  "emulation": "iPhone 13",
+  "engine": "156.0.8078.79",
+  "portrait": {
+    "width": 390,
+    "height": 664
+  },
+  "walking": {
+    "ground_metres": 3.84,
+    "landmark": "rival"
+  },
+  "background_method": "scripted freeze/resume events",
+  "field_resume": true,
+  "duel_paused_on_rotation_and_background": true,
+  "render_sample": {
+    "frames": 30,
+    "fps": 13.3,
+    "median_ms": 77.9,
+    "canvas": [
+      675,
+      312
+    ]
+  },
+  "offline_cache": [
+    "windlass-pocket:/:b1a27892f5ac592a"
+  ],
+  "leave_active_duel": {
+    "trusted": true,
+    "paused": true
+  },
+  "portable_import": true,
+  "https_server_stopped": true,
+  "cold_offline_resume": true,
+  "no_network_on_cold_resume": true,
+  "week": 3,
+  "partner": "Jell",
+  "hosted_sha256": "1346479c8a029add7bab8cb4231455308fcb8ae8ff172f13bd9083f4dde36c48"
+}

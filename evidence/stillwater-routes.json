@@ -1,0 +1,12 @@
+{
+  "test": "Isolated renderer scene selection and path planner, from each arrival point",
+  "stations_per_home": {
+    "coast": 11,
+    "forest": 11,
+    "basin": 11,
+    "ridge": 11,
+    "market": 11,
+    "cove": 12
+  },
+  "sha256": "517bc5e6030204acf40263b7f632ace3db384bf61a8db0c9ad2b267fb61d0228"
+}

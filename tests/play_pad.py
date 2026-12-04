@@ -34,13 +34,17 @@ def run():
         pulse(page, 0)
         assert player.state()["mon"]["family"] == "Jell"
         assert page.evaluate("App.mode === 'ranch'")
+        assert page.locator("#pane-title").inner_text()=="Breakfast on the Windlass"
+        pulse(page,0)
+        pulse(page,0)
+        assert player.state()["homestead"]["meal"]==1
         pos = page.evaluate("World.position()")
         page.evaluate("testPad.axes[1] = -.9")
         page.wait_for_function("start => Math.hypot(World.position().x-start.x, World.position().z-start.z) > 1",
                                arg=pos)
         page.evaluate("testPad.axes[1] = 0")
         pulse(page, 5)
-        assert page.locator("#pane-title").inner_text() == "Route book"
+        assert page.locator("#pane-title").inner_text() == "Ranch desk"
         pulse(page, 13)
         assert page.evaluate("document.activeElement.matches('button')")
         pulse(page, 1)
@@ -57,7 +61,7 @@ def run():
         assert page.evaluate("!Battle.view().paused")
         assert not player.errors, player.errors
         result = {"browser":browser.version,"input":"simulated standard mapping",
-            "checks":["title confirm","adopt default","walk","route book","D-pad","back",
+            "checks":["title confirm","adopt default","monthly breakfast","walk","Ranch desk","D-pad","back",
                       "Y fires Salt Bolt in slot 3","Menu pauses duel","keyboard resumes after disconnect"]}
         EVIDENCE.mkdir(exist_ok=True)
         (EVIDENCE / "pad.json").write_text(json.dumps(result,indent=2) + "\n")

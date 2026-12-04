@@ -153,7 +153,11 @@ window.Journal = (() => {
       const f=Career.forecast(s,k,advanced);
       return '<button class="jn-drill" data-j="drill-'+k+'"><b>'+k+'</b><span>'+drills[k][0]+'<small>'+drills[k][1]+'</small></span><em>+'+esc(f.gain)+'</em></button>';
     }).join("")+'</div>';
-    present("Training rail","WEEK "+s.week+" · "+Career.condition(m),body,[nav("Check partner","profile")]);
+    const actions=[nav("Check partner","profile")],local=Homesteads.schools[s.region];
+    if(local&&s.homestead[s.region]===3)actions.unshift(action(local.drill,()=>App.localPractice(),local.name+' · regional practice'));
+    if(s.homestead.meal<Homesteads.month(s))actions.push(action('Monthly breakfast',()=>App.morning()));
+    if(m.fatigue>=36)body=hint('Mara recommends a rest week. Fatigue '+m.fatigue+'/100.')+body;
+    present("Training rail","WEEK "+s.week+" · "+Career.condition(m),body,actions);
     handle("basic",()=>training(false,last));handle("advanced",()=>training(true,last));
     stats.forEach(k=>handle("drill-"+k,()=>confirmDrill(k,advanced)));
   }

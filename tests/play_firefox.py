@@ -99,6 +99,8 @@ class Browser:
     def guide(self, station):
         self.press("m")
         self.click(selector=f'button[data-route="{station}"]')
+        if self.js("!document.querySelector('#pane-wrap').hidden"):
+            return
         self.wait(f"World.near()?.id === {json.dumps(station)}", timeout=60)
         self.press("e")
 

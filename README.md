@@ -2,6 +2,10 @@
 
 **The Bell at Brinewake** is a private, standalone 3D monster-raising RPG. A second note is coming from the ferry bell. Your new partner hears it before the crew does.
 
+## The Stillwater update
+
+Start the month at Mara’s table, earn practice rights in Fernwake and Kilnstep, and follow Kit to an uncharted berth. The **Ranch desk** opens training, rest, shopping and outings from anywhere at home. [Player guide and test record](STILLWATER.md)
+
 ## Phone play
 
 Open the private HTTPS game on your phone. Tap the trail to walk, drag to look and tap a landmark to visit. In a duel, hold a distance control with your left thumb and tap a Technique with your right. The Home Screen edition can relaunch offline. [Phone access, installation and save transfer](MOBILE.md)
@@ -12,7 +16,7 @@ Download **[RANCHER_FRONTIERS.html](RANCHER_FRONTIERS.html)** and double-click i
 
 1. Choose **Begin journey**. At the Shrine, preview Jell, Treecko or Suezo, or enter ten letters or digits of your own. Choose **Reveal inscription**, give the newborn a name and adopt.
 2. At the feed rail, share a honey pear. At the training yard, choose a drill and read the one-week forecast. You can also head straight to Kit at the practice rail. A loss there costs no weeks.
-3. Open the **route book** to walk with your partner to a marked place. Press **E** on arrival. The tide chart sends you to Brinewake Quay. Look up the side path when you hear the bell's second note.
+3. Open the **Ranch desk** to act immediately, or choose **Walk to a landmark** to head there with your partner. On an outing, use the **route book**. Press **E** on arrival. The tide chart sends you to Brinewake Quay. Look up the side path when you hear the bell's second note.
 
 | Action | Keyboard and mouse | Standard controller |
 | --- | --- | --- |
@@ -35,7 +39,7 @@ For a different opening, **BRASSBUOY1** summons Suezo. Press **2** from the star
 
 ## The Windlass shipyard
 
-Open **M → Windlass shipyard**, walk there, then press **E**. Pip's first commission is available from week one, including in an imported career.
+Open **Ranch desk → Windlass shipyard**, or walk to the yard and press **E**. Pip's first commission is available from week one, including in an imported career.
 
 - **A berth for Minnow.** At Brinewake's Wrack Pool, watch the swell and cast on the ebb. The Net Rack has a cork sling if you want to bring the pup out against the tide. Back aboard, deliver Minnow to the shipyard. The new **Tidepool Nursery** travels with the Ranch. Visit the resident and pick one honey pear each week.
 - **A light left on.** Once the ferry is running and the nursery is open, Kit has a night-mail commission. Take the Windlass to Fernwake, follow Wick from the Unlit Beacon to the Alder Hollow, then visit the Night Roost. Reunite the watchwings with nesting silk or win the watchwing's trust in a duel. Back home, build the **Lantern Loft**. It offers free watchwing spars and teaches **Starfall Stamp**. Open the Technique satchel, select a slot, then select the learned move.

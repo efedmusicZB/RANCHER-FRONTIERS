@@ -146,6 +146,8 @@ class Player:
     def guide(self, station):
         self.key("m")
         self.page.locator(f'[data-route="{station}"]').click()
+        if self.page.locator("#pane-wrap").is_visible():
+            return
         label = self.page.evaluate("id=>World.stations().find(p=>p.id===id).name",station)
         expect(self.page.locator(".near")).to_contain_text(label,timeout=90000)
         self.page.wait_for_timeout(200)

@@ -1,0 +1,16 @@
+{
+  "browser": "156.0.8078.79",
+  "input": "simulated standard mapping",
+  "checks": [
+    "title confirm",
+    "adopt default",
+    "monthly breakfast",
+    "walk",
+    "Ranch desk",
+    "D-pad",
+    "back",
+    "Y fires Salt Bolt in slot 3",
+    "Menu pauses duel",
+    "keyboard resumes after disconnect"
+  ]
+}

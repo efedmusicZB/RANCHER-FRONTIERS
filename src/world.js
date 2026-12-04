@@ -86,19 +86,32 @@ window.World = (() => {
     forest:[['return','Ranch gate',0,9],['clue','Reed spring',-10,-6],['wild','Fern crossing',6,-6]]
   };
   const sceneSites=name=>sites[name]||window.Frontiers?.sites[name];
+  const moor=()=>sceneState.homestead?.home?'cove':region;
   let siteList=[],siteSignature='';
   function stations(){
-    const q=sceneState.projects,signature=sceneName+'/'+(q?.nursery||0)+'/'+(q?.loft||0);
+    const q=sceneState.projects,signature=[sceneName,region,moor(),q?.nursery,q?.loft,sceneState.homestead?.forest,sceneState.homestead?.basin,sceneState.surveys?.basin].join('/');
     if(signature!==siteSignature){
       siteSignature=signature;
       siteList=(sceneSites(sceneName)||[]).map(([id,name,x,z])=>({id,name,x,z})).concat(fieldChart||[],window.Shipyard?.sites(sceneName,q)||[]);
+      if(sceneName==='ranch'){
+        const layout=Moorings.plans[moor()]||Moorings.plans.coast;
+        layout.forEach(([x,z],i)=>Object.assign(siteList[i],{x,z}));
+        siteList.push({id:'basket',name:'Partner’s basket',x:-4,z:5});
+        if(moor()==='cove')siteList.push({id:'kettle',name:'Kit’s kettle',x:-12,z:-15});
+      }
+      const school=Homesteads.schools[sceneName];
+      if(school){
+        siteList.push({id:'school',name:school.name,x:school.lodge[0],z:school.lodge[1]});
+        if(sceneState.homestead?.[sceneName]>=1)siteList.push({id:'witness',name:school.place,x:school.witness[0],z:school.witness[1]});
+      }
+      if(sceneName==='basin'&&sceneState.homestead?.basin===3&&sceneState.homestead?.forest===3&&sceneState.surveys?.basin)siteList.push({id:'seam',name:'Shell cleft',x:-68,z:-48,secret:true});
     }
     return siteList;
   }
   let sceneName='title',sceneState={},staticMesh,staticCount=0,sceneKey='',gl,prog,skyProg,canvas,cam,eye;
   let anim=0,gait=0,look=0,pitch=.02,px=0,pz=7,py=0,velY=0,grounded=true,partnerX=1,partnerZ=8,partnerAngle=0,facing=0,nearItem=null,nearCallback=null;
   let waypoints=[],rayView=null;
-  const bounds=()=>fieldChart?[-78,78,-69,42]:[-21,21,-15,19];
+  const bounds=()=>fieldChart?[-78,78,-69,42]:sceneName==='ranch'?[-28,28,-20,22]:[-21,21,-15,19];
   function walkTo(point){
     waypoints=point?TrailNavigation.route({x:px,z:pz},point,obstacles,bounds()):[];
     return waypoints.length>0;
@@ -111,9 +124,9 @@ window.World = (() => {
   }
   let buffers={},uniform={},skyUniform={},dims=[0,0],forest=false,detail=true,companionStride=0;
   const height=(x,z)=>sceneName==='battle'||sceneName==='shrine'?0:
-    .24*Math.sin(x*.24)+.2*Math.cos(z*.36+x*.12)+.16*Math.sin(x*.42-z*.2)+
+    (sceneName==='ranch'&&moor()==='cove'?-3.1*clamp((-z-15)/7,0,1):0)+.24*Math.sin(x*.24)+.2*Math.cos(z*.36+x*.12)+.16*Math.sin(x*.42-z*.2)+
     (sceneName==='coast'||sceneName==='forest'?1.85*Math.exp(-((x+11)**2+(z+6)**2)/45):(window.Frontiers?.relief(sceneName,x,z)||0));
-  const terrainCol=(x,z,r)=>mix(theme?.ground[0]||(forest?'#648e5a':'#9fbf67'),theme?.ground[1]||(forest?'#97b976':'#c5cc77'),clamp(.45+.24*Math.sin(z*.37)+r*.36,0,1));
+  const terrainCol=(x,z,r)=>sceneName==='ranch'&&moor()==='cove'?mix('#e8c48b','#fff0ba',r*.4+.28):mix(theme?.ground[0]||(forest?'#648e5a':'#9fbf67'),theme?.ground[1]||(forest?'#97b976':'#c5cc77'),clamp(.45+.24*Math.sin(z*.37)+r*.36,0,1));
   function patch(m,x,z,rad,col,n=10,sy=.025){const y=height(x,z)+sy;for(let i=0;i<n;i++){const a=TAU*i/n,b=TAU*(i+1)/n;
     const pt=(t)=>[x+rad*Math.cos(t),height(x+rad*Math.cos(t),z+rad*Math.sin(t))+sy,z+rad*Math.sin(t)];
     m.tri([x,y,z],pt(b),pt(a),col);}}
@@ -244,12 +257,17 @@ window.World = (() => {
     return art;
   }
   function background(m,rand){
-    if(theme){Frontiers.panorama(m,region,kit(),rand,sceneState);}else{
+    if(theme&&!(sceneName==='ranch'&&moor()==='cove')){Frontiers.panorama(m,region,kit(),rand,sceneState);}else{
     for(let i=0;i<28;i++){const a=i*TAU/28,dist=64+rand()*32,x=dist*Math.cos(a),z=dist*Math.sin(a),r=6+rand()*14,top=rand()*8-1;
       island(m,x,z,r,r*.65,top,-5,forest?'#74987d':'#93ae91',rand);
       if(i%4!==0){m.tube(x,top+.2,z,r*.69,r*.19,4+rand()*7,forest?'#7d9d85':'#91ad9e',7,.2,r*.16,-r*.1);}
     }
-    if(!forest){
+    if(sceneName==='ranch'&&moor()==='cove'){
+      for(const [x,z,r,top] of [[-35,-27,9,3],[-27,-37,5,1.4],[16,-42,6,2.3],[32,-32,10,4.1]]){
+        island(m,x,z,r,r*.6,top,-5,'#85ac87',rand);
+        tree(m,x,top+.32,z,r*.12,'#669880');}
+      for(let i=0;i<13;i++){const x=i*3.2-20,z=-22.7-Math.sin(i*.6);m.disk(x,-2.77,z,2.5,.45,'#b5e6d7',9);}
+    }else if(!forest){
       island(m,9,-31,12,8,1.2,-4,'#9cba79',rand);lighthouse(m,11,2.0,-31,1.28);
       cottage(m,5,1.7,-28,.85,.24,palette.red);cottage(m,1,1.6,-31,.76,-.32,palette.teal);
       for(let i=0;i<6;i++)tree(m,12+rand()*5,1.7,-32+rand()*3,.65+rand()*.45,'#739363');
@@ -262,7 +280,7 @@ window.World = (() => {
       for(let i=0;i<25;i++)m.box(-6.9+i*.57,6.35-Math.sin(i/24*Math.PI)*1.45,-26,.54,.13,1.6,'#b89470');
     }
       }
-    m.material=1;m.quad([-170,-2.85,-160],[-170,-2.85,160],[170,-2.85,160],[170,-2.85,-160],theme?.water||(forest?'#67a998':'#52b7ae'));m.material=0;
+    m.material=1;m.quad([-170,-2.85,-160],[-170,-2.85,160],[170,-2.85,160],[170,-2.85,-160],(sceneName==='ranch'&&moor()==='cove'?'#65c5bd':theme?.water)||(forest?'#67a998':'#52b7ae'));m.material=0;
     for(let i=0;i<320;i++){const x=rand()*184-92,z=rand()*138-95,s=rand()*2.9+.4; m.quad([x,-2.81,z],[x+.2,-2.81,z+.12],[x+s,-2.81,z+.07],[x+s+.24,-2.81,z],i%3?'#91d2bd':'#c6e1ce');}
   }
   function blossom(m,x,y,z,rand,sc=1){
@@ -270,9 +288,9 @@ window.World = (() => {
     m.blob(x,y+.3*sc,z,.11*sc,.056*sc,.11*sc,col,5,2);
   }
   function meadow(m,rand,isTitle=false){
-    const wide=!!fieldChart,lo=wide?-82:-23,hi=wide?82:23,step=wide?4:2,n=(hi-lo)/step;const coords=[];
-    for(let k=0;k<=n;k++){const x=lo+step*k;coords.push(isTitle?6.35+1.1*Math.sin(x*.25)-.18*x:(wide?-73:-17)+.9*Math.sin(x*.19));}
-    const endZ=wide?47:22;
+    const wide=!!fieldChart,lo=wide?-82:sceneName==='ranch'?-30:-23,hi=wide?82:sceneName==='ranch'?30:23,step=wide?4:2,n=(hi-lo)/step;const coords=[];
+    for(let k=0;k<=n;k++){const x=lo+step*k;coords.push(isTitle?6.35+1.1*Math.sin(x*.25)-.18*x:(wide?-73:sceneName==='ranch'?-22:-17)+.9*Math.sin(x*.19));}
+    const endZ=wide?47:sceneName==='ranch'?24:22;
     const point=(i,j)=>{const x=lo+step*i,z=lerp(coords[i],endZ,j/n);return [x,height(x,z),z];};
     for(let i=0;i<n;i++)for(let j=0;j<n;j++){
       const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);
@@ -304,20 +322,18 @@ window.World = (() => {
     if(sceneName==='battle'){
       Arena.build(m,{person,cottage,pennant,bunting,bell,boat,dock,tree,fir,palette,rng,lighthouse,barrel},sceneState);return;
     }
+    const school=Homesteads.schools[sceneName];
+    if(school){
+      const [x,z]=school.lodge,[a,b]=school.witness;
+      cottage(m,x,height(x,z-2.6),z-2.6,.78,.2,sceneName==='forest'?'#658f78':'#b86445');
+      person(m,x+.8,height(x,z),z,0,1,'#ddaf6e',0,false);
+      for(let j=0;j<5;j++){const xx=a-1+j*.42;m.pole([xx,height(xx,b),b],[xx+.2,height(xx,b)+1.2+j*.08,b],.065,'#a69353');}
+      if(sceneName==='basin')for(let j=0;j<7;j++){const xx=-51-j*2.8,zz=-29-j*3.15;m.blob(xx,height(xx,zz)+.3,zz,.45,.26,.3,'#82d7cd');}
+    }
     if(Frontiers.sites[sceneName]){const fieldKit=kit(true);Frontiers.buildField(m,sceneName,fieldKit,sceneState,rand);Frontiers.outerTrail(m,sceneName,fieldKit,rand,fieldChart);return;}
     Shipyard.staticArt(m,sceneName,sceneState.projects,kit());
     if(sceneName==='ranch'){
-      const houses=[[-8,8.6,1,.19,palette.teal], [7,7.4,.95,Math.PI,palette.red],[-15.2,2.7,.84,-.25,'#b48055'],[-13,-11.7,.95,.15,palette.teal]];
-      for(const [x,z,s,a,c]of houses){cottage(m,x,height(x,z),z,s,a,c,true);obstacles.push({x,z,r:1.9*s});}
-      const tx=-7,tz=-6,y=height(tx,tz); m.box(tx,y,tz,.25,2.22,.28,palette.wood);m.box(tx,y+1.5,tz,1.8,.19,.24,palette.wood);m.blob(tx,y+2.12,tz,.4,.43,.36,'#d4ae77');
-      for(let j=0;j<3;j++){m.tube(-5.5+j*.69,height(-5.5+j*.69,-6.5),-6.5,.25,.25,.82+j*.21,palette.wood);}
-      shrine(m,8,height(8,-7.2),-7.2,.94);
-      m.box(0,height(0,-1.43),-1.43,1.7,1.1,.3,palette.wood);m.box(0,height(0,-1.43)+.52,-1.23,1.45,.5,.08,'#eccf9c');
-      for(let i=0;i<4;i++){const x=-4+i*2.1,z=-12;m.tube(x,height(x,z),z,.12,.1,1.2,palette.wood);if(i)m.pole([x-2.1,height(x-2.1,z)+.79,z],[x,height(x,z)+.79,z],.07,palette.wood);}
-      for(const x of [-4.5,4.5])pennant(m,x,height(x,3),3,3.5,palette.teal);bunting(m,[-4.5,3.4,3],[4.5,3.4,3],14);
-      for(const [x,z,c] of [[3.85,9.7,palette.gold],[.8,-10,palette.red],[7.7,4.8,palette.teal]])person(m,x,height(x,z),z,.3,1,c,0,false);
-      for(const [x,z]of [[9,6.2],[9.7,6.5],[-9,7]])barrel(m,x,height(x,z),z);
-      path(m,[[0,11],[0,3],[0,-9]],2,'#d8c18d');path(m,[[-13,0],[0,0],[8,-5]],1.8,'#dfc797');path(m,[[-7,5],[-3,3],[0,3],[7,4]],1.8,'#e1ca98');path(m,[[-12,-9],[-7,-4],[0,0]],1.6,'#dcc597');
+      Moorings.draw(m,stations(),{...kit(),shrine,bunting,solid:(x,z,r)=>obstacles.push({x,z,r})},moor());
     }else{
       path(m,[[0,13],[0,8],[-2,4],[0,0],[4,-2],[9,-11]],2.3,forest?'#c6b48b':'#ddca9c');path(m,[[-2,4],[-6,2],[-9,-1],[-10,-6]],1.65,forest?'#d1bb8e':'#e8d5a6');
       if(!forest){
@@ -331,10 +347,11 @@ window.World = (() => {
         for(let i=0;i<9;i++){const a=TAU*i/9,x=-10+Math.cos(a)*1.6,z=-6+Math.sin(a)*1.25;m.pole([x,height(x,z),z],[x+.1,height(x,z)+1.13,z],.045,'#9ca568');}
       }
     }
+    if(sceneName==='ranch'&&moor()==='cove')return;
     for(let i=0;i<45;i++){
       const x=rand()*42-21,z=rand()*32-16;if(Math.abs(x)<14&&Math.abs(z)<12||Shipyard.sites(sceneName,sceneState.projects).some(p=>hypot(x-p.x,z-p.z)<2.8))continue;
       const s=.62+rand()*1.1;if(forest)fir(m,x,height(x,z),z,s+.28,i%2?'#507d65':'#698d64');else tree(m,x,height(x,z),z,s,i%2?'#85a05d':'#799955');
-      obstacles.push({x,z,r:.48*s});
+      obstacles.push({x,z,r:.48*s});cameraScenery.push({x,z,r:1.45*s});
     }
     for(let i=0;i<37;i++){const x=rand()*39-19.5,z=rand()*28-14;if(Math.abs(x)<12&&Math.abs(z)<9)continue;
       m.blob(x,height(x,z)+.1,z,.48+rand()*.46,.25+rand()*.42,.46+rand()*.3,forest?'#879287':'#aaa88e',6,3);}
@@ -401,7 +418,7 @@ window.World = (() => {
     sceneName=name;sceneState=state;region=name==='title'?'coast':state.region||'coast';theme=Frontiers.styles[region];forest=region==='forest';waypoints=[];nearItem=null;siteSignature='';rayView=null;
     fieldChart=Frontiers.chart(name,state.atlasSeed||0);
     const projects=state.projects;const projectKey=projects?[projects.nursery,projects.loft,projects.float].join('.'):'base';
-    const key=name+'/'+projectKey+'/'+region+'/'+(fieldChart?state.atlasSeed:0)+'/'+(state.surveys?.[region]||'')+(name==='battle'?'/'+(state.battle?.kind==='boss'?'bell':'ring'):'');
+    const key=name+'/'+moor()+'/'+projectKey+'/'+region+'/'+(fieldChart?state.atlasSeed:0)+'/'+(state.surveys?.[region]||'')+(name==='battle'?'/'+(state.battle?.kind==='boss'?'bell':'ring'):'');
     if(sceneKey!==key){
       const m=new Mesh(),rand=rng(817+(forest?100:0)+(fieldChart?(state.atlasSeed||0):0));obstacles.length=0;cameraScenery.length=0;props(m,rand);
       if(name!=='battle'&&name!=='shrine')meadow(m,rand,name==='title');
@@ -410,7 +427,8 @@ window.World = (() => {
       surface.bake(buffers.land,()=>triangles(buffers.land,staticCount),state.touch?512:1024);sceneKey=key;
       if(waterBoat)release(waterBoat.buf);waterBoat=null;if(name==='coast'){const boatMesh=new Mesh();boat(boatMesh,0,0,0,1.25,0,palette.teal);waterBoat=cacheMesh(boatMesh);}
     }
-    px=0;pz=name==='ranch'?5.7:9;py=0;velY=0;grounded=true;look=0;pitch=.09;partnerX=px+1.1;partnerZ=pz+.25;partnerAngle=Math.PI;facing=Math.PI;stepPhase=0;epoch=0;
+    const beachArrival=name==='ranch'&&moor()==='cove';
+    px=beachArrival?-10:0;pz=beachArrival?-17:name==='ranch'?5.7:9;py=0;velY=0;grounded=true;look=0;pitch=.09;partnerX=px+1.1;partnerZ=pz+.25;partnerAngle=Math.PI;facing=Math.PI;stepPhase=0;epoch=0;
   }
   function bindMesh(b){
     gl.bindBuffer(gl.ARRAY_BUFFER,b);
@@ -481,7 +499,7 @@ window.World = (() => {
     const n=hypot(dx,dz),v=(i.sprint?7:4.7);
     if(n>.08){const amount=dt*v/Math.max(n,1);let nx=px+dx*amount,nz=pz+dz*amount;
       for(const o of obstacles){const delta=hypot(nx-o.x,nz-o.z);if(delta<o.r+.27&&delta>.0001){nx=o.x+(nx-o.x)*(o.r+.27)/delta;nz=o.z+(nz-o.z)*(o.r+.27)/delta;}}
-      px=clamp(nx,fieldChart?-78:-21,fieldChart?78:21);pz=clamp(nz,fieldChart?-69:-15,fieldChart?42:19);facing=Math.atan2(dx,dz);stepPhase+=dt*v*2.3;
+      const [xmin,xmax,zmin,zmax]=bounds();px=clamp(nx,xmin,xmax);pz=clamp(nz,zmin,zmax);facing=Math.atan2(dx,dz);stepPhase+=dt*v*2.3;
     }
     if(i.jump&&grounded){velY=5.8;grounded=false;}
     velY-=17*dt;py=Math.max(0,py+velY*dt);if(py===0){grounded=true;velY=0;}
@@ -614,13 +632,13 @@ window.World = (() => {
   function markers(){
     return stations().flatMap(s=>{
       const p=project(s.x,height(s.x,s.z)+1.9,s.z),distance=hypot(s.x-px,s.z-pz);
-      return p&&distance<21&&p.x>45&&p.x<dims[0]-45&&p.y>65&&p.y<dims[1]-90?[{...s,...p,distance}]:[];
+      return p&&distance<(s.secret?4:21)&&p.x>45&&p.x<dims[0]-45&&p.y>65&&p.y<dims[1]-90?[{...s,...p,distance}]:[];
     });
   }
   function siteAt(x,y){
     let pick=null,nearest=25;
     for(const site of stations()){
-      const d=hypot(site.x-px,site.z-pz);if(d>nearest)continue;
+      const d=hypot(site.x-px,site.z-pz);if(d>nearest||site.secret&&d>4)continue;
       const ground=height(site.x,site.z),foot=project(site.x,ground,site.z),head=project(site.x,ground+1.9,site.z);
       if(!head||!foot||y<head.y-4||y>foot.y+3)continue;
       const mix=clamp((y-head.y)/Math.max(1,foot.y-head.y),0,1);
