@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const commissions=root.Commissions || (typeof require==='function'?require('./commissions.js'):null);
+  const crossing=typeof Convoy==='undefined'?require('./convoy.js'):Convoy;
   const homes=typeof Homesteads==='undefined'?require('./homesteads.js'):Homesteads;
   const VERSION = 1;
   const STATS = ['LIF','POW','INT','SPD','DEF'];
@@ -130,11 +131,11 @@
   };
   const cups={
     E:{title:'Tide Cup',name:'Vela',purse:28,habit:'ranged',rig:'wing',color:'#965c93',accent:'#a6ebe1',hp:125,strength:98,rate:8.5,scout:'Vela circles at midrange for a Lantern Flare. Pressure her into spending on a Shoulder Check.'},
-    D:{title:'Reed Cup',name:'Thistle',purse:36,habit:'wither',rig:'plant',color:'#88a064',accent:'#f6cd77',hp:148,strength:111,rate:9.1,scout:'Thistle closes to drain GUTS with Hollow Note. Strike from beyond seven metres, or spend before the pulse.'},
-    C:{title:'Breakwater Cup',name:'Knuckle',purse:46,habit:'rival',rig:'brute',color:'#b8857c',accent:'#e6d596',hp:174,strength:123,rate:9.8,scout:'Knuckle charges and tracks repeated Techniques. Switch attacks after two hits with the same Technique.'},
-    B:{title:'Gale Cup',name:'Gimbal',purse:58,habit:'kite',rig:'fin',color:'#8b9bb1',accent:'#e2ac60',hp:204,strength:143,rate:10.6,scout:'Gimbal spends on Crosswind to drive you out, then fires a flare down the lane. Crowd its rail after the gust.'},
-    A:{title:'Beacon Cup',name:'Bronzehorn',purse:74,habit:'breaker',rig:'shell',color:'#ad8655',accent:'#b3d5c0',hp:232,strength:160,rate:11.4,scout:'Bronzehorn braces against an expensive last attack, then charges. Hold your heavy blow until the ward expires.'},
-    S:{title:'Frontier Crown',name:'Mistral',purse:95,habit:'captain',rig:'drake',color:'#57909d',accent:'#deb88b',hp:267,strength:181,rate:12.2,scout:'Mistral reads a repeated attack. Below half HP it changes from ranged pressure to a close pursuit. Save an interrupt for the lunge.'}
+    D:{title:'Reed Cup',name:'Thistle',purse:36,habit:'wither',rig:'plant',color:'#88a064',accent:'#f6cd77',hp:142,strength:105,rate:8.5,scout:'Thistle follows a drain with a damaging hit. Its low guard leaves room for a heavy counter. Strike from beyond seven metres, or spend before the pulse.'},
+    C:{title:'Breakwater Cup',name:'Knuckle',purse:46,habit:'rival',rig:'brute',color:'#b8857c',accent:'#e6d596',hp:174,strength:123,rate:9.8,scout:'Knuckle throws a straight follow-up after the lunge. Save an interrupt for the charge. Switch attacks after two hits with the same Technique.'},
+    B:{title:'Gale Cup',name:'Gimbal',purse:58,habit:'kite',rig:'fin',color:'#8b9bb1',accent:'#e2ac60',hp:185,strength:132,rate:9.6,scout:'Gimbal spends on Crosswind to drive you out, then fires a flare down the lane. Crowd its rail after the gust.'},
+    A:{title:'Beacon Cup',name:'Bronzehorn',purse:74,habit:'breaker',rig:'shell',color:'#ad8655',accent:'#b3d5c0',hp:208,strength:147,rate:10.2,scout:'Bronzehorn sets its ward every fourth attack if it has the GUTS. Hold your heavy blow until the ward expires.'},
+    S:{title:'Frontier Crown',name:'Mistral',purse:95,habit:'captain',rig:'drake',color:'#57909d',accent:'#deb88b',hp:237,strength:158,rate:10.7,scout:'Mistral reads a repeated attack. Below half HP it changes from ranged pressure to a close pursuit. Save an interrupt for the lunge.'}
   };
   const ranks=Object.keys(cups);
   function entryRank(s){return s.mon?.cupRank || 'E';}
@@ -328,11 +329,33 @@
     record(s,'Escorted a courier through '+regions[s.region].name+'.');
     return 'The courier makes the crossing. +'+reward+' coins and one '+(method==='duel'?'bitterleaf tonic.':'honey pear.');
   }
+  function convoySignal(s,action){
+    check(s.trip?.region==='ridge'&&!s.surveys.ridge,'The convoy has already crossed.');
+    const trip=s.trip;
+    if(!trip.convoy){
+      check(['lamps','horns'].includes(action),'Choose a signal at the hut.');
+      trip.reading=true;trip.convoy=crossing.start(action);return {};
+    }
+    const step=crossing.move(trip.convoy,action);
+    if(!step.next)return step;
+    trip.convoy=step.next;
+    if(step.next.mail===2&&step.next.timber===2){
+      const result=survey(s,step.next.signal);
+      delete trip.convoy;return {result};
+    }
+    return {};
+  }
+  function witnessCase(s){
+    check(s.trip?.region==='market'&&s.homestead.letter&&s.homestead.basin===3&&s.surveys.ridge&&!s.flags.charter,'Bring Nera’s countersigned order and the ferry testimony to the hearing.');
+    s.trip.reading=true;s.flags.charter=true;
+    record(s,'Entered the closure order and ferry testimony at the charter hearing.');
+  }
   function survey(s,choice){
     const m=partner(s),region=s.region;
     check(s.trip&&s.trip.reading,'Take a reading at the marked station first.');
     check(surveyChoices[region]?.includes(choice),'Choose a recorded course.');
     check(!s.surveys[region],'The crew has already recorded this crossing.');
+    if(region==='ridge')check(s.trip.convoy?.mail===2&&s.trip.convoy?.timber===2&&s.trip.convoy.signal===choice,'Guide both sleds across first.');
     if(region==='market')check(s.flags.charter,'Complete the signal trial with Vale first.');
     s.surveys[region]=choice;
     let result;
@@ -483,6 +506,10 @@
       need(t.reading===undefined||typeof t.reading==='boolean');
       need(integer(t.dispatch??0,0,2)&&(t.courierWin===undefined||typeof t.courierWin==='boolean'));
       s.trip={id:t.id,region:t.region,week:t.week,wildPrize:t.wildPrize,reading:t.reading??false,dispatch:t.dispatch??0,courierWin:t.courierWin??false};
+      if(t.convoy!==undefined){
+        need(t.region==='ridge'&&s.trip.reading&&!s.surveys.ridge&&crossing.valid(t.convoy)&&!(t.convoy.mail===2&&t.convoy.timber===2));
+        const {signal,mail,timber,pocket}=t.convoy;s.trip.convoy={signal,mail,timber,pocket};
+      }
     }
     need(raw.lastBout===null||short(raw.lastBout,100));s.lastBout=raw.lastBout;
     return s;
@@ -500,7 +527,7 @@
     catch{throw new Error('Browser storage unavailable. Use manual JSON export this session.');}
     return data===null?null:parse(data,debug);
   }
-  const api={VERSION,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
+  const api={VERSION,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,convoySignal,witnessCase,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
   root.Career=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

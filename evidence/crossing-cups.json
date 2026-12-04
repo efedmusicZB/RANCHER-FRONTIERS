@@ -1,0 +1,504 @@
+{
+  "seeds": 24,
+  "cupBouts": 2592,
+  "trailBouts": 1944,
+  "rows": [
+    {
+      "family": "Jell",
+      "age": 0,
+      "stats": {
+        "LIF": 121,
+        "POW": 136,
+        "INT": 83,
+        "SPD": 85,
+        "DEF": 110
+      },
+      "policy": "read",
+      "wins": {
+        "E": 24,
+        "D": 16,
+        "C": 14,
+        "B": 1,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Jell",
+      "age": 0,
+      "stats": {
+        "LIF": 121,
+        "POW": 136,
+        "INT": 83,
+        "SPD": 85,
+        "DEF": 110
+      },
+      "policy": "cheapest",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 0,
+        "B": 0,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Jell",
+      "age": 11,
+      "stats": {
+        "LIF": 148,
+        "POW": 172,
+        "INT": 83,
+        "SPD": 95,
+        "DEF": 120
+      },
+      "policy": "read",
+      "wins": {
+        "E": 24,
+        "D": 22,
+        "C": 22,
+        "B": 19,
+        "A": 2,
+        "S": 0
+      }
+    },
+    {
+      "family": "Jell",
+      "age": 11,
+      "stats": {
+        "LIF": 148,
+        "POW": 172,
+        "INT": 83,
+        "SPD": 95,
+        "DEF": 120
+      },
+      "policy": "cheapest",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 0,
+        "B": 0,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Jell",
+      "age": 31,
+      "stats": {
+        "LIF": 204,
+        "POW": 246,
+        "INT": 83,
+        "SPD": 113,
+        "DEF": 144
+      },
+      "policy": "read",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 24,
+        "B": 24,
+        "A": 23,
+        "S": 18
+      }
+    },
+    {
+      "family": "Jell",
+      "age": 31,
+      "stats": {
+        "LIF": 204,
+        "POW": 246,
+        "INT": 83,
+        "SPD": 113,
+        "DEF": 144
+      },
+      "policy": "cheapest",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 0,
+        "B": 0,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Treecko",
+      "age": 0,
+      "stats": {
+        "LIF": 92,
+        "POW": 94,
+        "INT": 125,
+        "SPD": 136,
+        "DEF": 108
+      },
+      "policy": "read",
+      "wins": {
+        "E": 24,
+        "D": 22,
+        "C": 24,
+        "B": 0,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Treecko",
+      "age": 0,
+      "stats": {
+        "LIF": 92,
+        "POW": 94,
+        "INT": 125,
+        "SPD": 136,
+        "DEF": 108
+      },
+      "policy": "cheapest",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 3,
+        "B": 0,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Treecko",
+      "age": 11,
+      "stats": {
+        "LIF": 114,
+        "POW": 94,
+        "INT": 157,
+        "SPD": 151,
+        "DEF": 117
+      },
+      "policy": "read",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 24,
+        "B": 9,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Treecko",
+      "age": 11,
+      "stats": {
+        "LIF": 114,
+        "POW": 94,
+        "INT": 157,
+        "SPD": 151,
+        "DEF": 117
+      },
+      "policy": "cheapest",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 14,
+        "B": 0,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Treecko",
+      "age": 31,
+      "stats": {
+        "LIF": 158,
+        "POW": 94,
+        "INT": 223,
+        "SPD": 179,
+        "DEF": 139
+      },
+      "policy": "read",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 24,
+        "B": 24,
+        "A": 22,
+        "S": 19
+      }
+    },
+    {
+      "family": "Treecko",
+      "age": 31,
+      "stats": {
+        "LIF": 158,
+        "POW": 94,
+        "INT": 223,
+        "SPD": 179,
+        "DEF": 139
+      },
+      "policy": "cheapest",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 24,
+        "B": 0,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Suezo",
+      "age": 0,
+      "stats": {
+        "LIF": 103,
+        "POW": 96,
+        "INT": 121,
+        "SPD": 104,
+        "DEF": 91
+      },
+      "policy": "read",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 0,
+        "B": 0,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Suezo",
+      "age": 0,
+      "stats": {
+        "LIF": 103,
+        "POW": 96,
+        "INT": 121,
+        "SPD": 104,
+        "DEF": 91
+      },
+      "policy": "cheapest",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 0,
+        "B": 0,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Suezo",
+      "age": 11,
+      "stats": {
+        "LIF": 128,
+        "POW": 96,
+        "INT": 153,
+        "SPD": 117,
+        "DEF": 99
+      },
+      "policy": "read",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 21,
+        "B": 23,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Suezo",
+      "age": 11,
+      "stats": {
+        "LIF": 128,
+        "POW": 96,
+        "INT": 153,
+        "SPD": 117,
+        "DEF": 99
+      },
+      "policy": "cheapest",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 0,
+        "B": 0,
+        "A": 0,
+        "S": 0
+      }
+    },
+    {
+      "family": "Suezo",
+      "age": 31,
+      "stats": {
+        "LIF": 176,
+        "POW": 96,
+        "INT": 219,
+        "SPD": 139,
+        "DEF": 117
+      },
+      "policy": "read",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 24,
+        "B": 24,
+        "A": 23,
+        "S": 10
+      }
+    },
+    {
+      "family": "Suezo",
+      "age": 31,
+      "stats": {
+        "LIF": 176,
+        "POW": 96,
+        "INT": 219,
+        "SPD": 139,
+        "DEF": 117
+      },
+      "policy": "cheapest",
+      "wins": {
+        "E": 24,
+        "D": 24,
+        "C": 0,
+        "B": 0,
+        "A": 0,
+        "S": 0
+      }
+    }
+  ],
+  "trail": [
+    {
+      "family": "Jell",
+      "age": 0,
+      "wins": {
+        "wild": 24,
+        "practice": 24,
+        "rematch": 24,
+        "boss": 24,
+        "forest": 24,
+        "basin": 22,
+        "ridge": 18,
+        "market": 24,
+        "warden": 2
+      }
+    },
+    {
+      "family": "Jell",
+      "age": 11,
+      "wins": {
+        "wild": 24,
+        "practice": 24,
+        "rematch": 24,
+        "boss": 24,
+        "forest": 24,
+        "basin": 24,
+        "ridge": 22,
+        "market": 24,
+        "warden": 17
+      }
+    },
+    {
+      "family": "Jell",
+      "age": 31,
+      "wins": {
+        "wild": 24,
+        "practice": 24,
+        "rematch": 24,
+        "boss": 24,
+        "forest": 24,
+        "basin": 24,
+        "ridge": 24,
+        "market": 24,
+        "warden": 24
+      }
+    },
+    {
+      "family": "Treecko",
+      "age": 0,
+      "wins": {
+        "wild": 24,
+        "practice": 24,
+        "rematch": 24,
+        "boss": 24,
+        "forest": 24,
+        "basin": 24,
+        "ridge": 13,
+        "market": 24,
+        "warden": 21
+      }
+    },
+    {
+      "family": "Treecko",
+      "age": 11,
+      "wins": {
+        "wild": 24,
+        "practice": 24,
+        "rematch": 24,
+        "boss": 24,
+        "forest": 24,
+        "basin": 24,
+        "ridge": 22,
+        "market": 24,
+        "warden": 24
+      }
+    },
+    {
+      "family": "Treecko",
+      "age": 31,
+      "wins": {
+        "wild": 24,
+        "practice": 24,
+        "rematch": 24,
+        "boss": 24,
+        "forest": 24,
+        "basin": 24,
+        "ridge": 24,
+        "market": 24,
+        "warden": 24
+      }
+    },
+    {
+      "family": "Suezo",
+      "age": 0,
+      "wins": {
+        "wild": 24,
+        "practice": 24,
+        "rematch": 20,
+        "boss": 24,
+        "forest": 24,
+        "basin": 21,
+        "ridge": 20,
+        "market": 5,
+        "warden": 0
+      }
+    },
+    {
+      "family": "Suezo",
+      "age": 11,
+      "wins": {
+        "wild": 24,
+        "practice": 24,
+        "rematch": 24,
+        "boss": 24,
+        "forest": 24,
+        "basin": 24,
+        "ridge": 24,
+        "market": 23,
+        "warden": 18
+      }
+    },
+    {
+      "family": "Suezo",
+      "age": 31,
+      "wins": {
+        "wild": 24,
+        "practice": 24,
+        "rematch": 24,
+        "boss": 24,
+        "forest": 24,
+        "basin": 24,
+        "ridge": 24,
+        "market": 24,
+        "warden": 24
+      }
+    }
+  ]
+}

@@ -17,3 +17,10 @@
 
 #morning{position:absolute;left:25px;top:166px;max-width:260px;min-height:38px;padding:8px 12px;border:1px solid #c9aa78;border-radius:3px;background:#feefd1;color:#294447;text-align:left;font:700 14px var(--serif)}#morning.due{background:#ffda94}
 .touch-ui #morning{left:var(--left);top:calc(var(--top) + 99px);max-width:min(74vw,250px);min-height:44px;font-size:13px}
+
+.convoy-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0}
+.convoy-stop{background:#f3eddb;border:1px solid #c3b493;border-radius:4px;padding:7px;text-align:center}
+.convoy-stop small,.convoy-stop b{display:block}.convoy-stop small{font-size:12px}
+.convoy-stop.span{background:#dce8e2}.convoy-stop.pocket{grid-column:2;background:#f7deb4}.convoy-stop.clear{grid-column:1/-1}
+
+.scout-line{padding:10px 13px;border-left:3px solid #a98448;background:#eee5d0}.scout-line span,.scout-line small{display:block;margin-top:3px}

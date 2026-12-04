@@ -71,7 +71,9 @@ test('seeded dispatches take the player outside the harbor footprint and pay exa
     assert.throws(()=>Career.deliver(s,index,'signal'));assert.equal(s.coins,before+19);
     Career.surveyMark(s);
     if(region==='market')Career.battleResult(s,'warden','win','charter');
-    Career.survey(s,decision);Career.endTrip(s);assert.deepEqual(reloaded(s),s);
+    if(region==='ridge')for(const action of [decision,'mail','pocket','timber','timber','mail'])Career.convoySignal(s,action);
+    else Career.survey(s,decision);
+    Career.endTrip(s);assert.deepEqual(reloaded(s),s);
   }
   assert.equal(s.deliveries,3);
   assert(s.mon.knownMoves.includes('gust')&&s.mon.knownMoves.includes('brace'));

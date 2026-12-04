@@ -24,6 +24,8 @@
     must(!!m,'Bring a partner along.');
     const home=!s.trip, coast=s.trip?.region==='coast', forest=s.trip?.region==='forest';
     switch(what){
+      case 'findMinnow':
+        must(coast&&q.nursery===0,'The pup is already in the field log.');q.nursery=1;return note(s,m.name+' found a stranded pup in the wrack.');
       case 'offerNursery':
         must(home&&q.nursery===0,'The nursery already has a commission.');
         q.nursery=1;return note(s,'Pip marked the stranded pool pup on the Brinewake chart.');

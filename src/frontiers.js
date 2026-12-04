@@ -173,6 +173,12 @@ window.Frontiers=(()=>{
       sandstone(m,-5,h(-5,-9),-9,1.75,4.1,7,rand);sandstone(m,-11,h(-11,-10),-10,2.20,4.3,7,rand);
       m.material=5;m.pole([-10.4,h(-10,-10)+3.8,-10],[-5.4,h(-5,-9)+3.7,-9],.78,'#c38765',7);m.material=0;
       k.pennant(m,-11,h(-11,-6),-6,3.15,'#6dafb0');
+      if(painted==='spillway'){
+        for(let i=0;i<10;i++){const x=4+i*.6,z=-11+i*.23;m.disk(x,h(x,z)+.09,z,.77,.48,'#70b6b1',10);}
+        for(let i=0;i<7;i++){const x=5+i*.52,z=-12.2; m.blob(x,h(x,z)+.18,z,.22,.3,.20,'#8faa67',6,3);}
+      }else if(painted==='kiln'){
+        for(let i=0;i<4;i++){const x=10+i*.66,z=-6.2;m.box(x,h(x,z)+.12,z,.55,1.06,.09,i%2?'#80b5ad':'#a2c5b4');}
+      }
       kiln(m,11,h(11,-10),-10,.94);kiln(m,14,h(14,-8),-8,.72);
       m.material=2;
       m.tube(8.5,h(8.5,-9.7),-9.7,.32,.17,3.34,'#765849',7);
@@ -182,6 +188,12 @@ window.Frontiers=(()=>{
     }else if(region==='ridge'){
       k.path(m,[[0,11],[1,5],[1,-4],[5,-6],[10,-7]],1.8,'#c6c8c1');
       k.path(m,[[1,-4],[-4,-7],[-11,-8]],1.72,'#d4cbb5');
+      for(const [x,z,wood] of (painted?[[-5,-8,true],[-3,-8,false]]:[[0,4,true],[3,-7,false]])){
+        const y=h(x,z);
+        for(const side of [-.51,.51])m.box(x+side,y+.13,z,.11,.16,2.5,'#755a49');
+        m.box(x,y+.32,z,1.3,.22,1.95,'#b68b61');
+        for(let j=0;j<3;j++)m.box(x+(j-1)*.35,y+.55,z,.31,wood?.39:.54,wood?1.9:1.05,wood?'#aa7251':'#638e8e');
+      }
       bridge(m,1.0,1.2,1.0,-5.5,k);
       k.cottage(m,-12,h(-12,-11),-11,.91,.31,'#ad6e5d');
       for(const [x,z] of [[-10,-9],[-2,-6],[9,-8]])beacon(m,x,h(x,z),z,.96,!!painted||x===9);

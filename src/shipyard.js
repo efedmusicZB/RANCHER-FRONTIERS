@@ -12,8 +12,8 @@ window.Shipyard=(()=>{
       rows.push(['works','Windlass shipyard',8,12]);
       if(q.nursery===3)rows.push(['nursery','Tidepool Nursery',14,9]);
       if(q.loft===4)rows.push(['loft','Lantern Loft',-4.5,13]);
-    }else if(scene==='coast'&&q.nursery===1){
-      rows.push(['pool','Wrack Pool',-12,7],['net','Net Rack',6,6]);
+    }else if(scene==='coast'&&q.nursery<=1){
+      rows.push(['pool','Wrack Pool',-12,7]);if(q.nursery===1)rows.push(['net','Net Rack',6,6]);
     }else if(scene==='forest'&&q.loft>=1&&q.loft<3){
       rows.push(['wick','Unlit Beacon',-4,6]);
       if(q.loft>=2)rows.push(['silk','Alder Hollow',-12,1],['roost','Night Roost',9,-8]);
@@ -70,7 +70,7 @@ window.Shipyard=(()=>{
         m.material=3;m.tube(x,y+4.36,z,1.51,.12,1.12,'#677d97',8);
         m.material=0;k.pennant(m,x+1.6,y,z+1.2,4.5,'#dba675');lamp(m,x+1.35,y,z-1.3,.89,true);
       }
-    }else if(scene==='coast'&&q.nursery===1){
+    }else if(scene==='coast'&&q.nursery<=1){
       pool(m,-12,h(-12,7),7,1.73);const y=h(6,6);
       for(const x of [5.2,6.8])m.pole([x,y,5.3],[x,y+1.71,5.3],.083,'#856755');
       for(let i=0;i<7;i++){let x=5.2+i*.27;m.pole([x,y+.60,5.3],[x,y+1.6,5.3],.02,'#c1a376',4);}
@@ -90,7 +90,7 @@ window.Shipyard=(()=>{
   function actors(scene,q,t,epoch,k){
     if(!q)return;
     const h=k.height, draw=k.actor;
-    if(scene==='coast'&&q.nursery===1)
+    if(scene==='coast'&&q.nursery<=1)
       draw(minnow,-12,7,Math.sin(t*.65)*.32+.6,.70,t*2.1,false,'mon',h(-12,7)+.13+tide(t)*.24);
     if(scene==='ranch'&&q.nursery===3)
       draw(minnow,14.7+Math.sin(t*.4)*.29,7.8+Math.cos(t*.4)*.22,t*.4+.3,.76,t*2.3,false,'mon',h(14.7,7.8)+.2);

@@ -2,6 +2,10 @@
 
 **The Bell at Brinewake** is a private, standalone 3D monster-raising RPG. A second note is coming from the ferry bell. Your new partner hears it before the crew does.
 
+## Crossings
+
+Rescue Minnow on sight, signal two sled teams through the white pass, and bring your fieldwork to the hearing at Bellmarket. Each cup now offers a free exhibition against its ranked opponent. [Routes, matchup results and screenshots](CROSSINGS.md)
+
 ## The Stillwater update
 
 Start the month at Mara’s table, earn practice rights in Fernwake and Kilnstep, and follow Kit to an uncharted berth. The **Ranch desk** opens training, rest, shopping and outings from anywhere at home. [Player guide and test record](STILLWATER.md)

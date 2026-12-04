@@ -26,6 +26,13 @@
 #morning{position:absolute;left:25px;top:166px;max-width:260px;min-height:38px;padding:8px 12px;border:1px solid #c9aa78;border-radius:3px;background:#feefd1;color:#294447;text-align:left;font:700 14px var(--serif)}#morning.due{background:#ffda94}
 .touch-ui #morning{left:var(--left);top:calc(var(--top) + 99px);max-width:min(74vw,250px);min-height:44px;font-size:13px}
 
+.convoy-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0}
+.convoy-stop{background:#f3eddb;border:1px solid #c3b493;border-radius:4px;padding:7px;text-align:center}
+.convoy-stop small,.convoy-stop b{display:block}.convoy-stop small{font-size:12px}
+.convoy-stop.span{background:#dce8e2}.convoy-stop.pocket{grid-column:2;background:#f7deb4}.convoy-stop.clear{grid-column:1/-1}
+
+.scout-line{padding:10px 13px;border-left:3px solid #a98448;background:#eee5d0}.scout-line span,.scout-line small{display:block;margin-top:3px}
+
 .rf-title {
   --paper:#f9eed5; --sun:#ffad60; --deep:#172d33;
   position:absolute; inset:0; overflow:hidden; isolation:isolate; z-index:2;
@@ -367,7 +374,46 @@
 <div id="pane-wrap" hidden><div id="pane" role="dialog" aria-modal="true" aria-labelledby="pane-title"></div></div>
 <div id="notice" role="status"></div><div id="storage" hidden>Storage unavailable · Export your journey from the journal.</div>
 </main>
-<script>// Local training customs and the four-week Ranch calendar. Prototype tuning.
+<script>// One narrow crossing and a passing pocket. Progress 2 means a sled is clear.
+const Convoy=(()=>{
+  const start=signal=>({signal,mail:0,timber:0,pocket:''});
+  const other=id=>id==='mail'?'timber':'mail';
+  function move(q,id){
+    if(id==='pocket'){
+      const onSpan=['mail','timber'].find(k=>q[k]===1);
+      if(!onSpan||q.pocket)return {hint:'Bring one sled onto the span before opening the passing pocket.'};
+      return {next:{...q,pocket:onSpan}};
+    }
+    if(!['mail','timber'].includes(id)||q[id]===2)return {hint:'That sled is already clear.'};
+    const opposite=other(id);
+    if(!q[id]&&q[opposite]===1&&q.pocket!==opposite)
+      return {hint:'The span is occupied. Signal the waiting sled into the passing pocket.'};
+    if(q[id]===1&&(q[opposite]===0||(q[opposite]===1&&q.pocket===id)))
+      return {hint:q[opposite]===0?'The far gate is occupied. Use the passing pocket so the other sled can leave its gate.':'Keep the sled in the pocket until the other one clears the span.'};
+    return {next:{...q,[id]:q[id]+1,pocket:q.pocket===id?'':q.pocket}};
+  }
+  function valid(q){
+    if(!q||!['lamps','horns'].includes(q.signal))return false;
+    const queue=[start(q.signal)],seen=new Set();
+    for(const s of queue){
+      const key=[s.mail,s.timber,s.pocket].join('/');
+      if(seen.has(key))continue;seen.add(key);
+      if(s.mail===q.mail&&s.timber===q.timber&&s.pocket===q.pocket)return true;
+      for(const act of ['mail','timber','pocket']){const n=move(s,act).next;if(n)queue.push(n);}
+    }
+    return false;
+  }
+  function position(q,id){
+    if(q.pocket===id)return 'pocket';
+    if(q[id]===2)return 'clear';
+    return q[id]===1?'span':id==='mail'?'west':'east';
+  }
+  return {start,move,valid,position};
+})();
+if(typeof module==='object'&&module.exports)module.exports=Convoy;
+
+;
+// Local training customs and the four-week Ranch calendar. Prototype tuning.
 const Homesteads=(()=>{
   const schools={
     forest:{name:'Reed Choir',keeper:'Iona',stat:'SPD',gain:14,cost:8,lodge:[-15,10],witness:[12,-9],place:'Split-reed blind',drill:'Silent crossings',
@@ -443,6 +489,8 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
     must(!!m,'Bring a partner along.');
     const home=!s.trip, coast=s.trip?.region==='coast', forest=s.trip?.region==='forest';
     switch(what){
+      case 'findMinnow':
+        must(coast&&q.nursery===0,'The pup is already in the field log.');q.nursery=1;return note(s,m.name+' found a stranded pup in the wrack.');
       case 'offerNursery':
         must(home&&q.nursery===0,'The nursery already has a commission.');
         q.nursery=1;return note(s,'Pip marked the stranded pool pup on the Brinewake chart.');
@@ -509,6 +557,7 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
 (function (root) {
   'use strict';
   const commissions=root.Commissions || (typeof require==='function'?require('./commissions.js'):null);
+  const crossing=typeof Convoy==='undefined'?require('./convoy.js'):Convoy;
   const homes=typeof Homesteads==='undefined'?require('./homesteads.js'):Homesteads;
   const VERSION = 1;
   const STATS = ['LIF','POW','INT','SPD','DEF'];
@@ -637,11 +686,11 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
   };
   const cups={
     E:{title:'Tide Cup',name:'Vela',purse:28,habit:'ranged',rig:'wing',color:'#965c93',accent:'#a6ebe1',hp:125,strength:98,rate:8.5,scout:'Vela circles at midrange for a Lantern Flare. Pressure her into spending on a Shoulder Check.'},
-    D:{title:'Reed Cup',name:'Thistle',purse:36,habit:'wither',rig:'plant',color:'#88a064',accent:'#f6cd77',hp:148,strength:111,rate:9.1,scout:'Thistle closes to drain GUTS with Hollow Note. Strike from beyond seven metres, or spend before the pulse.'},
-    C:{title:'Breakwater Cup',name:'Knuckle',purse:46,habit:'rival',rig:'brute',color:'#b8857c',accent:'#e6d596',hp:174,strength:123,rate:9.8,scout:'Knuckle charges and tracks repeated Techniques. Switch attacks after two hits with the same Technique.'},
-    B:{title:'Gale Cup',name:'Gimbal',purse:58,habit:'kite',rig:'fin',color:'#8b9bb1',accent:'#e2ac60',hp:204,strength:143,rate:10.6,scout:'Gimbal spends on Crosswind to drive you out, then fires a flare down the lane. Crowd its rail after the gust.'},
-    A:{title:'Beacon Cup',name:'Bronzehorn',purse:74,habit:'breaker',rig:'shell',color:'#ad8655',accent:'#b3d5c0',hp:232,strength:160,rate:11.4,scout:'Bronzehorn braces against an expensive last attack, then charges. Hold your heavy blow until the ward expires.'},
-    S:{title:'Frontier Crown',name:'Mistral',purse:95,habit:'captain',rig:'drake',color:'#57909d',accent:'#deb88b',hp:267,strength:181,rate:12.2,scout:'Mistral reads a repeated attack. Below half HP it changes from ranged pressure to a close pursuit. Save an interrupt for the lunge.'}
+    D:{title:'Reed Cup',name:'Thistle',purse:36,habit:'wither',rig:'plant',color:'#88a064',accent:'#f6cd77',hp:142,strength:105,rate:8.5,scout:'Thistle follows a drain with a damaging hit. Its low guard leaves room for a heavy counter. Strike from beyond seven metres, or spend before the pulse.'},
+    C:{title:'Breakwater Cup',name:'Knuckle',purse:46,habit:'rival',rig:'brute',color:'#b8857c',accent:'#e6d596',hp:174,strength:123,rate:9.8,scout:'Knuckle throws a straight follow-up after the lunge. Save an interrupt for the charge. Switch attacks after two hits with the same Technique.'},
+    B:{title:'Gale Cup',name:'Gimbal',purse:58,habit:'kite',rig:'fin',color:'#8b9bb1',accent:'#e2ac60',hp:185,strength:132,rate:9.6,scout:'Gimbal spends on Crosswind to drive you out, then fires a flare down the lane. Crowd its rail after the gust.'},
+    A:{title:'Beacon Cup',name:'Bronzehorn',purse:74,habit:'breaker',rig:'shell',color:'#ad8655',accent:'#b3d5c0',hp:208,strength:147,rate:10.2,scout:'Bronzehorn sets its ward every fourth attack if it has the GUTS. Hold your heavy blow until the ward expires.'},
+    S:{title:'Frontier Crown',name:'Mistral',purse:95,habit:'captain',rig:'drake',color:'#57909d',accent:'#deb88b',hp:237,strength:158,rate:10.7,scout:'Mistral reads a repeated attack. Below half HP it changes from ranged pressure to a close pursuit. Save an interrupt for the lunge.'}
   };
   const ranks=Object.keys(cups);
   function entryRank(s){return s.mon?.cupRank || 'E';}
@@ -835,11 +884,33 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
     record(s,'Escorted a courier through '+regions[s.region].name+'.');
     return 'The courier makes the crossing. +'+reward+' coins and one '+(method==='duel'?'bitterleaf tonic.':'honey pear.');
   }
+  function convoySignal(s,action){
+    check(s.trip?.region==='ridge'&&!s.surveys.ridge,'The convoy has already crossed.');
+    const trip=s.trip;
+    if(!trip.convoy){
+      check(['lamps','horns'].includes(action),'Choose a signal at the hut.');
+      trip.reading=true;trip.convoy=crossing.start(action);return {};
+    }
+    const step=crossing.move(trip.convoy,action);
+    if(!step.next)return step;
+    trip.convoy=step.next;
+    if(step.next.mail===2&&step.next.timber===2){
+      const result=survey(s,step.next.signal);
+      delete trip.convoy;return {result};
+    }
+    return {};
+  }
+  function witnessCase(s){
+    check(s.trip?.region==='market'&&s.homestead.letter&&s.homestead.basin===3&&s.surveys.ridge&&!s.flags.charter,'Bring Nera’s countersigned order and the ferry testimony to the hearing.');
+    s.trip.reading=true;s.flags.charter=true;
+    record(s,'Entered the closure order and ferry testimony at the charter hearing.');
+  }
   function survey(s,choice){
     const m=partner(s),region=s.region;
     check(s.trip&&s.trip.reading,'Take a reading at the marked station first.');
     check(surveyChoices[region]?.includes(choice),'Choose a recorded course.');
     check(!s.surveys[region],'The crew has already recorded this crossing.');
+    if(region==='ridge')check(s.trip.convoy?.mail===2&&s.trip.convoy?.timber===2&&s.trip.convoy.signal===choice,'Guide both sleds across first.');
     if(region==='market')check(s.flags.charter,'Complete the signal trial with Vale first.');
     s.surveys[region]=choice;
     let result;
@@ -990,6 +1061,10 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
       need(t.reading===undefined||typeof t.reading==='boolean');
       need(integer(t.dispatch??0,0,2)&&(t.courierWin===undefined||typeof t.courierWin==='boolean'));
       s.trip={id:t.id,region:t.region,week:t.week,wildPrize:t.wildPrize,reading:t.reading??false,dispatch:t.dispatch??0,courierWin:t.courierWin??false};
+      if(t.convoy!==undefined){
+        need(t.region==='ridge'&&s.trip.reading&&!s.surveys.ridge&&crossing.valid(t.convoy)&&!(t.convoy.mail===2&&t.convoy.timber===2));
+        const {signal,mail,timber,pocket}=t.convoy;s.trip.convoy={signal,mail,timber,pocket};
+      }
     }
     need(raw.lastBout===null||short(raw.lastBout,100));s.lastBout=raw.lastBout;
     return s;
@@ -1007,7 +1082,7 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
     catch{throw new Error('Browser storage unavailable. Use manual JSON export this session.');}
     return data===null?null:parse(data,debug);
   }
-  const api={VERSION,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
+  const api={VERSION,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,convoySignal,witnessCase,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
   root.Career=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
@@ -1712,6 +1787,12 @@ window.Frontiers=(()=>{
       sandstone(m,-5,h(-5,-9),-9,1.75,4.1,7,rand);sandstone(m,-11,h(-11,-10),-10,2.20,4.3,7,rand);
       m.material=5;m.pole([-10.4,h(-10,-10)+3.8,-10],[-5.4,h(-5,-9)+3.7,-9],.78,'#c38765',7);m.material=0;
       k.pennant(m,-11,h(-11,-6),-6,3.15,'#6dafb0');
+      if(painted==='spillway'){
+        for(let i=0;i<10;i++){const x=4+i*.6,z=-11+i*.23;m.disk(x,h(x,z)+.09,z,.77,.48,'#70b6b1',10);}
+        for(let i=0;i<7;i++){const x=5+i*.52,z=-12.2; m.blob(x,h(x,z)+.18,z,.22,.3,.20,'#8faa67',6,3);}
+      }else if(painted==='kiln'){
+        for(let i=0;i<4;i++){const x=10+i*.66,z=-6.2;m.box(x,h(x,z)+.12,z,.55,1.06,.09,i%2?'#80b5ad':'#a2c5b4');}
+      }
       kiln(m,11,h(11,-10),-10,.94);kiln(m,14,h(14,-8),-8,.72);
       m.material=2;
       m.tube(8.5,h(8.5,-9.7),-9.7,.32,.17,3.34,'#765849',7);
@@ -1721,6 +1802,12 @@ window.Frontiers=(()=>{
     }else if(region==='ridge'){
       k.path(m,[[0,11],[1,5],[1,-4],[5,-6],[10,-7]],1.8,'#c6c8c1');
       k.path(m,[[1,-4],[-4,-7],[-11,-8]],1.72,'#d4cbb5');
+      for(const [x,z,wood] of (painted?[[-5,-8,true],[-3,-8,false]]:[[0,4,true],[3,-7,false]])){
+        const y=h(x,z);
+        for(const side of [-.51,.51])m.box(x+side,y+.13,z,.11,.16,2.5,'#755a49');
+        m.box(x,y+.32,z,1.3,.22,1.95,'#b68b61');
+        for(let j=0;j<3;j++)m.box(x+(j-1)*.35,y+.55,z,.31,wood?.39:.54,wood?1.9:1.05,wood?'#aa7251':'#638e8e');
+      }
       bridge(m,1.0,1.2,1.0,-5.5,k);
       k.cottage(m,-12,h(-12,-11),-11,.91,.31,'#ad6e5d');
       for(const [x,z] of [[-10,-9],[-2,-6],[9,-8]])beacon(m,x,h(x,z),z,.96,!!painted||x===9);
@@ -1768,8 +1855,8 @@ window.Shipyard=(()=>{
       rows.push(['works','Windlass shipyard',8,12]);
       if(q.nursery===3)rows.push(['nursery','Tidepool Nursery',14,9]);
       if(q.loft===4)rows.push(['loft','Lantern Loft',-4.5,13]);
-    }else if(scene==='coast'&&q.nursery===1){
-      rows.push(['pool','Wrack Pool',-12,7],['net','Net Rack',6,6]);
+    }else if(scene==='coast'&&q.nursery<=1){
+      rows.push(['pool','Wrack Pool',-12,7]);if(q.nursery===1)rows.push(['net','Net Rack',6,6]);
     }else if(scene==='forest'&&q.loft>=1&&q.loft<3){
       rows.push(['wick','Unlit Beacon',-4,6]);
       if(q.loft>=2)rows.push(['silk','Alder Hollow',-12,1],['roost','Night Roost',9,-8]);
@@ -1826,7 +1913,7 @@ window.Shipyard=(()=>{
         m.material=3;m.tube(x,y+4.36,z,1.51,.12,1.12,'#677d97',8);
         m.material=0;k.pennant(m,x+1.6,y,z+1.2,4.5,'#dba675');lamp(m,x+1.35,y,z-1.3,.89,true);
       }
-    }else if(scene==='coast'&&q.nursery===1){
+    }else if(scene==='coast'&&q.nursery<=1){
       pool(m,-12,h(-12,7),7,1.73);const y=h(6,6);
       for(const x of [5.2,6.8])m.pole([x,y,5.3],[x,y+1.71,5.3],.083,'#856755');
       for(let i=0;i<7;i++){let x=5.2+i*.27;m.pole([x,y+.60,5.3],[x,y+1.6,5.3],.02,'#c1a376',4);}
@@ -1846,7 +1933,7 @@ window.Shipyard=(()=>{
   function actors(scene,q,t,epoch,k){
     if(!q)return;
     const h=k.height, draw=k.actor;
-    if(scene==='coast'&&q.nursery===1)
+    if(scene==='coast'&&q.nursery<=1)
       draw(minnow,-12,7,Math.sin(t*.65)*.32+.6,.70,t*2.1,false,'mon',h(-12,7)+.13+tide(t)*.24);
     if(scene==='ranch'&&q.nursery===3)
       draw(minnow,14.7+Math.sin(t*.4)*.29,7.8+Math.cos(t*.4)*.22,t*.4+.3,.76,t*2.3,false,'mon',h(14.7,7.8)+.2);
@@ -3694,10 +3781,10 @@ window.DuelHUD=(()=>{
     boss:       ['Tollback','The harbor bell','bell','shell','#448f87','#ffc26c',170,104,10],
     wild:       ['Pebblekip','Coastal encounter','brawler','runner','#80964d','#f7d18a',83,77,7],
     tournament: ['Vela','E-class qualifier','ranged','wing','#965c93','#a6ebe1',125,98,8.5],
-    warden:     ['Dialfin','Office signal trial','captain','fin','#5289a1','#f1bd72',168,114,9.4],
-    basin:      ['Cinderhide','Volcanic encounter','breaker','brute','#bc6854','#eec47b',136,104,8.5],
-    ridge:      ['Frostwing','Alpine encounter','kite','wing','#88b9c7','#e9e2b0',144,108,9.2],
-    market:     ['Pennant','Dockside exhibition','rival','runner','#957197','#efd3a2',145,107,8.8],
+    warden:     ['Dialfin','Office signal trial','captain','fin','#5289a1','#f1bd72',192,128,9.6],
+    basin:      ['Cinderhide','Volcanic encounter','breaker','brute','#bc6854','#eec47b',144,108,8.7],
+    ridge:      ['Frostwing','Alpine encounter','kite','wing','#88b9c7','#e9e2b0',153,115,9.2],
+    market:     ['Pennant','Dockside exhibition','rival','runner','#957197','#efd3a2',164,119,9.3],
     forest:     ['Mosswake','Forest encounter','ranged','drake','#446b59','#d2dc87',127,96,8.5]
   };
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -3714,16 +3801,26 @@ window.DuelHUD=(()=>{
       phase:'idle', progress:0, move:'contact', action:null, stun:0, hit:0, miss:0, loadout,
       lastDamage:'',lastAttack:'',movement:0,attackCount:0,previousMove:'',repeats:0,guard:0,ward:0};
   }
-  function create(kind,mon,rng=Math.random,rank='E') {
+  // POW, INT, SPD and DEF offsets express a fighter’s habit within its strength band.
+  const builds={ranged:[-9,8,5,-9],wither:[-6,5,-1,-10],rival:[8,-8,0,-6],
+    kite:[-13,5,10,-13],breaker:[9,-15,-14,4],captain:[2,4,0,-8],
+    bell:[9,-12,-15,4],brawler:[5,-12,-4,-8],watch:[-6,5,4,-8]};
+  function opponent(kind,rank='E'){
     const cup=kind==='tournament'?globalThis.Career?.cups?.[rank]:null;
-    const [name,title,habit,rig,color,accent,hp,strength,rate] = cup
+    const [name,title,habit,rig,color,accent,hp,strength,rate]=cup
       ? [cup.name,rank+' · '+cup.title,cup.habit,cup.rig,cup.color,cup.accent,cup.hp,cup.strength,cup.rate]
-      : opponents[kind] || opponents.practice;
+      : opponents[kind]||opponents.practice;
+    const [pow,int,spd,def]=builds[habit];
+    const stats={LIF:Math.round((hp-70)/.85),POW:strength+pow,INT:strength+int,SPD:strength+spd,DEF:strength+def};
+    return {name,title,habit,rig,color,accent,hp,rate,stats};
+  }
+  function create(kind,mon,rng=Math.random,rank='E') {
+    const {name,title,habit,rig,color,accent,hp,rate,stats:enemyStats}=opponent(kind,rank);
     const stats = mon.stats;
     const player = fighter(mon.name,mon,stats,Math.round(70+stats.LIF*.85),mon.gutsRate,-2.4,mon.loadout.slice());
     player.guts=clamp(61-(mon.fatigue || 0)*.26,35,75);
     const opponentProfile={name,rig,color,accent,form:name,family:name,temperament:habit==='ranged'?'Watchful':'Bold'};
-    const enemy = fighter(name,opponentProfile,{LIF:hp,POW:strength,INT:strength,SPD:strength-4,DEF:strength-5},hp,rate,2.4,[]);
+    const enemy = fighter(name,opponentProfile,enemyStats,hp,rate,2.4,[]);
     return {kind,rank,title,habit,rng,player,enemy,shot:null,turn:0,blocks:0,dodges:0,time:60,elapsed:0,paused:false,done:false,gap:4.8,band:'Mid',
       decision:.85, aiCount:0,bell:false,fx:null,log:'Read the distance. Watch their feet.',event:0,logStyle:'',logAge:0,
       exploits:0, evades:0, interrupts:0, damageTaken:0, impacts:[], impactHold:0, finishTime:0, outcome:null};
@@ -3737,7 +3834,7 @@ window.DuelHUD=(()=>{
     const action=attacker.action, move=action.spec;
     const opening=defender.phase==='recovery' && (defender.action.duration>=.8 || defender.stun>0);
     const interrupted=!!(move.interrupt && defender.phase==='windup' && defender.action.spec.charge);
-    const read=attacker===s.player && (s.habit==='rival' || s.kind==='tournament'&&s.rank==='S') && attacker.previousMove===move.id && attacker.repeats>=2;
+    const read=attacker===s.player && (s.habit==='rival' || s.kind==='tournament'&&['B','A','S'].includes(s.rank)) && attacker.previousMove===move.id && attacker.repeats>=2;
     const speed=(defender.stats.SPD-attacker.stats.SPD)/(defender.stats.SPD+attacker.stats.SPD+45);
     const defensiveChance=clamp((move.defense==='block'?.14:.105)+speed*.60,.035,.52);
     const roll=s.rng();
@@ -3878,7 +3975,8 @@ window.DuelHUD=(()=>{
     if(s.decision>0)return;
     let id;
     if(s.habit==='rival'){
-      if(a.guts>=36 && gap<=7.15)id='rush';
+      if(s.kind==='tournament'&&s.rank==='C'&&s.aiCount%2===1&&a.guts>=25)id=gap<=3.85?'jab':'bolt';
+      else if(a.guts>=36 && gap<=7.15)id='rush';
       else if(a.guts>22 && gap<3.7)id='jab';
       else if(gap>7.15 && a.guts>47)id='bolt';
     } else if(s.habit==='bell'){
@@ -3889,7 +3987,7 @@ window.DuelHUD=(()=>{
       else if(a.guts>=25&&gap>=3.15)id=s.aiCount%3===1?'gust':'dart';
       else if(a.guts>=25&&gap<=3.85)id='shove';
     } else if(s.habit==='wither'){
-      if(gap<=7.15 && a.guts>=20 && s.player.guts>17)id='drain';
+      if(s.aiCount%2===0 && gap<=7.15 && a.guts>=20 && s.player.guts>17)id='drain';
       else if(a.guts>=26 && gap<=7.15)id='shove';
       else if(a.guts>31 && gap>=3.15)id='bolt';
     } else if(s.habit==='breaker'){
@@ -4089,7 +4187,7 @@ window.DuelHUD=(()=>{
     if(callback)callback(outcome);
   }
   function start(options){
-    current=create(options.kind,options.mon,options.rng,options.rank);current.audio=true;
+    current=create(options.kind,options.mon,options.rng,options.rank);current.audio=true;current.exhibition=options.exhibition===true;
     host=options.host || null;end=options.onEnd;releaseMovement();displayTimer=0;lastEvent=-1;mount();return current;
   }
   function tick(dt,input={}){
@@ -4107,12 +4205,12 @@ window.DuelHUD=(()=>{
   }
   function pause(value){if(current){current.paused=!!value;releaseMovement();paint();}}
   function escape(){
-    if(!current || current.done || !['practice','forest','basin','ridge','market','wild','watchwing'].includes(current.kind))return false;
+    if(!current || current.done || !current.exhibition&&!['practice','forest','basin','ridge','market','wild','watchwing'].includes(current.kind))return false;
     finish(current,'escape');endBout();return true;
   }
   const api={start,tick,attack,pause,escape,view:()=>current,isActive:()=>!!current,moves,
     paintStage:()=>{if(current&&els.floaters)DuelHUD.labels(els.floaters,current);},
-    rules:{create,select,step,inRange,finish}};
+    opponent,rules:{create,select,step,inRange,finish}};
   globalThis.Battle=api;
   if(typeof module!=='undefined' && module.exports)module.exports=api;
 })();
@@ -4783,11 +4881,12 @@ const TouchTravel = (() => {
   function objective(){
     if(!state?.mon)return ['Welcome a partner at the Shrine.','shrine'];
     const school=state.trip&&Homesteads.schools[mode],lesson=state.homestead[mode];
-    if(school&&state.trip.dispatch!==1&&(lesson===1||lesson===2))return lesson===1?['Watch with your partner at the '+school.place+'.','witness']:['Return to '+school.keeper+' at '+school.name+'.','school'];
+    if(school&&state.trip.dispatch!==1&&(lesson===1||lesson===2))return lesson===1?['Watch with your partner at the '+school.place+'.','witness']:['Answer '+school.keeper+' at the marker or school.','witness'];
     if(Frontiers.sites[mode]){
+      if(state.trip?.convoy)return ['The sleds are waiting. Return to the beacon hut.','clue'];
       if(state.trip?.dispatch===1){const n=Career.dispatchPost(state);return ['Find the courier at '+Frontiers.chart(mode,state.atlasSeed)[n].name+'.','post'+n];}
       if(state.surveys[mode])return ['Walk the outer trail or return to the Windlass.','return'];
-      return state.trip?.reading?['Follow the reading to the '+(mode==='basin'?'water lift':mode==='ridge'?'beacon hut':'charter hall')+'.','clue']:['Read the local signal and collect a trail dispatch.','scout'];
+      return [{basin:'Help Nera at the water lift.',ridge:'Guide the two sleds from the beacon hut.',market:'Bring the crew’s case to the charter hall.'}[mode],'clue'];
     }
     if(mode==='ranch'&&state.homestead.home)return ['Have tea with Kit, or choose your next outing.','kettle'];
     if(mode==='ranch'&&Frontiers.sites[state.region])return ['Visit the '+Career.regions[state.region].water.toLowerCase()+' or plot your next passage.','map'];
@@ -4873,11 +4972,22 @@ const TouchTravel = (() => {
       if(s.region!=='basin'||h.forest!==3||h.basin!==3||!s.surveys.basin)return;
       panel({eyebrow:'Beyond the shell cleft',title:'Stillwater Beach',body:'<p>The stone opens onto a sheltered inlet. Two cups sit upside down under a skiff. Kit wipes the salt off the small one. “Mine. He kept it all this time.”</p><p>Her brother left a mooring here. Bring the Ranch when this expedition ends, and keep the inlet off the public chart.</p>',actions:[A('Tie our ribbon to the mooring',()=>{h.cove=h.home=true;save();GameAudio.sfx('discover');story('A berth of our own','Kit','When we get home, I’ll bring the kettle. Look for our beach in the outing chart from now on.');}),A('Leave the cups as they are',close)]});return;
     }
-    function act(action,index){const msg=Homesteads.lesson(s,action,index);save();GameAudio.sfx(action==='answer'&&h[s.region]===3?'discover':'menu');story(t.name,t.keeper,msg);}
-    if(id==='witness')return h[s.region]===1?panel({eyebrow:t.name,title:t.place,body:'<p>Your partner slows beside the worn marker. Kit crouches and waits for you.</p>',actions:[A('Keep still and listen',()=>act('watch')),A('Carry on',close)]}):story(t.place,'Field notebook',t.sight);
-    if(h[s.region]===0)return panel({eyebrow:t.keeper,title:t.name,body:'<p>Visitors can watch from outside the practice rail. The keeper draws her partner close when she sees Kit’s ferry jacket.</p>',actions:[A('Ask to earn a place',()=>act('ask')),A('Pass by',close)]});
-    if(h[s.region]===1)return story(t.name,t.keeper,'Go to the '+t.place+'. Take your partner, then come back and tell me what you saw.');
-    if(h[s.region]===2)return panel({eyebrow:t.name,title:'At the practice gate',body:'<p>'+esc(t.question)+'</p>',actions:t.choices.map((c,i)=>A(c,()=>act('answer',i)))});
+    function answer(){
+      panel({eyebrow:t.name,title:s.region==='forest'?'At the water’s edge':'At the pressure gate',body:'<p>'+esc(t.sight)+'</p><p>'+esc(t.question)+'</p>',actions:t.choices.map((c,i)=>A(c,()=>{
+        const msg=Homesteads.lesson(s,'answer',i);save();
+        if(h[s.region]!==3)return panel({eyebrow:t.keeper,title:'Look again',body:'<p>'+esc(msg)+'</p>',actions:[A('Try another approach',answer),A('Keep exploring',close)]});
+        GameAudio.sfx('discover');
+        panel({eyebrow:t.keeper,title:t.drill,body:'<p>'+esc(msg)+'</p>'+(s.region==='basin'?'<p>Nera lowers her voice. “Past the Amber Aqueduct, look for blue shells. Follow them northwest.”</p>':''),
+          actions:[A('Join local practice',()=>localPractice(true),'Ends this outing · one week total'),A('Keep exploring',close)]});
+      }))});
+    }
+    if(id==='witness'){
+      if(h[s.region]===1)return panel({eyebrow:t.name,title:t.place,body:'<p>'+esc(t.keeper)+' follows you to the marker. '+esc(s.mon.name)+' stops first.</p>',actions:[A('Keep still and listen',()=>{Homesteads.lesson(s,'watch');save();answer();}),A('Carry on',close)]});
+      return h[s.region]===2?answer():story(t.place,'Field notebook',t.sight);
+    }
+    if(h[s.region]===0)return panel({eyebrow:t.keeper,title:t.name,body:'<p>Visitors can watch from outside the practice rail. The keeper draws her partner close when she sees Kit’s ferry jacket.</p>',actions:[A('Ask to earn a place',()=>{const words=Homesteads.lesson(s,'ask');save();story(t.name,t.keeper,words);}),A('Pass by',close)]});
+    if(h[s.region]===1)return story(t.name,t.keeper,'Meet me at the '+t.place+'. Bring your partner.');
+    if(h[s.region]===2)return answer();
     panel({eyebrow:t.keeper,title:'Your place on the rail',body:'<p>'+esc(t.drill+' is yours. Join today’s practice here, or train from the Ranch desk while we are moored in this region.'+(s.region==='basin'?' Beyond the Amber Aqueduct, follow the blue shells northwest. Kit’s brother kept a second set of mooring ropes there.':''))+'</p>',actions:[A('Join local practice',()=>localPractice(true)),A('Keep exploring',close)]});
   }
   function routeBook(walk=false){
@@ -4886,7 +4996,7 @@ const TouchTravel = (() => {
     const points=World.stations().filter(p=>!p.secret), target=objective()[1];
     const cards=points.map(p=>'<button class="route-card" data-route="'+esc(p.id)+'"><b>'+(p.id===target?'◇ ':'')+esc(p.name)+'</b><small>'+esc(hints[p.id]||(p.id==='scout'?'Read the signal and take a dispatch':p.id.startsWith('post')?'Outer trail beacon':'Visit station'))+'</small></button>').join('');
     const routeHint=device==='touch'?'Tap a place to walk there and visit. Tap other ground to change course.':'Select a place to walk there with your partner. Move manually to leave the path.';
-    panel({eyebrow:locations[mode]+' · wayfinding',title:'Route book',wide:true,body:'<p>'+esc(objective()[0])+' '+routeHint+'</p><div class="route-list">'+cards+'</div>',actions:[A('Back to the trail',close)]});
+    panel({eyebrow:locations[mode]+' · wayfinding',title:'Route book',wide:true,body:'<p>'+esc(objective()[0])+' '+routeHint+'</p><div class="route-list">'+cards+'</div>',actions:[A('Back to the trail',close),...(state.trip?[A('Signal for pickup',pickup,'Finish outing · 1 week')]:[])]});
     document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{const id=el.dataset.route;close();aimId=id;
       const site=points.find(p=>p.id===id);
       if(device==='touch')visit(site);else {World.guide(id);toast('Walking to '+site.name);}
@@ -4918,20 +5028,54 @@ const TouchTravel = (() => {
         ridge:[['A mitten','Hang it on the marker','A guide on the far shelf raises one bare hand in thanks.'],['A snow bell','Brush off the rime','One clear note brings a white moth out of the wool lining.'],['Fresh tracks','Match the little strides','Your partner fits its feet into four tiny dents, then bounds out in its own pattern.']],
         market:[['A chalk ring','Roll a loose washer','It wobbles to the center. Someone up on the viaduct applauds.'],['An empty pennant line','Tie a scrap of ribbon','A deckhand answers with a ribbon of the same color.'],['A brass speaking tube','Hum into the mouthpiece','Three stalls away a child hums the last note back.']]
       }[mode][index];
-      return panel({eyebrow:post.name,title:props[0],body:'<p>'+esc(state.trip.dispatch===2&&wanted===index?'The courier is already below the bend.':'The signal keeper at the landing assigns freight calls.')+'</p>',actions:[A(props[1],()=>story(props[0],state.mon.name+' · Along the way',props[2])),A('Continue along the trail',close)]});
+      return panel({eyebrow:post.name,title:props[0],body:'<p>'+esc(state.trip.dispatch===2&&wanted===index?'The courier is already below the bend.':state.mon.name+' stops here and looks up at you.')+'</p>',actions:[A(props[1],()=>story(props[0],state.mon.name+' · Along the way',props[2])),A('Continue along the trail',close)]});
     }
     const finish=method=>{const msg=Career.deliver(state,index,method);save();GameAudio.sfx('discovery');story('Freight under way',post.name,msg);};
     if(state.trip.courierWin)return finish('duel');
-    const answers=Frontiers.calls.map((call,i)=>A('Signal '+call,()=>{if(i===post.signal)finish('signal');else {GameAudio.sfx('miss');toast('No answer. Read the keeper’s signal or face the challenger.');}}));
+    const answers=Frontiers.calls.map((call,i)=>A('Signal '+call,()=>{if(i===post.signal)finish('signal');else {GameAudio.sfx('miss');toast('The courier repeats '+Frontiers.calls[post.signal]+'. Answer here.');}}));
     panel({eyebrow:post.name,title:'A light beyond the bend',body:'<p>The courier has shuttered the lamp. The wrong flash would guide the freight into the shallows. Your partner watches a challenger on the short path.</p>',
       actions:[...answers,A('Escort the freight in a duel',()=>startBattle('escort'),'Higher purse and a tonic'),A('Back to the trail',close)]});
   }
+  function passageResult(words){
+    save();const here=World.position();scene(mode,here);GameAudio.sfx('discovery');
+    panel({eyebrow:surveys[mode].person,title:surveys[mode].title,body:'<p>'+esc(words)+'</p>',
+      actions:[A('Stay and see the crossing',close),A('Signal for pickup',pickup,'Finish outing · 1 week')]});
+  }
+  function convoyHut(message=''){
+    const s=state,q=s.trip.convoy;
+    const signal=act=>{
+      const result=Career.convoySignal(s,act);save();
+      if(result.result)return passageResult(result.result);
+      GameAudio.sfx(result.hint?'reject':'bell');convoyHut(result.hint||'');
+    };
+    if(!q)return panel({eyebrow:'Rimeglass · Alba',title:'Two sleds, one span',body:'<p>The mail sled has stopped nose to nose with a timber team across the cut. Each blocks the other’s exit. There’s one passing pocket cut into the stone. Alba hands you the shutters.</p><p>“Pick a signal they both trust. Then get my drivers home.”</p>',actions:surveys.ridge.choices.map(([id,label,reward])=>A(label,()=>signal(id),reward))});
+    const stops=[['west','West gate'],['span','Single span'],['east','East gate'],['pocket','Passing pocket'],['clear','Safely across']];
+    const board=stops.map(([id,name])=>{const names=['mail','timber'].filter(k=>Convoy.position(q,k)===id);
+      return '<div class="convoy-stop '+id+'"><small>'+name+'</small><b>'+esc(names.map(k=>k==='mail'?'Mail sled':'Timber sled').join(' + ')||'—')+'</b></div>';}).join('');
+    panel({eyebrow:'Alba · '+(q.signal==='lamps'?'Lamp shutters':'Tuned horns'),title:'Guide the crossing',body:'<div class="convoy-board">'+board+'</div><p role="status">'+esc(message||'Each signal moves one sled one stop. Pull one aside to let the other pass.')+'</p>',
+      actions:[A('Signal the mail sled',()=>signal('mail')),A('Signal the timber sled',()=>signal('timber')),A('Open the passing pocket',()=>signal('pocket')),A('Leave the signals set',close)]});
+  }
   function fieldClue(){
-    const detail=surveys[mode];
-    if(state.surveys[mode])return story(detail.title,detail.person,'Your choice is in the ship’s log. '+({basin:'The lift wheel turns under its own water.',ridge:'The convoy follows the beacon lights across the lake.',market:'Ships now pass the tower under the new charter.'}[mode]));
-    if(!state.trip.reading)return story(detail.title,detail.person,'Read the local signal first. The route book marks the keeper’s station.');
-    if(mode==='market'&&!flag('charter'))return panel({eyebrow:detail.person,title:'The signal trial',body:'<p>'+(state.homestead.letter===1?'Kit’s brother takes the witness bench in his ferry coat. Kit sits beside him. ':state.homestead.letter===2?'The clerk reads the unsigned testimony. Kit watches a familiar ferry coat in the gallery. ':'')+'Vale kept the relays running to make the ferries answer one pilot. Show her crew that a Mon can follow its own signal.</p>',actions:[A('Challenge Vale and Dialfin',()=>startBattle('warden')),A('Leave the hall',close)]});
-    panel({eyebrow:detail.person,title:detail.title,body:'<p>'+esc(passages[mode])+'</p>',actions:detail.choices.map(([id,label,reward])=>A(label,()=>{const msg=Career.survey(state,id);save();const here=World.position();scene(mode,here);GameAudio.sfx('discovery');story('A new passage',detail.person,msg);},reward))});
+    const s=state,detail=surveys[mode],choice=s.surveys[mode];
+    if(choice)return story(detail.title,detail.person,{
+      spillway:'Water runs between the new beds. Nera’s daughter is stamping muddy footprints along the bank.',
+      kiln:'Glassworkers hang the first cool panes above the channel. Nera tips a cup of clean water against the sill.',
+      lamps:'A mail driver hangs her spare lantern beside the passing pocket. Even through snow you can see the bend.',
+      horns:'Two answering notes come up from below. The timber team waits in the pocket until the mail runners pass.',
+      charts:'A child copies the tide table from the open board for her father’s boat.',
+      crew:'Someone has chalked six names on the watchboard. Vale has the dawn shift.'}[choice]);
+    if(mode==='ridge')return convoyHut();
+    if(!s.trip.reading){Career.surveyMark(s);save();}
+    if(mode==='market'&&!flag('charter')){
+      const witness=s.homestead.letter&&s.homestead.basin===3;
+      return panel({eyebrow:detail.person,title:'The signal trial',body:'<p>'+esc(s.homestead.letter===1?'Kit’s brother takes the witness bench in his ferry coat. ':s.homestead.letter===2?'The clerk reads the unsigned testimony. A familiar ferry coat hangs in the gallery. ':'Kit lays the broken relay sleeve on Vale’s desk. ')+'Vale turns the bell key in her hand. “When the fog came down I lost two boats. Tell me who answers for the third if I hand this over.”</p><p>'+esc(witness?'Nera has come with her closure order. Her countersignature connects the bell to the dry canal.':'Dialfin watches the key. Kit proposes a crossing under a partner’s own signal, with the pilots as witnesses.')+'</p>',
+        actions:[...(witness?[A('Call Nera to the stand',()=>{Career.witnessCase(s);save();storyToCharter();},'Use the signed closure order and ferry testimony')]:[]),A('Challenge Vale and Dialfin',()=>startBattle('warden')),A('Leave the hall',close)]});
+    }
+    const brief=mode==='basin'?'The wheel is bucking. Nera’s daughter waits with a seed tray by the lower beds. Across the cut, the kiln workers have one firing left. Vent the spillway to water the beds first, or bank the kiln to cool the glass and release the water slowly.': 'The pilots have carried their case. Vale slides the key across the bench. “Who holds it tomorrow morning?” Kit turns to you.';
+    panel({eyebrow:detail.person,title:detail.title,body:'<p>'+esc(brief)+'</p>',actions:detail.choices.map(([id,label,reward])=>A(label,()=>passageResult(Career.survey(s,id)),reward))});
+  }
+  function storyToCharter(){
+    panel({eyebrow:'Bellmarket · Public hearing',title:'The second signature',body:'<p>Nera lays her forefinger on the date. “The tower said the canal was safe to close. I signed it. Ask the people who hauled the water.” A pilot in the gallery takes off his cap. Vale sets down the bell key.</p>',actions:[A('Set the terms of the charter',fieldClue),A('Take a moment outside',close)]});
   }
   function map(){
     const destination=locations[state.region];
@@ -4948,6 +5092,11 @@ const TouchTravel = (() => {
   function sail(dest){
     const msg=Career.travel(state,dest);state.homestead.home=false;save();scene('ranch');GameAudio.sfx('victory');
     panel({eyebrow:'Ferry passage · '+locations[dest],title:Frontiers.sites[dest]?locations[dest]:dest==='forest'?'The green crossing':'Back to the salt air',body:'<p>'+esc(msg)+'</p><p>'+esc(Frontiers.sites[dest]?passages[dest]:dest==='forest'?'Pip leans over the rail as the red roofs disappear. Green trunks rise out of the tide. The Windlass carries your bunks, your crew and your partner into the reeds.':'Kit’s brother waves from the bell slip. The shellback basks under the silent horn.')+'</p>',actions:[A('Explore the Ranch',close),...(dest==='forest'&&!state.homestead.letter?[A('Read the letter with Kit',letter)]:[])]});
+  }
+  function pickup(){
+    const trip=state.trip;if(!trip)return;
+    panel({eyebrow:'Windlass · Pickup pennant',title:'Finish this expedition?',body:'<p>Pip can bring the skiff to you. Returning spends one week and keeps your discoveries.</p>'+(trip.convoy?'<p>The sleds will reset at their gates for the next outing.</p>':'')+(trip.dispatch===1?'<p>The unfinished delivery closes without its reward.</p>':''),
+      actions:[A('Finish expedition',()=>returnTrip(),'1 week'),A('Keep exploring',close)]});
   }
   function returnTrip(loss=false){
     const text=Career.endTrip(state);save();scene('ranch');
@@ -4968,7 +5117,7 @@ const TouchTravel = (() => {
     if(flag('echo'))return story('Two notes, one bell','Mara','The brass sleeve is stamped OFFICE OF TIDES. The high note is theirs. Your partner knows its answer now.');
     panel({eyebrow:'Brinewake Quay · The overlook',title:'Listen past the bell',body:'<p>Out on the slip, the shellback lowers its head at the first toll. It only charges when a thinner note comes back from the cliff. '+esc(state.mon.name)+' turns toward a vibrating brass pipe.</p><div class="story-quote">“The tide office fitted a second reed to the harbor bell. Listen to what happens if we damp it.” — Mara</div>',actions:[
       A('Dampen the brass reed',()=>{const msg=Career.discover(state,'echo');save();GameAudio.sfx('discovery');
-        panel({eyebrow:'Field discovery · Technique',title:'An answer to the bell',body:'<p>'+esc(msg)+'</p><p>Mara taps the rail. Your partner sends a short pulse back along it. Kit’s long windup leaves time to use the same response in a duel.</p>',actions:[A('Check equipped Techniques',()=>Journal.open('equipment')),A('Return to the trail',close)]});},'Follow your partner’s ear'),
+        panel({eyebrow:'Field discovery · Technique',title:'An answer to the bell',body:'<p>'+esc(msg)+'</p><p>Mara taps the rail. Your partner sends a short pulse back along it. Kit’s long windup leaves time to use the same response in a duel.</p>',actions:[A('Show Kit the answering note',()=>startBattle('rematch'),'Free rematch here at the overlook'),A('Check equipped Techniques',()=>Journal.open('equipment')),A('Return to the trail',close)]});},'Follow your partner’s ear'),
       A('Listen to both notes',()=>{GameAudio.sfx('bell');toast('A low toll, then a bright metallic answer from the cliff.');})]});
   }
   function story(heading,speaker,words){
@@ -4979,11 +5128,16 @@ const TouchTravel = (() => {
     if(!flag('rematch'))return story('A second note','Closed ferry slip',flag('echo')?'Kit waits by the rail. Show her how the pulse works before approaching the shellback together.':'The shellback blocks the landing, pacing between two notes. From above the slip you could see where the second one comes from.');
     panel({eyebrow:'Harbor encounter · Bell slip',title:'The shellback at the gate',body:'<p>Kit holds the release rope. Draw the shellback away from the resonator so she can lift it free. The bell warns of a charge. Move back during the tell, or interrupt it. Strike as the creature tires.</p>',actions:[A('Face the shellback',()=>startBattle('boss')),A('Leave the gate',close)]});
   }
+  function scoutCard(kind){
+    const o=Battle.opponent(kind,Career.entryRank(state)),stats=o.stats;
+    const total=Object.values(stats).reduce((a,b)=>a+b,0),own=Object.values(state.mon.stats).reduce((a,b)=>a+b,0);
+    return '<div class="scout-line"><b>'+esc(o.name)+' · '+o.hp+' HP</b><span>'+Object.entries(stats).map(([k,v])=>k+' '+v).join(' · ')+'</span><small>Five-stat total '+total+' · '+esc(state.mon.name)+' '+own+'</small></div>';
+  }
   function tournament(){
     const rank=Career.entryRank(state),cup=Career.cups[rank];
     const next=Career.ranks[Career.ranks.indexOf(rank)+1];
     const stakes=next?'Victory qualifies '+esc(state.mon.name)+' for '+next+' rank.':'Defend the Frontier Crown against the reigning captain.';
-    panel({eyebrow:'Ferry circuit · '+rank+' rank',title:'The '+cup.title,body:'<p><b>'+cup.name+'</b> · '+cup.scout+'</p><p>'+stakes+' The purse is '+cup.purse+' coins. Entry is free and the completed bout advances one week.</p><p>Ranch record '+state.rank+' · Partner qualification '+rank+'. A new partner starts at E.</p>',actions:[A('Enter the '+cup.title,()=>startBattle('tournament'),'1 week on result'),A('Leave the ring',close)]});
+    panel({eyebrow:'Ferry circuit · '+rank+' rank',title:'The '+cup.title,body:scoutCard('tournament')+'<p>'+cup.scout+(['B','A','S'].includes(rank)?' This opponent reads a third consecutive hit with the same Technique.':'')+'</p><p>'+stakes+' The purse is '+cup.purse+' coins. Entry is free and the completed bout advances one week.</p><p>Ranch record '+state.rank+' · Partner qualification '+rank+'. A new partner starts at E.</p>',actions:[A('Enter the '+cup.title,()=>startBattle('tournament'),'1 week on result'),A('Scout in a free exhibition',()=>startBattle('exhibition'),'Same opponent · no week, purse or record'),A('Leave the ring',close)]});
   }
   function letter(){
     const sign=choice=>{state.homestead.letter=choice;save();story('In the mail pouch','Kit',choice===1?'Kit writes her brother’s name in her own careful hand. “He asked to speak. I keep forgetting he gets to choose that too.”':'Kit folds the page along the old crease and tears off the signature. “They can hear his words. He gets to choose when they hear his voice.”');};
@@ -5016,6 +5170,7 @@ const TouchTravel = (() => {
     panel({eyebrow:'Ranch commissions · Pip and Kit',title:'Windlass shipyard',body:'<div class="story-quote">'+esc(words)+'</div>'+entries.map(([n,t])=>'<p><b>'+esc(n)+'</b><br>'+esc(t)+'</p>').join(''),actions:[...actions,A('Back to the Ranch',close)]});
   }
   function wrackPool(){
+    if(state.projects.nursery===0)return panel({eyebrow:'Brinewake · Wrack Pool',title:'Something under the eelgrass',body:'<p>'+esc(state.mon.name)+' stops at the edge. A pair of round eyes slips under at every swell. Pip drops his pack. “Give me your scarf. I can twist us a line.”</p>',actions:[A('Kneel beside the pup',()=>{Commissions.act(state,'findMinnow');save();wrackPool();}),A('Leave her some space',close)]});
     panel({eyebrow:'Brinewake · Field rescue',title:'Minnow in the wrack',body:'<p>'+esc(state.mon.name)+' noses a little sea Mon through a mat of wrack. The water sets her down for a moment between swells. Cast when the gauge reaches the pale strip, or bring the cork sling from the Net Rack.</p><div class="tide-gauge"><i></i></div><p id="tide-word" role="status">Watch the water.</p>',
       actions:[A('Cast the line',()=>{if(World.tide()<=.34)commission('ebb','On the ebb');else{GameAudio.sfx('miss');toast('The swell lifts the line. Wait for low water.');}}),...(state.projects.float?[A('Float Minnow out in the sling',()=>commission('rescueFloat','One small passenger'))]:[]),A('Leave the pool',close)]});
   }
@@ -5041,16 +5196,20 @@ const TouchTravel = (() => {
     if(homePages[id])return Journal.open(homePages[id]);
     if(['works','pool','net','nursery','wick','silk','roost','loft'].includes(id))return commissionStation(id);
     if(/^post[0-2]$/.test(id))return fieldPost(Number(id.slice(4)));
-    const handlers={crew,map,rival,boss,clue,scout,tournament,return:()=>panel({eyebrow:'Expedition · Landing',title:'Return aboard?',body:'<p>Finish this outing and record one week at the Ranch. Your discoveries travel with you.</p>',actions:[A('Finish expedition',()=>returnTrip(),'1 week'),A('Keep exploring',close)]}),shrine:()=>state.mon?panel({eyebrow:'Sealer’s Shrine',title:'The inscription rail',body:'<p>'+esc(state.mon.name)+' recognizes the light here. The field guide records the families you can summon.</p>',actions:[A('Read the Encyclopedia',()=>Journal.open('archive')),A('Visit the album',()=>Journal.open('album'))]}):shrine(),wild:()=>panel({eyebrow:'Trail encounter',title:'A challenger on the path',body:'<p>A wild Mon stamps the ground. There is room to walk around. An ordinary wild bout allows escape. A loss ends the outing and returns you safely to the Ranch.</p>',actions:[A('Accept the challenge',()=>startBattle(mode==='coast'?'wild':mode)),A('Walk around',close)]})};
+    const handlers={crew,map,rival,boss,clue,scout,tournament,return:()=>panel({eyebrow:'Expedition · Landing',title:'Return aboard?',body:'<p>Finish this outing and record one week at the Ranch. Your discoveries travel with you.</p>',actions:[A('Finish expedition',()=>returnTrip(),'1 week'),A('Keep exploring',close)]}),shrine:()=>state.mon?panel({eyebrow:'Sealer’s Shrine',title:'The inscription rail',body:'<p>'+esc(state.mon.name)+' recognizes the light here. The field guide records the families you can summon.</p>',actions:[A('Read the Encyclopedia',()=>Journal.open('archive')),A('Visit the album',()=>Journal.open('album'))]}):shrine(),wild:()=>panel({eyebrow:'Trail encounter',title:Battle.opponent(mode==='coast'?'wild':mode).name+' on the path',body:scoutCard(mode==='coast'?'wild':mode)+'<p>'+esc(({coast:'Pebblekip scratches a patch of bare sand, then digs in for a close fight.',forest:'Mosswake circles the reed bed, keeping open water between you.',basin:'Cinderhide leans its weight into the next charge. Watch the feet.',ridge:'Frostwing glides backward along the shelf. Expect a gust from range.',market:'Pennant stamps twice. Kit recognizes that tell from the practice rail.'})[mode])+' There is room to walk around. An ordinary wild bout allows escape. A loss ends the outing and returns you safely to the Ranch.</p>',actions:[A('Accept the challenge',()=>startBattle(mode==='coast'?'wild':mode)),A('Walk around',close)]})};
     handlers[id]?.();
   }
   function startBattle(kind,sandboxRank=null){
     storeTrail();if(mode!=='battle')pose=World.position();battleFrom=mode==='battle'?battleFrom:mode;fightKind=kind;
     const receipt=state.mon.id+'-'+Date.now().toString(36);
     const ordinary=['wild','forest','basin','ridge','market','escort','nightWatch'].includes(kind);
-    const encounter=kind==='escort'?state.region:['nightWatch','loftSpar'].includes(kind)?'watchwing':kind;
-    Battle.start({kind:encounter,rank:state.debug&&sandboxRank?sandboxRank:Career.entryRank(state),mon:state.mon,host:$('#battle-host'),onEnd:out=>{
+    const encounter=kind==='exhibition'?'tournament':kind==='escort'?state.region:['nightWatch','loftSpar'].includes(kind)?'watchwing':kind;
+    Battle.start({kind:encounter,exhibition:kind==='exhibition',rank:state.debug&&sandboxRank?sandboxRank:Career.entryRank(state),mon:state.mon,host:$('#battle-host'),onEnd:out=>{
       const result=out.outcome==='draw'?'tie':out.outcome;
+      if(kind==='exhibition'){
+        scene('ranch',pose);
+        return panel({eyebrow:'Cup pavilion · Free exhibition',title:'Scouting notes',body:'<p>'+esc(out.summary)+'</p><p>'+esc(Career.cups[Career.entryRank(state)].scout)+'</p>',actions:[A('Review cup entry',tournament),A('Back to the Ranch',close)]});
+      }
       const resultText=Career.battleResult(state,kind==='loftSpar'?'fieldwork':ordinary?'wild':kind,result,receipt);
       const sentHome=!out.win&&result==='loss'&&ordinary&&state.trip;
       if(kind==='escort'&&out.win&&state.trip)state.trip.courierWin=true;
@@ -5066,7 +5225,8 @@ const TouchTravel = (() => {
         heading='The ferry bell rings true';
         body+='<p>Kit lifts the brass sleeve free. The second note dies. Tollback eases into the shallows, and the first ferry slips past its shoulder.</p><div class="story-quote">“My brother always rang once to say hello. They taught it to be afraid of the answer.” — Kit</div><p>The sleeve carries an Office of Tides seal. Pip spots the same mark on cargo bound for Fernwake. Passage is open at the outing chart.</p>';
         actions=[A('Visit the reopened slip',close)];
-      }else if(kind==='rematch'&&out.win){body+='<div class="story-quote">“You heard it before I did. Let me take the release rope.” — Kit</div>';}
+      }else if(kind==='warden'&&out.win){actions=[A('Set the terms of the charter',fieldClue),A('Back to the trail',close)];}
+      else if(kind==='rematch'&&out.win){body+='<div class="story-quote">“You heard it before I did. Let me take the release rope.” — Kit</div>';}
       else if(kind==='escort'&&out.win){actions=[A('Bring the freight through',()=>{close();fieldPost(Career.dispatchPost(state));})];}
       else if(!out.win&&!sentHome&&kind!=='tournament'&&out.outcome!=='escape'){
         actions.push(A('Try the bout again',()=>startBattle(kind),'No week cost'));
@@ -5078,7 +5238,7 @@ const TouchTravel = (() => {
   function pauseBattle(){
     if(!Battle.isActive())return;
     const actions=[A('Resume duel',close)];
-    if(['practice','wild','forest','basin','ridge','market','escort','nightWatch','loftSpar'].includes(fightKind))actions.push(A('Call partner back',()=>Battle.escape()));
+    if(['practice','wild','forest','basin','ridge','market','escort','nightWatch','loftSpar','exhibition'].includes(fightKind))actions.push(A('Call partner back',()=>Battle.escape()));
     const controls=touch?'Hold a distance button with your left thumb. Tap a Technique with your right.':'Approach or retreat with W/S or the arrow keys. Use 1–4 for Techniques.';
     panel({eyebrow:'Duel paused',title:'Take a breath',body:'<p>'+controls+' During a Technique both fighters commit to the shot. SPEED helps defenders dodge or block. Answer a charge before the camera cuts. At timeout, the higher remaining HP percentage wins. Equal percentages draw.</p>',actions,back:close});
   }

@@ -1,0 +1,19 @@
+{
+  "sha256": "02d4b55d9ca53628b80b54e807c9128c93b1f04ca59e3bacbfa2b11b0d2bc530",
+  "start": "imported Kilnstep-arrival fixture",
+  "partner": "Fenn",
+  "weeks": 3,
+  "findings": [
+    "answered at the inspection gate, including retry",
+    "visited water lift first",
+    "blocked sled received local feedback",
+    "cold page reload preserved occupied passing pocket",
+    "unsigned testimony and closure order resolved hearing",
+    "cup exhibition preserved whole career"
+  ],
+  "surveys": {
+    "basin": "kiln",
+    "ridge": "horns",
+    "market": "crew"
+  }
+}

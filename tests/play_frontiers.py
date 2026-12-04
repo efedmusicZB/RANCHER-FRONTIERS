@@ -58,6 +58,8 @@ def main():
         p.click("Follow the reading")
         p.guide("clue")
         p.click("Lead with the lamps")
+        for command in ["Signal the mail sled","Open the passing pocket","Signal the timber sled","Signal the timber sled","Signal the mail sled"]:
+            p.click(command)
         p.close_menus()
         assert "brace" in p.state()["mon"]["knownMoves"]
         p.guide("return")

@@ -35,10 +35,10 @@
     boss:       ['Tollback','The harbor bell','bell','shell','#448f87','#ffc26c',170,104,10],
     wild:       ['Pebblekip','Coastal encounter','brawler','runner','#80964d','#f7d18a',83,77,7],
     tournament: ['Vela','E-class qualifier','ranged','wing','#965c93','#a6ebe1',125,98,8.5],
-    warden:     ['Dialfin','Office signal trial','captain','fin','#5289a1','#f1bd72',168,114,9.4],
-    basin:      ['Cinderhide','Volcanic encounter','breaker','brute','#bc6854','#eec47b',136,104,8.5],
-    ridge:      ['Frostwing','Alpine encounter','kite','wing','#88b9c7','#e9e2b0',144,108,9.2],
-    market:     ['Pennant','Dockside exhibition','rival','runner','#957197','#efd3a2',145,107,8.8],
+    warden:     ['Dialfin','Office signal trial','captain','fin','#5289a1','#f1bd72',192,128,9.6],
+    basin:      ['Cinderhide','Volcanic encounter','breaker','brute','#bc6854','#eec47b',144,108,8.7],
+    ridge:      ['Frostwing','Alpine encounter','kite','wing','#88b9c7','#e9e2b0',153,115,9.2],
+    market:     ['Pennant','Dockside exhibition','rival','runner','#957197','#efd3a2',164,119,9.3],
     forest:     ['Mosswake','Forest encounter','ranged','drake','#446b59','#d2dc87',127,96,8.5]
   };
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -55,16 +55,26 @@
       phase:'idle', progress:0, move:'contact', action:null, stun:0, hit:0, miss:0, loadout,
       lastDamage:'',lastAttack:'',movement:0,attackCount:0,previousMove:'',repeats:0,guard:0,ward:0};
   }
-  function create(kind,mon,rng=Math.random,rank='E') {
+  // POW, INT, SPD and DEF offsets express a fighter’s habit within its strength band.
+  const builds={ranged:[-9,8,5,-9],wither:[-6,5,-1,-10],rival:[8,-8,0,-6],
+    kite:[-13,5,10,-13],breaker:[9,-15,-14,4],captain:[2,4,0,-8],
+    bell:[9,-12,-15,4],brawler:[5,-12,-4,-8],watch:[-6,5,4,-8]};
+  function opponent(kind,rank='E'){
     const cup=kind==='tournament'?globalThis.Career?.cups?.[rank]:null;
-    const [name,title,habit,rig,color,accent,hp,strength,rate] = cup
+    const [name,title,habit,rig,color,accent,hp,strength,rate]=cup
       ? [cup.name,rank+' · '+cup.title,cup.habit,cup.rig,cup.color,cup.accent,cup.hp,cup.strength,cup.rate]
-      : opponents[kind] || opponents.practice;
+      : opponents[kind]||opponents.practice;
+    const [pow,int,spd,def]=builds[habit];
+    const stats={LIF:Math.round((hp-70)/.85),POW:strength+pow,INT:strength+int,SPD:strength+spd,DEF:strength+def};
+    return {name,title,habit,rig,color,accent,hp,rate,stats};
+  }
+  function create(kind,mon,rng=Math.random,rank='E') {
+    const {name,title,habit,rig,color,accent,hp,rate,stats:enemyStats}=opponent(kind,rank);
     const stats = mon.stats;
     const player = fighter(mon.name,mon,stats,Math.round(70+stats.LIF*.85),mon.gutsRate,-2.4,mon.loadout.slice());
     player.guts=clamp(61-(mon.fatigue || 0)*.26,35,75);
     const opponentProfile={name,rig,color,accent,form:name,family:name,temperament:habit==='ranged'?'Watchful':'Bold'};
-    const enemy = fighter(name,opponentProfile,{LIF:hp,POW:strength,INT:strength,SPD:strength-4,DEF:strength-5},hp,rate,2.4,[]);
+    const enemy = fighter(name,opponentProfile,enemyStats,hp,rate,2.4,[]);
     return {kind,rank,title,habit,rng,player,enemy,shot:null,turn:0,blocks:0,dodges:0,time:60,elapsed:0,paused:false,done:false,gap:4.8,band:'Mid',
       decision:.85, aiCount:0,bell:false,fx:null,log:'Read the distance. Watch their feet.',event:0,logStyle:'',logAge:0,
       exploits:0, evades:0, interrupts:0, damageTaken:0, impacts:[], impactHold:0, finishTime:0, outcome:null};
@@ -78,7 +88,7 @@
     const action=attacker.action, move=action.spec;
     const opening=defender.phase==='recovery' && (defender.action.duration>=.8 || defender.stun>0);
     const interrupted=!!(move.interrupt && defender.phase==='windup' && defender.action.spec.charge);
-    const read=attacker===s.player && (s.habit==='rival' || s.kind==='tournament'&&s.rank==='S') && attacker.previousMove===move.id && attacker.repeats>=2;
+    const read=attacker===s.player && (s.habit==='rival' || s.kind==='tournament'&&['B','A','S'].includes(s.rank)) && attacker.previousMove===move.id && attacker.repeats>=2;
     const speed=(defender.stats.SPD-attacker.stats.SPD)/(defender.stats.SPD+attacker.stats.SPD+45);
     const defensiveChance=clamp((move.defense==='block'?.14:.105)+speed*.60,.035,.52);
     const roll=s.rng();
@@ -219,7 +229,8 @@
     if(s.decision>0)return;
     let id;
     if(s.habit==='rival'){
-      if(a.guts>=36 && gap<=7.15)id='rush';
+      if(s.kind==='tournament'&&s.rank==='C'&&s.aiCount%2===1&&a.guts>=25)id=gap<=3.85?'jab':'bolt';
+      else if(a.guts>=36 && gap<=7.15)id='rush';
       else if(a.guts>22 && gap<3.7)id='jab';
       else if(gap>7.15 && a.guts>47)id='bolt';
     } else if(s.habit==='bell'){
@@ -230,7 +241,7 @@
       else if(a.guts>=25&&gap>=3.15)id=s.aiCount%3===1?'gust':'dart';
       else if(a.guts>=25&&gap<=3.85)id='shove';
     } else if(s.habit==='wither'){
-      if(gap<=7.15 && a.guts>=20 && s.player.guts>17)id='drain';
+      if(s.aiCount%2===0 && gap<=7.15 && a.guts>=20 && s.player.guts>17)id='drain';
       else if(a.guts>=26 && gap<=7.15)id='shove';
       else if(a.guts>31 && gap>=3.15)id='bolt';
     } else if(s.habit==='breaker'){
@@ -430,7 +441,7 @@
     if(callback)callback(outcome);
   }
   function start(options){
-    current=create(options.kind,options.mon,options.rng,options.rank);current.audio=true;
+    current=create(options.kind,options.mon,options.rng,options.rank);current.audio=true;current.exhibition=options.exhibition===true;
     host=options.host || null;end=options.onEnd;releaseMovement();displayTimer=0;lastEvent=-1;mount();return current;
   }
   function tick(dt,input={}){
@@ -448,12 +459,12 @@
   }
   function pause(value){if(current){current.paused=!!value;releaseMovement();paint();}}
   function escape(){
-    if(!current || current.done || !['practice','forest','basin','ridge','market','wild','watchwing'].includes(current.kind))return false;
+    if(!current || current.done || !current.exhibition&&!['practice','forest','basin','ridge','market','wild','watchwing'].includes(current.kind))return false;
     finish(current,'escape');endBout();return true;
   }
   const api={start,tick,attack,pause,escape,view:()=>current,isActive:()=>!!current,moves,
     paintStage:()=>{if(current&&els.floaters)DuelHUD.labels(els.floaters,current);},
-    rules:{create,select,step,inRange,finish}};
+    opponent,rules:{create,select,step,inRange,finish}};
   globalThis.Battle=api;
   if(typeof module!=='undefined' && module.exports)module.exports=api;
 })();
