@@ -42,6 +42,8 @@ for(const data of files.values())hash.update(data);
 const buildId=hash.digest('hex').slice(0,16);
 files.set('sw.js',worker.replace('__BUILD__',buildId));
 for(const [name,data] of files){
-  const file=path.join(folder,name);await writeFile(file+'.tmp',data);await rename(file+'.tmp',file);
+  for(const output of [root,folder]){
+    const file=path.join(output,name);await writeFile(file+'.tmp',data);await rename(file+'.tmp',file);
+  }
 }
 console.log('Built mobile/index.html and offline app '+buildId);

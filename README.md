@@ -2,6 +2,8 @@
 
 **The Bell at Brinewake** is a private, standalone 3D monster-raising RPG. A second note is coming from the ferry bell. Your new partner hears it before the crew does.
 
+**[Play on GitHub Pages](https://efedmusiczb.github.io/RANCHER-FRONTIERS/)** · [Design and roadmap](DESIGN.md) · [Release history](CHANGELOG.md)
+
 ## Crossings
 
 Rescue Minnow on sight, signal two sled teams through the white pass, and bring your fieldwork to the hearing at Bellmarket. Each cup now offers a free exhibition against its ranked opponent. [Routes, matchup results and screenshots](CROSSINGS.md)
