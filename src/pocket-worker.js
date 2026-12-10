@@ -1,18 +1,30 @@
-// Each hosted folder owns its cache. Existing tabs finish on their current release.
+// The compiler pins the bytes of this deployment before the worker can activate.
 const root=new URL(self.registration.scope);
 const prefix='windlass-pocket:'+root.pathname+':';
 const name=prefix+'__BUILD__';
-const paths=['index.html','frontiers.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
-const files=paths.map(path=>new URL(path,root).href);
+const assets=__ASSETS__;
+const urls=new Map(Object.entries(assets).map(([path,digest])=>[new URL(path,root).href,digest]));
+const index=new URL('index.html',root).href;
+
+async function verified(url){
+  const response=await fetch(new Request(url,{cache:'reload',credentials:'same-origin',redirect:'error'}));
+  if(!response.ok)throw Error('Missing offline asset');
+  const digest=await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer());
+  const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  if(hex!==urls.get(url))throw Error('Release files are still changing');
+  return response;
+}
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
+    const entries=await Promise.all([...urls.keys()].map(async url=>[url,await verified(url)]));
     const cache=await caches.open(name);
     try{
-      await cache.addAll(files.map(url=>new Request(url,{cache:'reload',credentials:'same-origin',redirect:'error'})));
-      const page=await cache.match(files[0]);
-      if(!(await page.text()).includes('name="application-name" content="Rancher Frontiers"'))throw Error('Unexpected game document');
+      for(const [url,response] of entries)await cache.put(url,response);
     }catch(error){await caches.delete(name);throw error;}
   })());
+});
+self.addEventListener('message',event=>{
+  if(event.data==='apply-pocket-update')event.waitUntil(self.skipWaiting());
 });
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
@@ -23,7 +35,7 @@ self.addEventListener('activate',event=>{
 self.addEventListener('fetch',event=>{
   const request=event.request,url=new URL(request.url);
   if(request.method!=='GET'||url.origin!==root.origin)return;
-  const home=request.mode==='navigate'&&(url.pathname===root.pathname||url.pathname===new URL('index.html',root).pathname);
-  const key=home?files[0]:files.includes(url.href)?url.href:null;
-  if(key)event.respondWith(caches.open(name).then(async cache=>await cache.match(key)||fetch(request)));
+  const home=request.mode==='navigate'&&(url.pathname===root.pathname||url.pathname===new URL(index).pathname);
+  const key=home?index:urls.has(url.href)?url.href:null;
+  if(key)event.respondWith(caches.open(name).then(async cache=>await cache.match(key)||verified(key)));
 });

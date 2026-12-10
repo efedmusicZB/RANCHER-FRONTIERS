@@ -1,0 +1,44 @@
+{
+  "emulation": "Pixel 7",
+  "engine": "156.0.8078.79",
+  "portrait": {
+    "width": 412,
+    "height": 839
+  },
+  "walking": {
+    "ground_metres": 3.76,
+    "landmark": "rival"
+  },
+  "background_method": "scripted freeze/resume events",
+  "field_resume": true,
+  "portrait_controls": {
+    "id": "jab",
+    "count": 1,
+    "guts": 52.37975,
+    "gap": 2.030835
+  },
+  "duel_paused_on_rotation_and_background": true,
+  "render_sample": {
+    "frames": 17,
+    "fps": 7.5,
+    "median_ms": 122.6,
+    "canvas": [
+      681,
+      314
+    ]
+  },
+  "offline_cache": [
+    "windlass-pocket:/:46814478159377e3"
+  ],
+  "leave_active_duel": {
+    "trusted": true,
+    "paused": true
+  },
+  "portable_import": true,
+  "https_server_stopped": true,
+  "cold_offline_resume": true,
+  "no_network_on_cold_resume": true,
+  "week": 3,
+  "partner": "Jell",
+  "hosted_sha256": "0cf0a19d5f54d62c2a7b20644c6f1e7886b8dfd147d13fe163a3e3002de5553c"
+}

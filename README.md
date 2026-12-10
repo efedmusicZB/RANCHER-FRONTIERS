@@ -1,8 +1,12 @@
 # RANCHER: FRONTIERS
 
-**The Bell at Brinewake** is a private, standalone 3D monster-raising RPG. A second note is coming from the ferry bell. Your new partner hears it before the crew does.
+**The Bell at Brinewake** is a mobile-first, standalone 3D monster-raising RPG. A second note is coming from the ferry bell. Your new partner hears it before the crew does.
 
 **[Play on GitHub Pages](https://efedmusiczb.github.io/RANCHER-FRONTIERS/)** · [Design and roadmap](DESIGN.md) · [Release history](CHANGELOG.md)
+
+## Pocket Ranch · RF-0.5.0
+
+The phone Ranch desk puts weekly decisions first. Scroll long menus with Back always in reach. Check for a new release from Controls & sound between outings. [Phone playtest checklist](MOBILE.md#pocket-ranch-physical-check)
 
 ## Crossings
 

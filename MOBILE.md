@@ -1,6 +1,13 @@
-# FRONTIERS on a phone
+# Playing FRONTIERS on your phone
 
-Open the private game URL in **Safari on iPhone** or **Chrome on Android**. Begin a journey, or choose **Import save** and select the JSON from your desktop career. Portrait works for the whole trip. Landscape gives both thumbs more room in a duel.
+**[Open the live game](https://efedmusiczb.github.io/RANCHER-FRONTIERS/)**. In Controls & sound, look for **Pocket Ranch · RF-0.5.0**. The first transition from Crossings may require closing every FRONTIERS tab and installed window after opening online, then reopening. Subsequent updates appear in Settings when available.
+
+## Pocket Ranch physical check
+
+1. Continue the existing career in the same browser or installed app. Check partner, week and current outing. Export a backup in Save & transfer.
+2. In portrait, open the Ranch desk, preview a drill and back out. In landscape, swipe a long menu to the very end. Back should stay above the home indicator.
+3. Tap the ground, drag to look, then hold the ground and lift. Only the first gesture should start a walk. In a free spar, hold Approach, tap a Technique with the other thumb and switch apps. The duel should wait for Resume.
+4. At home, open Controls & sound and check for updates. Restart if one is ready. After Offline copy ready appears, reopen in airplane mode and confirm the same partner and week.
 
 ## Keep it in your pocket
 
@@ -62,3 +69,7 @@ python3 tests/play_webkit_phone.py
 The release fingerprints are SHA-256 `5c0142ab77820e1b2332199d7a8931fbeb688b4d6707c2ade5f8c90a6fe7f98b` for the standalone and `7d16d81d44f653542a81bc57b976d89b50cf57c3d009cb5b1e19bcf4c934ce0e` for the hosted index.
 
 The build uses the Node standard library. The Chromium checks use Python Playwright, Chromium and OpenSSL. The independent WebKit check uses WebKitWebDriver, MiniBrowser and a graphical display. All test careers use temporary profiles.
+
+### Pocket Ranch release verification
+
+Chromium touch automation checked long-press and pinch cancellation and kept Back visible after scrolling a short landscape viewport. Linux WebKitGTK completed the week-three journey at 390 × 664. Offline Firefox reopened the same desktop career. A separate update test moved a Crossings career through a rejected partial deployment, installed a complete update from Ranch Settings and restored the exact career offline. Run `python tests/play_pocket_gestures.py` and `python tests/play_pocket_update.py` against the built files. Physical RF-0.5.0 acceptance remains open.

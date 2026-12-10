@@ -221,7 +221,11 @@
 .jn-keys .jn-btn {display:flex;justify-content:space-between;align-items:center}
 .jn-keys kbd {color:#735942;font-size:11px;margin-left:8px}
 
+.touch-ui .desk-priority{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}.touch-ui .desk-priority .route-card{border-left:3px solid #51867c;background:#e1ebe2;min-height:56px}.touch-ui .desk-stations{grid-template-columns:repeat(2,minmax(0,1fr))}
+
 .touch-extra,#trail-pin{display:none}
+.pane-sheet{display:contents}
+.touch-ui #world,.touch-ui #hud,.touch-ui #marks,.touch-ui #battle-host{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .touch-ui{
   --st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);
   --sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);
@@ -259,11 +263,14 @@
 .touch-ui button.marker::after{bottom:7px}
 .touch-ui #game:has(#pane-wrap:not([hidden])) #hud{visibility:hidden}
 .touch-ui #pane-wrap{padding:var(--top) var(--right) var(--bottom) var(--left);overscroll-behavior:contain}
-.touch-ui #pane,.touch-ui #pane.wide,.touch-ui #pane.shrine{max-height:100%;width:min(100%,650px);min-width:0;margin:0;padding:18px 17px 15px;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scroll-padding:12px}
+.touch-ui #pane,.touch-ui #pane.wide,.touch-ui #pane.shrine{max-height:100%;width:min(100%,650px);min-width:0;margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
 .touch-ui #pane.shrine{width:min(48%,410px);margin-right:auto}
-.touch-ui .pane-kicker{margin-right:42px}
-.touch-ui #pane-title{font-size:clamp(24px,5vw,32px);margin:0 38px 12px 0}
-.touch-ui .close-pane{width:44px;height:44px;right:5px;top:5px;font-size:24px;border:0;background:transparent}
+.touch-ui .pane-sheet{display:block;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch;scroll-padding:12px;padding:16px 17px 12px}
+.touch-ui .pane-kicker{margin-right:0}
+.touch-ui #pane-title{font-size:clamp(24px,5vw,32px);margin:0 0 12px}
+.touch-ui .close-pane{position:static;order:1;flex:none;width:100%;height:44px;border:0;border-top:1px solid #c5b395;border-radius:0;background:#e9ddc4;color:#284740;font-size:0;text-align:left;padding:0 17px}
+.touch-ui .close-pane::before{content:"‹  Back";font:700 15px var(--sans)}
+.touch-ui .close-pane:active{background:#d9c8a7}
 .touch-ui .pane-body,.touch-ui .jn{font-size:15px;line-height:1.38;overflow-wrap:anywhere}
 .touch-ui #pane button:not(.close-pane),.touch-ui #pane summary,.touch-ui #pane select,.touch-ui #pane input{min-height:44px}
 .touch-ui #pane input,.touch-ui #pane select,.touch-ui #pane textarea{font-size:16px;max-width:100%}
@@ -4510,7 +4517,8 @@ window.Journal = (() => {
     body+='<label class="jn-select">Scenery detail<select id="jn-quality"><option value="high">Full effects</option><option value="balanced">Balanced</option><option value="low">Reduced effects</option></select></label>';
     const phone=document.documentElement.classList.contains('touch-ui');
     body+=hint(phone?"Tap ground to walk, drag to look, or tap a landmark to visit. Route book lists every destination. In a duel hold distance with one thumb and tap a Technique with the other.":"Walk with WASD or the left stick. Drag to orbit, or use the right stick. In a duel, approach or retreat to line up the four equipped Techniques.");
-    if(window.PocketInstall)body+='<section class="jn-pocket"><h4>Home Screen & offline play</h4><p id="pocket-status" role="status"></p><p id="pocket-guide"></p><button id="pocket-install" class="jn-btn" hidden>Add to Home Screen</button></section>';
+    body+=hint('Pocket Ranch · RF-0.5.0');
+    if(window.PocketInstall)body+='<section class="jn-pocket"><h4>Home Screen & offline play</h4><p id="pocket-status" role="status"></p><button id="pocket-update" class="jn-btn" hidden>Save &amp; restart into update</button><button id="pocket-check" class="jn-btn">Check for update</button><p id="pocket-guide"></p><button id="pocket-install" class="jn-btn" hidden>Add to Home Screen</button></section>';
     body+='<details class="jn-mapkeys"><summary>Keyboard bindings</summary><div class="jn-keys">'+Object.entries(cfg.bindings||{}).map(([k,v])=>btn("bind-"+k,labels[k]||k,'<kbd>'+esc(v)+'</kbd>')).join("")+'</div></details>';
     body+='<details class="jn-mapkeys"><summary>Gamepad bindings</summary><div class="jn-keys">'+Object.entries(cfg.padBindings||{}).map(([k,v])=>'<label class="jn-select">'+esc(labels[k]||k)+'<select data-pad="'+esc(k)+'">'+padNames.map((name,i)=>'<option value="'+i+'" '+(i===v?"selected":"")+'>'+name+'</option>').join("")+'</select></label>').join("")+'</div></details>';
     present("Controls & sound","TRAVELLING RANCH",body,[],App.inTitle?()=>App.title():goBack);
@@ -4677,14 +4685,14 @@ window.Title = (() => {
 // A release is a walk command only if the same finger stayed on the canvas.
 const TouchTravel = (() => {
   function bind(canvas,{canWalk,walk,orbit}){
-    let finger=null,dragging=false,startX=0,startY=0,lastX=0,lastY=0;
+    let finger=null,dragging=false,startX=0,startY=0,lastX=0,lastY=0,pressedAt=0;
     const active=new Set();
     function reset(){finger=null;dragging=false;active.clear();}
     canvas.addEventListener('pointerdown',event=>{
       if(event.pointerType==='mouse'||!canWalk())return;
       active.add(event.pointerId);
       if(active.size>1){finger=null;return;}
-      finger=event.pointerId;dragging=false;
+      finger=event.pointerId;dragging=false;pressedAt=event.timeStamp;
       startX=lastX=event.clientX;startY=lastY=event.clientY;
       canvas.setPointerCapture(finger);
     });
@@ -4698,7 +4706,7 @@ const TouchTravel = (() => {
     canvas.addEventListener('pointerup',event=>{
       active.delete(event.pointerId);
       if(event.pointerId!==finger)return;
-      const tapped=!dragging&&Math.hypot(event.clientX-startX,event.clientY-startY)<9;
+      const tapped=!dragging&&event.timeStamp-pressedAt<550&&Math.hypot(event.clientX-startX,event.clientY-startY)<9;
       finger=null;
       if(tapped&&canWalk()){
         const rect=canvas.getBoundingClientRect();
@@ -4708,11 +4716,22 @@ const TouchTravel = (() => {
     for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,event=>{
       active.delete(event.pointerId);if(finger===event.pointerId)finger=null;
     });
+    // WebKit also dispatches native gesture events. Only claim the play surfaces:
+    // the sheet and text fields retain their normal editing and scrolling gestures.
+    const game=canvas.closest('#game');
+    const playSurface=target=>target instanceof Element&&!!target.closest('#world,#hud,#marks,#battle-host');
+    const suppress=event=>{
+      if(document.documentElement.classList.contains('touch-ui')&&playSurface(event.target)&&event.cancelable)event.preventDefault();
+    };
+    for(const name of ['gesturestart','gesturechange','gestureend','contextmenu','dragstart']){
+      game.addEventListener(name,suppress,{passive:false});
+    }
     return reset;
   }
   function viewport(){
     const v=window.visualViewport;
     function size(){
+      if(v&&Math.abs(v.scale-1)>.02)return;
       document.documentElement.style.setProperty('--visible-height',(v?.height||window.innerHeight)+'px');
       document.documentElement.style.setProperty('--visible-top',(v?.offsetTop||0)+'px');
     }
@@ -4789,6 +4808,14 @@ const TouchTravel = (() => {
     if(!state.debug) currentSave=state;
     hud();return !withoutStorage;
   }
+  function prepareUpdate(){
+    if(mode==='title')return !withoutStorage;
+    if(mode!=='ranch'||!state)return false;
+    storeTrail();
+    if(save())return true;
+    toast('Export a backup from Save & transfer before restarting.');
+    return false;
+  }
   function applySettings() {
     GameAudio.volume(settings.music,settings.effects);
     try{localStorage.setItem('windlass.settings.1',JSON.stringify(settings));}catch{storageFailure();}
@@ -4808,7 +4835,7 @@ const TouchTravel = (() => {
     held.clear();storeTrail();stopTravel();if(mode==='battle') Battle.pause(true);
     const pane=$('#pane');pane.className=variant || (wide?'wide':'');pageBack=back;
     $('#pane-wrap').hidden=false;
-    pane.innerHTML='<button type="button" class="close-pane" aria-label="Back">×</button><p class="pane-kicker">'+esc(eyebrow)+'</p><h2 id="pane-title">'+esc(heading)+'</h2><div class="pane-body">'+body+'</div><div class="actions"></div>';
+    pane.innerHTML='<button type="button" class="close-pane" aria-label="Back">×</button><div class="pane-sheet"><p class="pane-kicker">'+esc(eyebrow)+'</p><h2 id="pane-title">'+esc(heading)+'</h2><div class="pane-body">'+body+'</div><div class="actions"></div></div>';
     pane.querySelector('.close-pane').onclick=()=>guard(back);
     const group=pane.querySelector('.actions');
     actions.forEach((action,i)=>{
@@ -4816,7 +4843,7 @@ const TouchTravel = (() => {
       button.innerHTML='<span>'+esc(action.label)+'</span>'+(action.detail?'<small>'+esc(action.detail)+'</small>':'');
       button.disabled=!!action.disabled;button.onclick=()=>{GameAudio.sfx('menu');guard(action.run);};group.append(button);
     });
-    pane.scrollTop=0;(group.querySelector('button:not(:disabled)') || pane.querySelector('button')).focus({preventScroll:true});
+    pane.scrollTop=0;pane.querySelector(".pane-sheet").scrollTop=0;(group.querySelector('button:not(:disabled)') || pane.querySelector('button')).focus({preventScroll:true});
     $('#marks').replaceChildren();
   }
   function renderState() {
@@ -4927,9 +4954,11 @@ const TouchTravel = (() => {
     const labels={training:'Train',rest:'Rest, feed & care',shop:'Shop',map:'Go on an outing',rival:'Practice with Kit'};
     const all=World.stations(),priority=['training','rest','shop','map'];
     const sorted=[...priority.map(id=>all.find(p=>p.id===id)),...all.filter(p=>!priority.includes(p.id))];
-    const cards=sorted.map(p=>'<button class="route-card" data-route="'+esc(p.id)+'"><b>'+esc(labels[p.id]||p.name)+'</b><small>'+esc(p.name===labels[p.id]?'Visit now':labels[p.id]?p.name:'Visit now')+'</small></button>').join('');
+    const detail={training:'Five drills · 1 week',rest:'Care now · rest 1 week',shop:s.coins+' coins',map:'1 week on return'};
+    const card=p=>'<button class="route-card" data-route="'+esc(p.id)+'"><b>'+esc(labels[p.id]||p.name)+'</b>'+(detail[p.id]?'<small>'+esc(detail[p.id])+'</small>':'')+'</button>';
+    const condition=m?m.name+' · '+Career.condition(m)+' · Fatigue '+m.fatigue+'/100':'An open berth at the Shrine.';
     panel({eyebrow:Moorings.names[h.home?'cove':s.region]+' · Week '+s.week,title:'Ranch desk',
-      body:'<p>'+esc(m?m.name+' · '+Career.condition(m):'An open berth at the Shrine.')+'</p><div class="route-list">'+cards+'</div>',
+      body:'<p>'+esc(condition)+'</p><div class="route-list desk-priority">'+sorted.slice(0,4).map(card).join('')+'</div><div class="route-list desk-stations">'+sorted.slice(4).map(card).join('')+'</div>',
       actions:[A('Monthly table & morning rounds',morning),A('Walk to a landmark',()=>routeBook(true))],wide:true});
     document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{hidePanel();guard(()=>interact(el.dataset.route));});
   }
@@ -5413,7 +5442,7 @@ const TouchTravel = (() => {
   $('#objective').onclick=$('#route').onclick=routeBook;$('#openJournal').onclick=$('#menu').onclick=()=>Journal.open('journal');
   $('#jump-touch').onclick=()=>{jump=true;};$('#center-touch').onclick=()=>{recenter=true;};
   $('#travel-menu').onclick=pauseExplore;$('#morning').onclick=morning;
-  window.App={get state(){return state;},get mode(){return mode;},get inTitle(){return mode==='title';},settings,applySettings,save,scene,panel,title,toast,close,morning,localPractice,prompt,pauseBattle,replaceState,adopt:shrine};
+  window.App={prepareUpdate,get state(){return state;},get mode(){return mode;},get inTitle(){return mode==='title';},settings,applySettings,save,scene,panel,title,toast,close,morning,localPractice,prompt,pauseBattle,replaceState,adopt:shrine};
   try{World.init(canvas);applySettings();title();wake();}
   catch(error){panel({eyebrow:'Startup',title:'The game could not start',body:'<p>'+esc(error.message)+'</p>',actions:[A('Retry',()=>location.reload())]});console.error(error);}
 })();

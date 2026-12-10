@@ -1,4 +1,6 @@
 .touch-extra,#trail-pin{display:none}
+.pane-sheet{display:contents}
+.touch-ui #world,.touch-ui #hud,.touch-ui #marks,.touch-ui #battle-host{touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .touch-ui{
   --st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);
   --sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);
@@ -36,11 +38,14 @@
 .touch-ui button.marker::after{bottom:7px}
 .touch-ui #game:has(#pane-wrap:not([hidden])) #hud{visibility:hidden}
 .touch-ui #pane-wrap{padding:var(--top) var(--right) var(--bottom) var(--left);overscroll-behavior:contain}
-.touch-ui #pane,.touch-ui #pane.wide,.touch-ui #pane.shrine{max-height:100%;width:min(100%,650px);min-width:0;margin:0;padding:18px 17px 15px;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scroll-padding:12px}
+.touch-ui #pane,.touch-ui #pane.wide,.touch-ui #pane.shrine{max-height:100%;width:min(100%,650px);min-width:0;margin:0;padding:0;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
 .touch-ui #pane.shrine{width:min(48%,410px);margin-right:auto}
-.touch-ui .pane-kicker{margin-right:42px}
-.touch-ui #pane-title{font-size:clamp(24px,5vw,32px);margin:0 38px 12px 0}
-.touch-ui .close-pane{width:44px;height:44px;right:5px;top:5px;font-size:24px;border:0;background:transparent}
+.touch-ui .pane-sheet{display:block;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch;scroll-padding:12px;padding:16px 17px 12px}
+.touch-ui .pane-kicker{margin-right:0}
+.touch-ui #pane-title{font-size:clamp(24px,5vw,32px);margin:0 0 12px}
+.touch-ui .close-pane{position:static;order:1;flex:none;width:100%;height:44px;border:0;border-top:1px solid #c5b395;border-radius:0;background:#e9ddc4;color:#284740;font-size:0;text-align:left;padding:0 17px}
+.touch-ui .close-pane::before{content:"‹  Back";font:700 15px var(--sans)}
+.touch-ui .close-pane:active{background:#d9c8a7}
 .touch-ui .pane-body,.touch-ui .jn{font-size:15px;line-height:1.38;overflow-wrap:anywhere}
 .touch-ui #pane button:not(.close-pane),.touch-ui #pane summary,.touch-ui #pane select,.touch-ui #pane input{min-height:44px}
 .touch-ui #pane input,.touch-ui #pane select,.touch-ui #pane textarea{font-size:16px;max-width:100%}

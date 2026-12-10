@@ -65,6 +65,14 @@
     if(!state.debug) currentSave=state;
     hud();return !withoutStorage;
   }
+  function prepareUpdate(){
+    if(mode==='title')return !withoutStorage;
+    if(mode!=='ranch'||!state)return false;
+    storeTrail();
+    if(save())return true;
+    toast('Export a backup from Save & transfer before restarting.');
+    return false;
+  }
   function applySettings() {
     GameAudio.volume(settings.music,settings.effects);
     try{localStorage.setItem('windlass.settings.1',JSON.stringify(settings));}catch{storageFailure();}
@@ -84,7 +92,7 @@
     held.clear();storeTrail();stopTravel();if(mode==='battle') Battle.pause(true);
     const pane=$('#pane');pane.className=variant || (wide?'wide':'');pageBack=back;
     $('#pane-wrap').hidden=false;
-    pane.innerHTML='<button type="button" class="close-pane" aria-label="Back">×</button><p class="pane-kicker">'+esc(eyebrow)+'</p><h2 id="pane-title">'+esc(heading)+'</h2><div class="pane-body">'+body+'</div><div class="actions"></div>';
+    pane.innerHTML='<button type="button" class="close-pane" aria-label="Back">×</button><div class="pane-sheet"><p class="pane-kicker">'+esc(eyebrow)+'</p><h2 id="pane-title">'+esc(heading)+'</h2><div class="pane-body">'+body+'</div><div class="actions"></div></div>';
     pane.querySelector('.close-pane').onclick=()=>guard(back);
     const group=pane.querySelector('.actions');
     actions.forEach((action,i)=>{
@@ -92,7 +100,7 @@
       button.innerHTML='<span>'+esc(action.label)+'</span>'+(action.detail?'<small>'+esc(action.detail)+'</small>':'');
       button.disabled=!!action.disabled;button.onclick=()=>{GameAudio.sfx('menu');guard(action.run);};group.append(button);
     });
-    pane.scrollTop=0;(group.querySelector('button:not(:disabled)') || pane.querySelector('button')).focus({preventScroll:true});
+    pane.scrollTop=0;pane.querySelector(".pane-sheet").scrollTop=0;(group.querySelector('button:not(:disabled)') || pane.querySelector('button')).focus({preventScroll:true});
     $('#marks').replaceChildren();
   }
   function renderState() {
@@ -203,9 +211,11 @@
     const labels={training:'Train',rest:'Rest, feed & care',shop:'Shop',map:'Go on an outing',rival:'Practice with Kit'};
     const all=World.stations(),priority=['training','rest','shop','map'];
     const sorted=[...priority.map(id=>all.find(p=>p.id===id)),...all.filter(p=>!priority.includes(p.id))];
-    const cards=sorted.map(p=>'<button class="route-card" data-route="'+esc(p.id)+'"><b>'+esc(labels[p.id]||p.name)+'</b><small>'+esc(p.name===labels[p.id]?'Visit now':labels[p.id]?p.name:'Visit now')+'</small></button>').join('');
+    const detail={training:'Five drills · 1 week',rest:'Care now · rest 1 week',shop:s.coins+' coins',map:'1 week on return'};
+    const card=p=>'<button class="route-card" data-route="'+esc(p.id)+'"><b>'+esc(labels[p.id]||p.name)+'</b>'+(detail[p.id]?'<small>'+esc(detail[p.id])+'</small>':'')+'</button>';
+    const condition=m?m.name+' · '+Career.condition(m)+' · Fatigue '+m.fatigue+'/100':'An open berth at the Shrine.';
     panel({eyebrow:Moorings.names[h.home?'cove':s.region]+' · Week '+s.week,title:'Ranch desk',
-      body:'<p>'+esc(m?m.name+' · '+Career.condition(m):'An open berth at the Shrine.')+'</p><div class="route-list">'+cards+'</div>',
+      body:'<p>'+esc(condition)+'</p><div class="route-list desk-priority">'+sorted.slice(0,4).map(card).join('')+'</div><div class="route-list desk-stations">'+sorted.slice(4).map(card).join('')+'</div>',
       actions:[A('Monthly table & morning rounds',morning),A('Walk to a landmark',()=>routeBook(true))],wide:true});
     document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{hidePanel();guard(()=>interact(el.dataset.route));});
   }
@@ -689,7 +699,7 @@
   $('#objective').onclick=$('#route').onclick=routeBook;$('#openJournal').onclick=$('#menu').onclick=()=>Journal.open('journal');
   $('#jump-touch').onclick=()=>{jump=true;};$('#center-touch').onclick=()=>{recenter=true;};
   $('#travel-menu').onclick=pauseExplore;$('#morning').onclick=morning;
-  window.App={get state(){return state;},get mode(){return mode;},get inTitle(){return mode==='title';},settings,applySettings,save,scene,panel,title,toast,close,morning,localPractice,prompt,pauseBattle,replaceState,adopt:shrine};
+  window.App={prepareUpdate,get state(){return state;},get mode(){return mode;},get inTitle(){return mode==='title';},settings,applySettings,save,scene,panel,title,toast,close,morning,localPractice,prompt,pauseBattle,replaceState,adopt:shrine};
   try{World.init(canvas);applySettings();title();wake();}
   catch(error){panel({eyebrow:'Startup',title:'The game could not start',body:'<p>'+esc(error.message)+'</p>',actions:[A('Retry',()=>location.reload())]});console.error(error);}
 })();

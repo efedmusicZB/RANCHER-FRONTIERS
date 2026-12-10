@@ -14,6 +14,10 @@ All stages build from the repository root with `node tools/build.mjs`. Each prod
 | Stillwater | The monthly table, local schools, testimony and hidden home are playable in both editions. The class in the field settles the outing in one week. | Get an unassisted player to follow Nera’s hint to the cleft and check touch paths on a physical phone. |
 | Crossings | Direct pickups, schools in the field, the passing pocket, two hearing routes and a scouted cup ladder are playable. | Observe an unassisted player at the passing pocket and an A-to-S promotion on a physical controller. |
 
+## Pocket Ranch checkpoint
+
+RF-0.5.0 ships the fixed phone menu footer, gesture handling, Ranch desk priorities and safe update flow. Run `python tests/play_pocket_gestures.py` and `python tests/play_pocket_update.py` after the normal build. Next, observe the physical Safari and Home Screen checklist in MOBILE.md. Use the results to prioritize battle HUD readability and partner feedback during raising.
+
 ## Resume here
 
 See [CROSSINGS.md](CROSSINGS.md) for the current release and its test commands. See [STILLWATER.md](STILLWATER.md) for this chapter and its test commands. The current touch controls, browser records and phone instructions are in [MOBILE.md](MOBILE.md). Build both editions with `node tools/build.mjs`. Open `mobile/index.html` through HTTPS for the installable edition, or `RANCHER_FRONTIERS.html` directly for the standalone. To replay the two starter attacks, run `python3 tests/play_starters.py`. To reproduce the shipyard journey, run `python3 tests/play_commissions.py`. To visit it yourself, open the route book on the Ranch, choose **Windlass shipyard**, then interact with Pip.

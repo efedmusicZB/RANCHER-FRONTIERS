@@ -40,7 +40,8 @@ for(const size of [180,192,512])files.set(size===180?'apple-touch-icon.png':'ico
 const worker=await read('pocket-worker.js'),hash=createHash('sha256').update(worker);
 for(const data of files.values())hash.update(data);
 const buildId=hash.digest('hex').slice(0,16);
-files.set('sw.js',worker.replace('__BUILD__',buildId));
+const digests=Object.fromEntries([...files].map(([name,data])=>[name,createHash('sha256').update(data).digest('hex')]));
+files.set('sw.js',worker.replace('__BUILD__',buildId).replace('__ASSETS__',JSON.stringify(digests)));
 for(const [name,data] of files){
   for(const output of [root,folder]){
     const file=path.join(output,name);await writeFile(file+'.tmp',data);await rename(file+'.tmp',file);

@@ -1,5 +1,12 @@
 # Release history
 
+## Pocket Ranch · RF-0.5.0
+
+- The phone Ranch desk puts four routine actions first with week costs and partner fatigue. Long menus scroll above a 44-pixel Back control.
+- An ordinary tap sets a destination. Holding the trail, cancelling a finger or pinching the play surface no longer issues a walk command. Scroll and text editing remain available in sheets.
+- The hosted game verifies the five cached asset bodies against the worker’s release hashes. Settings can check for a waiting update and restart at the title or Ranch. A career in the field can finish its outing before restarting. Save format and origin remain unchanged.
+- **Physical acceptance:** see the [Pocket Ranch checklist](MOBILE.md#pocket-ranch-physical-check).
+
 ## Crossings · RF-0.4.0
 
 - Published the editable project and reproducible root Pages build from the local Crossings checkpoint. The previous upload on main matches Stillwater across all six PWA files.
