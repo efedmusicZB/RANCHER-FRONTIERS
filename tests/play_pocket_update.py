@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import threading
 from playwright.sync_api import sync_playwright
-from play_mobile import ROOT, GLES, tap, back, visit, state
+from play_mobile import ROOT, GLES, tap, back, visit, state, until
 
 FILES = ['index.html', 'sw.js', 'frontiers.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
 CROSSINGS = 'c301e488346832498689edaaec8d977ff355138d'
@@ -38,7 +38,7 @@ def run():
         ctx = browser.new_context(viewport={'width':390,'height':664},has_touch=True,is_mobile=True)
         page = ctx.new_page()
         page.goto(url)
-        page.wait_for_function('!!navigator.serviceWorker.controller')
+        until(page, lambda: page.evaluate('!!navigator.serviceWorker.controller'))
         tap(page, 'Begin journey')
         tap(page, 'Adopt partner')
         tap(page, 'Step onto the Ranch')
@@ -50,7 +50,7 @@ def run():
         for name in FILES:
             shutil.copyfile(ROOT / name, deploy / name)
         page.evaluate('async()=>await (await navigator.serviceWorker.ready).update()')
-        page.wait_for_function('async()=>!!(await navigator.serviceWorker.ready).waiting')
+        until(page, lambda: page.evaluate('async()=>!!(await navigator.serviceWorker.ready).waiting'))
         assert state(page) == original
         page.close()
         page = ctx.new_page()
@@ -71,7 +71,7 @@ def run():
           r.addEventListener('updatefound',()=>{window.testCandidate=r.installing},{once:true});
           await r.update();
         }""")
-        page.wait_for_function("window.testCandidate?.state==='redundant'")
+        until(page, lambda: page.evaluate("window.testCandidate?.state==='redundant'"))
         assert state(page)==original
         assert not page.evaluate("async()=>!!(await navigator.serviceWorker.ready).waiting")
         # Chrome will not retry an identical failed script until the next update check.
@@ -79,11 +79,11 @@ def run():
         (deploy/'index.html').write_bytes(newer)
         visit(page,'map');tap(page,'Set out for Brinewake')
         page.locator('#menu').tap();tap(page,'Controls & sound')
-        page.wait_for_function("!document.querySelector('#pocket-check').hidden || !document.querySelector('#pocket-update').hidden")
+        until(page, lambda: page.evaluate("!document.querySelector('#pocket-check').hidden || !document.querySelector('#pocket-update').hidden"))
         if page.locator('#pocket-check').is_visible():
             page.locator('#pocket-check').tap()
-        page.wait_for_function('async()=>!!(await navigator.serviceWorker.ready).waiting')
-        page.wait_for_function("!document.querySelector('#pocket-update').hidden")
+        until(page, lambda: page.evaluate('async()=>!!(await navigator.serviceWorker.ready).waiting'))
+        until(page, lambda: page.evaluate("!document.querySelector('#pocket-update').hidden"))
         assert page.locator('#pocket-update').is_disabled()
         back(page);visit(page,'return');tap(page,'Finish expedition');back(page)
         saved = state(page)
