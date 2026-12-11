@@ -1,0 +1,21 @@
+{
+  "browser": "WebKitGTK MiniBrowser",
+  "version": "2.52.6",
+  "viewport": [
+    390,
+    664
+  ],
+  "input": "WebDriver mouse with emulated touch layout",
+  "journey": [
+    "adopt Napybara",
+    "feed",
+    "train",
+    "visit coast",
+    "discover Echo",
+    "use Salt Bolt",
+    "pause and return",
+    "resume week three"
+  ],
+  "resumed_state_equal": true,
+  "hosted_sha256": "7b70d7749c6e6d0b1b17e947f58ef01c1891731880e724d4de63aabce10adf0e"
+}

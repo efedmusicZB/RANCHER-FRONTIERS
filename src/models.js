@@ -3,6 +3,7 @@ window.Models = (() => {
   'use strict';
   const bone='#f9e6b7',ink='#253d46',white='#fff5d9',sole='#674941',skin='#ca8f72';
   const wave=Math.sin;
+  const wildlifeArt=typeof module==='object'&&module.exports?require('./wildlife-art.js'):null;
   const GOLD='#edb663',TEAL='#326e77',CORAL='#e46449';
   // A creased leaf, ribbon or ear. Its ridge catches a different band of light.
   function petal(m,base,tip,width,color,lining,depth=.028) {
@@ -63,7 +64,13 @@ window.Models = (() => {
     const previous=m.pose,material=m.material,family=profile.family||profile.name||'',
       form=profile.form||family, rig=profile.rig||'runner', base=profile.color||'#69aba1',
       accent=profile.accent||'#eaa66e', grown=form!==family && !!family;
-    const line=globalThis.Career?.families?.find(f=>f.name===family);
+    if(profile.body){
+      m.at(x,y,z,angle,scale);
+      (wildlifeArt||WildlifeArt).draw(m,profile,gait,moving,gesture);
+      m.pose=previous;m.material=material;
+      return;
+    }
+    const line=globalThis.Career?.legacyFamilies?.find(f=>f.name===family);
     const growth=grown ? Math.max(1,line?.forms.indexOf(form) || 1):0;
     const tall=scale*(1+Math.min(2,growth)*.105);
     const stride=moving ? wave(gait):0, curl=wave(gait*.58), rest=wave(gait*.65)*.014;

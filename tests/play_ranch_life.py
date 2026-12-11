@@ -36,7 +36,7 @@ def run(page):
     page.route("http://localhost/game",lambda route:route.fulfill(content_type="text/html",body=BUILD.read_bytes()))
     page.goto("http://localhost/game")
     tap(page, "Begin journey")
-    page.locator('[data-seed="TIDEBLOCK1"]').tap()
+    page.locator('[data-seed="NAPYBARA01"]').tap()
     page.locator("#mon-name").fill("Mallow")
     tap(page, "Adopt partner")
     heading(page, "Breakfast on the Windlass")
@@ -48,7 +48,7 @@ def run(page):
     heading(page, "Ranch desk")
     fresh = state(page)
     assert fresh["homestead"]["meal"] == 1 and fresh["week"] == 1
-    page.screenshot(path=EVIDENCE / "ranch-life-desk.png", scale="css")
+    page.screenshot(path=EVIDENCE / "pocket-pals-desk.png", scale="css")
     tap(page, "^Train")
     tap(page, "Capstan pull")
     tap(page, "Train · 1 week")
@@ -82,7 +82,7 @@ def run(page):
     assert not page.get_by_role("button", name=re.compile("Set out for Fernwake")).count()
     tap(page, "Set out for Brinewake")
     tap(page, "Step ashore")
-    page.screenshot(path=EVIDENCE / "ranch-life-brinewake.png", scale="css")
+    page.screenshot(path=EVIDENCE / "pocket-pals-brinewake.png", scale="css")
     assert page.evaluate("App.mode") == "coast" and state(page)["week"] == 2
     visit(page, "clue")
     tap(page, "Dampen the brass reed")
@@ -92,7 +92,7 @@ def run(page):
     visit(page, "wild")
     tap(page, "Accept the challenge")
     initial_life = page.evaluate("Battle.view().player.hp")
-    page.screenshot(path=EVIDENCE / "ranch-life-duel.png", scale="css")
+    page.screenshot(path=EVIDENCE / "pocket-pals-duel.png", scale="css")
     # Give Pebblekip its opening attack, then simulate a cold reload during the bout.
     until(page, lambda: page.evaluate("Battle.view()?.player.hp < Battle.view()?.player.hpMax"), 90)
     remaining = page.evaluate("Battle.view().player.hp")
@@ -161,7 +161,7 @@ def main():
                       sha256=hashlib.sha256(BUILD.read_bytes()).hexdigest())
         browser.close()
     print(json.dumps(result,indent=2))
-    (EVIDENCE / "ranch-life-touch.json").write_text(json.dumps(result,indent=2)+"\n")
+    (EVIDENCE / "pocket-pals-ranch-touch.json").write_text(json.dumps(result,indent=2)+"\n")
 
 
 if __name__ == "__main__":

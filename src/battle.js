@@ -19,7 +19,9 @@
   technique('rush','Breakwater Lunge','Near / Mid',36,32,'POW','charge',1.34,1.7,'A committed lunge. Retreat 1.25 m after the tell or interrupt.',{charge:true,push:.8});
   technique('bell','Bell Rush','Any',38,47,'POW','charge',1.85,2.35,'The bell sends a heavy charge straight ahead. Retreat 1.25 m during the tell or interrupt.',{charge:true,push:1});
   technique('starfall','Starfall Stamp','Near / Mid',38,44,'POW','contact',1.15,1.06,'Spring above a lantern constellation and drive both feet into the deck. A fast defender can block the landing.',{push:1.35});
-  const defenseTypes = {starfall:'block',
+  technique('bankrise','Bankrise','Near / Mid',40,45,'POW','contact',1.30,1.12,
+    'Only Napybara can turn a stamping run into a rising wave of river stones. Snoball carries powder snow in its wake.',{push:1.40});
+  const defenseTypes = {starfall:'block',bankrise:'block',
     jab:'dodge', snap:'dodge', shove:'block', bolt:'dodge', slam:'block', dart:'dodge',
     flare:'block', drain:'block', echo:'block', gust:'dodge', brace:'guard', rush:'block', bell:'block'
   };
@@ -39,6 +41,7 @@
     basin:      ['Cinderhide','Volcanic encounter','breaker','brute','#bc6854','#eec47b',144,108,8.7],
     ridge:      ['Frostwing','Alpine encounter','kite','wing','#88b9c7','#e9e2b0',153,115,9.2],
     market:     ['Pennant','Dockside exhibition','rival','runner','#957197','#efd3a2',164,119,9.3],
+    amber:      ['Drowsybank','Amberwilds meadow','breaker','brute','#b08055','#dba350',142,108,7.4],
     forest:     ['Mosswake','Forest encounter','ranged','drake','#446b59','#d2dc87',127,96,8.5]
   };
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -75,7 +78,11 @@
     const player = fighter(mon.name,mon,stats,maxLife,mon.gutsRate,-2.4,mon.loadout.slice());
     if(initialLife!==undefined)player.hp=clamp(initialLife,1,player.hpMax);
     player.guts=clamp(61-(mon.fatigue || 0)*.26,35,75);
-    const opponentProfile={name,rig,color,accent,form:name,family:name,temperament:habit==='ranged'?'Watchful':'Bold'};
+    const wildlife=typeof Wildlife==='undefined'?require('./wildlife.js'):Wildlife;
+    const habitat=kind==='wild'?'coast':kind;
+    const species=wildlife.wild[habitat];
+    const anatomy=species?wildlife.profile(species,habitat):{};
+    const opponentProfile={name,rig,color,accent,form:name,family:name,...anatomy,temperament:habit==='ranged'?'Watchful':'Bold'};
     const enemy = fighter(name,opponentProfile,enemyStats,hp,rate,2.4,[]);
     return {kind,rank,title,habit,rng,player,enemy,shot:null,turn:0,blocks:0,dodges:0,time:60,elapsed:0,paused:false,done:false,gap:4.8,band:'Mid',
       decision:.85, aiCount:0,bell:false,fx:null,log:'Read the distance. Watch their feet.',event:0,logStyle:'',logAge:0,
@@ -463,7 +470,7 @@
   }
   function pause(value){if(current){current.paused=!!value;releaseMovement();paint();}}
   function escape(){
-    if(!current || current.done || !current.exhibition&&!['practice','forest','basin','ridge','market','wild','watchwing'].includes(current.kind))return false;
+    if(!current || current.done || !current.exhibition&&!['practice','forest','basin','ridge','market','amber','wild','watchwing'].includes(current.kind))return false;
     finish(current,'escape');endBout();return true;
   }
   const api={start,tick,attack,pause,escape,view:()=>current,isActive:()=>!!current,moves,

@@ -15,7 +15,7 @@ def run():
         player = Player(browser, {"width": 760, "height": 490}, [])
         page = player.page
         player.click("Sandbox")
-        page.select_option("#debug-family", label="Tiger")
+        page.select_option("#debug-family", label="Napybara")
         player.click("Summon selected family")
         player.click("Explore the sandbox")
         unreachable = page.evaluate("""() => {
@@ -35,10 +35,10 @@ def run():
         assert not unreachable, unreachable
         page.wait_for_function("World.near()?.id === 'companion'")
         player.key("e")
-        player.click("Pet Tiger")
-        assert "Tiger" in page.locator("#notice").inner_text()
+        player.click("Pet Napybara")
+        assert "Napybara" in page.locator("#notice").inner_text()
         player.key("e")
-        player.click("Talk to Tiger")
+        player.click("Talk to Napybara")
         assert "A word between friends" in page.locator("#pane-title").inner_text()
         player.click("Continue")
         player.key("e")
@@ -75,7 +75,7 @@ def run():
         assert arrival["mon"]["id"] == departure["mon"]["id"]
         player.finish()
         browser.close()
-        print("Six gangways reachable. Tiger petted, spoken to, ridden, dismounted, sent to investigate. Fernwake passage retained LIFE and expedition ID.")
+        print("Seven gangways reachable. Napybara petted, spoken to, ridden, dismounted, sent to investigate. Fernwake passage retained LIFE and expedition ID.")
 
 
 if __name__ == "__main__":

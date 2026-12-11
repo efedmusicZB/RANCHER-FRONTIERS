@@ -1,6 +1,7 @@
 const Moorings=(()=>{
   // Chart, training, bunks, shop, shrine, archive, ring, crew and pavilion.
   const plans={
+    amber:[[-3,2],[-14,-5],[11,-6],[-10,7],[16,2],[-20,-10],[12,-13],[1,11],[-23,3]],
     coast:[[0,0],[-7,-4],[-7,5],[7,4],[8,-5],[-13,0],[0,-9],[4,9],[-12,-9]],
     forest:[[1,0],[-18,8],[-10,-6],[9,3],[17,-9],[-19,-11],[3,-12],[4,10],[20,5]],
     basin:[[-4,2],[17,-6],[-18,7],[-8,-8],[2,-14],[17,2],[-16,-13],[1,9],[24,-14]],
@@ -8,7 +9,7 @@ const Moorings=(()=>{
     market:[[4,0],[-19,6],[17,-8],[-3,-10],[-20,-12],[23,3],[5,-13],[0,10],[-12,-3]],
     cove:[[-2,3],[-18,-3],[18,-9],[6,1],[-20,-14],[21,3],[0,-15],[-7,9],[11,-17]]
   };
-  const names={coast:'Brinewake Green',forest:'Fernwake Canopy Yard',basin:'Kilnstep Terraces',ridge:'Whitepine Fold',market:'Bellmarket Commons',cove:'Stillwater Beach'};
+  const names={amber:'Maplewind Ranch',coast:'Brinewake Green',forest:'Fernwake Canopy Yard',basin:'Kilnstep Terraces',ridge:'Whitepine Fold',market:'Bellmarket Commons',cove:'Stillwater Beach'};
   function beach(m,k){
     const h=k.height;
     // Sections of exposed sandstone connect over the narrow boat channel.

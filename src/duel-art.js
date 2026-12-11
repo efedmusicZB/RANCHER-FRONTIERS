@@ -21,7 +21,7 @@
   function lunge(f){
     const a=f.action,m=a?.spec,t=f.progress;
     if(!m || f.stun>0 || !['contact','charge'].includes(m.style))return 0;
-    if(f.phase==='windup')return ramp(t,m.charge?.77:m.id==='starfall'?.48:m.id==='slam'?.55:.30,.985);
+    if(f.phase==='windup')return ramp(t,m.charge?.77:m.id==='bankrise'?.62:m.id==='starfall'?.48:m.id==='slam'?.55:.30,.985);
     if(f.phase==='recovery')return 1-ramp(t,.04,m.charge?.62:.72);
     return 0;
   }
@@ -34,7 +34,7 @@
     const touch=gap*travel/Math.max(1,travel+both);
     const load=m?.charge?.48:id==='slam'?.38:.22;
     const set=wind&&!stunned?Math.sin(Math.PI*clamp(t/(m?.charge?.85:.67))):0;
-    const heavy=m?.charge||id==='slam'||id==='starfall';
+    const heavy=m?.charge||id==='slam'||id==='starfall'||id==='bankrise';
     const spring=id==='slam'&&wind?1.35*ramp(t,.21,.55)*(1-ramp(t,.66,.96)):0;
     const hit=recoil(b,f),walk=Math.abs(f.movement)>.05;
     const beat=clock(b)*(walk?10:2.9)+(player?.3:1.75);
@@ -65,6 +65,11 @@
       const coil=Math.sin(Math.PI*approach), release=1-after;
       const hand=shot.turn%2?1:-1;
       if(active){
+        if(id==='bankrise'){
+          const charge=wind?ramp(t,.50,.91):release;
+          y+=.48*Math.sin(charge*Math.PI);pitch-=.58*coil;
+          roll+=.18*hand*Math.sin(approach*TAU);sy-=.20*coil;sx+=.21*coil;
+        }
         if(id==='starfall'){
           const height=wind?1.90*Math.sin(Math.PI*ramp(t,.12,.985)):0;
           y+=height;pitch+=wind?-.60*Math.sin(Math.PI*t)+.68*ramp(t,.68,.99):.46*release;
@@ -235,6 +240,15 @@
         m.tri([x-.10*size,y-.08*size,z+.03],[x+dx*.68,y+dy*.68,z+.04],[x+.10*size,y+.09*size,z+.03],pal[3]);
       }
     }
+    if(event.id==='bankrise'){
+      const snow=b[event.side].profile.coat==='snow',pal=snow?['#c3e8f6','#effaff']:['#b16e39','#ffe8a1'];
+      for(let j=0;j<(detail?13:7);j++){
+        const a=j*2.399,r=.43+t*2.3,lift=Math.sin(t*Math.PI)*(.40+j%4*.23);
+        const px=x+Math.cos(a)*r,pz=Math.sin(a)*r*.8;
+        m.blob(px,.18+lift,pz,.19*(1-t),.23*(1-t),.15*(1-t),pal[j%2],5,2);
+      }
+      ring(m,x,.12,0,.6+t*2.6,0,.52+t*1.90,.12*(1-t),0,TAU,pal[1]);
+    }
     if(event.id==='starfall'){
       for(let j=0;j<(detail?10:6);j++){
         const a=j*2.4,rad=.40+t*2.1;
@@ -294,6 +308,15 @@
               const x=p.x+sign*(.30+d*.28),y=p.y+.57;
               m.tri([x,y,.24],[x-sign*.22,y+.74*fall,.24],[x+sign*.10,y+.25,.23],d>0?surf[2]:sun[2]);
             }
+          }
+        }
+        if(s.id==='bankrise'){
+          const snow=f.profile.coat==='snow',p=pose(b,f,null,time);
+          const bank=ramp(t,.04,.54);
+          for(let j=0;j<(detail?7:4);j++){
+            const a=j*TAU/7+t*2,rad=.68+bank*.42;
+            const x=p.x+Math.cos(a)*rad,z=Math.sin(a)*rad;
+            m.blob(x,.18+bank*(.32+j%3*.24),z,.10+bank*.10,.14+bank*.15,.12,snow?'#c6e9f6':j%2?'#ecbd70':'#ad6b42',6,3);
           }
         }
         if(s.id==='starfall'){

@@ -1,6 +1,7 @@
 /* Procedural Brinewake scenery. Positions are metres, with north at -Z. */
 window.World = (() => {
   "use strict";
+  const wildlife=typeof Wildlife==='undefined'?require('./wildlife.js'):Wildlife;
   const TAU = Math.PI * 2, clamp = (n,l,h) => Math.min(h, Math.max(l,n));
   const lerp = (a,b,t)=>a+(b-a)*t, hypot = Math.hypot;
   const palette = {cream:"#f9e8c3",wood:"#785749",dark:"#34494b",red:"#d75d48",teal:"#318f89",gold:"#f7bd62",white:"#ffefd4"};
@@ -83,13 +84,14 @@ window.World = (() => {
   const sites={
     ranch:[['map','Outing chart',0,0],['training','Training yard',-7,-4],['rest','Bunk & feed',-7,5],['shop','Outfitter',7,4],['shrine',"Sealer’s Shrine",8,-5],['archive','Field archive',-13,0],['rival','Practice ring',0,-9],['crew','Ranch crew',4,9],['tournament','Cup pavilion',-12,-9]],
     coast:[['return','Ranch gate',0,9],['clue','Echo overlook',-10,-5],['wild','Wild crossing',4,-2],['boss','Harbor bell',9,-11],['rival','Quayside ring',-5,2]],
+    amber:[['return','Maple landing',0,10],['amberTracks','Otterstone shallows',-15,-8],['amberCrossing','Mira’s windbreak',11,-25],['amberCritter','Copperleaf roost',-6,-26],['wild','Napybara bank',9,-4]],
     forest:[['return','Ranch gate',0,9],['clue','Reed spring',-10,-6],['wild','Fern crossing',6,-6]]
   };
   const sceneSites=name=>sites[name]||window.Frontiers?.sites[name];
   const moor=()=>sceneState.homestead?.home?'cove':region;
   let siteList=[],siteSignature='';
   function stations(){
-    const q=sceneState.projects,signature=[sceneName,region,moor(),q?.nursery,q?.loft,sceneState.homestead?.forest,sceneState.homestead?.basin,sceneState.surveys?.basin].join('/');
+    const q=sceneState.projects,signature=[sceneName,region,moor(),q?.nursery,q?.loft,sceneState.critter?.family,sceneState.homestead?.forest,sceneState.homestead?.basin,sceneState.surveys?.basin].join('/');
     if(signature!==siteSignature){
       siteSignature=signature;
       siteList=(sceneSites(sceneName)||[]).map(([id,name,x,z])=>({id,name,x,z})).concat(fieldChart||[],window.Shipyard?.sites(sceneName,q)||[]);
@@ -97,6 +99,7 @@ window.World = (() => {
         const layout=Moorings.plans[moor()]||Moorings.plans.coast;
         layout.forEach(([x,z],i)=>Object.assign(siteList[i],{x,z}));
         siteList.push({id:'ship',name:'Windlass gangway',x:2,z:-19});
+        if(sceneState.critter)siteList.push({id:'critter',name:sceneState.critter.family+'’s perch',x:5,z:7});
         siteList.push({id:'basket',name:'Partner’s basket',x:-4,z:5});
         if(moor()==='cove')siteList.push({id:'kettle',name:'Kit’s kettle',x:-12,z:-15});
       }
@@ -114,7 +117,7 @@ window.World = (() => {
   let waypoints=[],rayView=null,mounted=false,affectionUntil=0,inspection=null;
   const saddleFamilies=['Tiger','Centaur','Dino','Zuum','Dragon','Niton','Beaclon','Baku','Lapras'];
   const saddleForms=['Blastoise','Venusaur','Charizard','Meganium','Feraligatr','Swampert','Flygon','Salamence','Metagross'];
-  const canRide=()=>saddleFamilies.includes(sceneState.partner?.family)||saddleForms.includes(sceneState.partner?.form);
+  const canRide=()=>['Napybara','Hushhart','Kettlehorn','Wooldrift','Mossmuzzle'].includes(sceneState.partner?.family)||saddleFamilies.includes(sceneState.partner?.family)||saddleForms.includes(sceneState.partner?.form);
   function investigate(site){
     mounted=false;
     const path=TrailNavigation.route({x:partnerX,z:partnerZ},site,obstacles,bounds());
@@ -122,7 +125,7 @@ window.World = (() => {
     return path.length>0;
   }
   function companionSite(){return {id:'companion',name:sceneState.partner?.name||'Partner',x:partnerX,z:partnerZ};}
-  const bounds=()=>fieldChart?[-78,78,-69,42]:sceneName==='ranch'?[-28,28,-20,22]:[-21,21,-15,19];
+  const bounds=()=>sceneName==='amber'?[-44,44,-43,22]:fieldChart?[-78,78,-69,42]:sceneName==='ranch'?[-28,28,-20,22]:[-21,21,-15,19];
   function walkTo(point){
     waypoints=point?TrailNavigation.route({x:px,z:pz},point,obstacles,bounds()):[];
     return waypoints.length>0;
@@ -341,6 +344,7 @@ window.World = (() => {
       for(let j=0;j<5;j++){const xx=a-1+j*.42;m.pole([xx,height(xx,b),b],[xx+.2,height(xx,b)+1.2+j*.08,b],.065,'#a69353');}
       if(sceneName==='basin')for(let j=0;j<7;j++){const xx=-51-j*2.8,zz=-29-j*3.15;m.blob(xx,height(xx,zz)+.3,zz,.45,.26,.3,'#82d7cd');}
     }
+    if(sceneName==='amber'){Frontiers.amberField(m,kit(true),sceneState,rand);return;}
     if(Frontiers.sites[sceneName]){const fieldKit=kit(true);Frontiers.buildField(m,sceneName,fieldKit,sceneState,rand);Frontiers.outerTrail(m,sceneName,fieldKit,rand,fieldChart);return;}
     Shipyard.staticArt(m,sceneName,sceneState.projects,kit());
     if(sceneName==='ranch'){
@@ -423,14 +427,14 @@ window.World = (() => {
     return true;
   }
   let epoch=0,stepPhase=0,companionSpeed=0,waterBoat=null,rotorMesh=null,theme=null,fieldChart=null,region='coast';
-  const demo={family:'Hare',rig:'runner',color:'#ebbc79',accent:'#3e756c',temperament:'Curious',form:'Hare'};
+  const demo={...wildlife.profile('Brindleap'),temperament:'Curious'};
   const guardian={rig:'shell',family:'Tollback',form:'Tollback',color:'#528f87',accent:'#edbb70'};
   function scene(name,state={}){
     raising=null;
     mounted=false;inspection=null;affectionUntil=0;sceneName=name;sceneState=state;region=name==='title'?'coast':state.region||'coast';theme=Frontiers.styles[region];forest=region==='forest';waypoints=[];nearItem=null;siteSignature='';rayView=null;
-    fieldChart=Frontiers.chart(name,state.atlasSeed||0);
+    fieldChart=name==='amber'?[]:Frontiers.chart(name,state.atlasSeed||0);
     const projects=state.projects;const projectKey=projects?[projects.nursery,projects.loft,projects.float].join('.'):'base';
-    const key=name+'/'+moor()+'/'+projectKey+'/'+region+'/'+(fieldChart?state.atlasSeed:0)+'/'+(state.surveys?.[region]||'')+(name==='battle'?'/'+(state.battle?.kind==='boss'?'bell':'ring'):'');
+    const key=name+'/'+moor()+'/'+projectKey+'/'+region+'/'+(fieldChart?state.atlasSeed:0)+'/'+(state.surveys?.[region]||'')+(name==='amber'?'/'+state.amber:'')+(name==='battle'?'/'+(state.battle?.kind==='boss'?'bell':'ring'):'');
     if(sceneKey!==key){
       const m=new Mesh(),rand=rng(817+(forest?100:0)+(fieldChart?(state.atlasSeed||0):0));obstacles.length=0;cameraScenery.length=0;props(m,rand);
       if(name!=='battle'&&name!=='shrine')meadow(m,rand,name==='title');
@@ -669,7 +673,10 @@ window.World = (() => {
     }else if(free){
       Shipyard.actors(sceneName,state.projects,anim,epoch,{height,actor});
       if(sceneName!=='ranch'){
-        const wild=stations().find(s=>s.id==='wild');actor(theme?.wild||(forest?{...demo,rig:'drake',color:'#629379'}:demo),wild.x+.65,wild.z-.8,Math.sin(anim*.36),1.14,anim,false);
+        const wild=stations().find(s=>s.id==='wild');
+        const profile=wildlife.profile(wildlife.wild[sceneName],sceneName);
+        actor(profile,wild.x+.65,wild.z-.8,Math.sin(anim*.36),1.14,anim,false);
+        if(sceneName==='amber'&&!state.buttonFriend)actor(Mischara.critters.button.art,-6.4,-26.5,anim*.41,.44,anim,false,'mon',height(-6.4,-26.5)+.55+.13*Math.sin(anim*2));
         if(sceneName==='basin'){
           if(!rotorMesh){const rotor=new Mesh();Frontiers.rotor(rotor);rotorMesh=cacheMesh(rotor);}
           draw(rotorMesh.buf,rotorMesh.count,8.5,height(8.5,-9.7)+3.04,-9.21,0,1,0,{scaleX:1,scaleY:1,scaleZ:1,roll:anim*(state.surveys?.basin?.length?1.95:.17),pitch:0});
@@ -677,8 +684,11 @@ window.World = (() => {
         if(sceneName==='coast'){const calm=state.cleared;actor(guardian,calm?11.8:9.5,calm?-15:-11.7,calm?-1.3:Math.sin(anim*.4)*.3,1.7,anim*(calm?.65:2.1),!calm);
           if(calm&&waterBoat)draw(waterBoat.buf,waterBoat.count,13+Math.sin(anim*.18)*3,-2.53,-22,.5,1);}
       }
+      if(sceneName==='ranch'&&state.critter){
+        const hover=state.critter.body==='moth'?.51+.14*Math.sin(anim*2):0;
+        actor(state.critter,5.4,7.5,Math.PI+.25*Math.sin(anim*.9),.47,anim,false,'mon',height(5.4,7.5)+hover);
+      }
       drawTravellers(mon,walk);
-
     }
     for(const a of ['pos','normal','col','mat'])gl.disableVertexAttribArray(uniform[a]);
     gl.depthFunc(gl.LEQUAL);gl.useProgram(skyProg);gl.uniform1i(skyUniform.clouds,1);

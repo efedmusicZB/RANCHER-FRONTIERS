@@ -45,3 +45,7 @@
 .jn-keys kbd {color:#735942;font-size:11px;margin-left:8px}
 
 .touch-ui .desk-priority{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}.touch-ui .desk-priority .route-card{border-left:3px solid #51867c;background:#e1ebe2;min-height:56px}.touch-ui .desk-stations{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+.atlas-globe{display:block;width:100%;height:auto;max-height:220px;object-fit:contain;background:#d6ddc3;border:1px solid #a4ae94;border-radius:3px}
+.atlas-ports .jn-stock-row{min-height:48px}
+.atlas-mark{font:800 10px var(--sans);border:1px solid #879a84;color:#48685d;padding:1px 4px;border-radius:2px}

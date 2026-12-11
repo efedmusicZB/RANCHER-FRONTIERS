@@ -22,54 +22,33 @@ function meshBounds(mesh){
   assert(extents.every(q=>q>.25&&q<4));
   return {min,max,extents,count:mesh.v.length/30};
 }
-test('all family routes produce usable, raiseable, saveable field partners, with real geometry at every growth form',()=>{
-  const names=new Set(),codes=new Set(),rigs=new Set();let forms=0,evolving=0;
-  const meshCounts=[];
-  for(const f of Career.families){
-    assert(!names.has(f.name));names.add(f.name);
-    assert(!codes.has(f.code));codes.add(f.code);
-    assert.match(f.code,/^[A-Z0-9]{10}$/);
-    let s=adopted(f.code,true,'Test '+f.name);
+test('every original breed and regional form can be summoned, drawn, trained, fielded and saved',()=>{
+  const codes=new Set(), meshes=new Set();
+  for(const breed of Career.families)for(const form of breed.regional){
+    assert(!codes.has(form.code));codes.add(form.code);
+    assert.match(form.code,/^[A-Z0-9]{10}$/);
+    let s=adopted(form.code,true,'Test '+form.name);
     const m=s.mon;
-    assert.equal(m.family,f.name);assert.equal(m.form,f.forms[0]);rigs.add(m.rig);
-    assert(f.description && m.color.match(/^#[0-9a-f]{6}$/i));
+    assert.equal(m.family,breed.name);assert.equal(m.form,form.name);assert.equal(m.biome,form.biome);
     assert.equal(m.loadout.length,4);assert.equal(new Set(m.loadout).size,4);
     assert(m.loadout.every(id=>Battle.moves[id]));
-    for(const stat of Career.STATS)assert(m.stats[stat]>0 && m.aptitudes[stat]>0);
-    const originalId=m.id,originalStats={...m.stats};
     const mesh=new World.Mesh();Models.creature(mesh,0,0,0,0,1,m,.37,true);
-    const first=meshBounds(mesh);forms++;
-    let last=first;
-    Career.train(s,'SPD');assert(m.stats.SPD>originalStats.SPD);
+    meshBounds(mesh);meshes.add(JSON.stringify(mesh.v));
+    const previous=m.stats.SPD;
+    Career.train(s,'SPD');assert(m.stats.SPD>previous);
     Career.beginTrip(s);s=roundTrip(s);
-    const b=Battle.rules.create('wild',s.mon,()=>.5);
-    let spent=false;
-    for(const move of s.mon.loadout)if(Battle.rules.select(b,b.player,Battle.moves[move])){spent=true;break;}
-    assert(spent,f.name+' has a legal starting Technique');
-    for(let i=0;i<75;i++)Battle.rules.step(b,1/60);
-    assert(b.enemy.hp<b.enemy.hpMax,'Legal hit in wild bout: '+f.name);
-    Career.endTrip(s);assert.equal(s.mon.id,originalId);
-    for(const [ix,form] of f.forms.entries()){
-      if(ix===0)continue;
-      if(ix===1)evolving++;
-      const age=ix===1?5:12;
-      Career.advanceDebug(s,age-s.mon.age);
-      assert.equal(s.mon.form,form);assert.equal(s.mon.id,originalId);
-      const evolved=new World.Mesh();
-      Models.creature(evolved,0,0,0,0,1,s.mon,.37,true);
-      const shape=meshBounds(evolved);
-      assert.notDeepEqual(shape.extents,last.extents,'Growth visibly changes '+form);
-      forms++;last=shape;
-      roundTrip(s);
-    }
-    meshCounts.push(first.count);
+    const bout=Battle.rules.create('wild',s.mon,()=>.5);
+    assert(s.mon.loadout.some(move=>Battle.rules.select(bout,bout.player,Battle.moves[move])));
+    for(let i=0;i<75;i++)Battle.rules.step(bout,1/60);
+    assert(bout.enemy.hp<bout.enemy.hpMax,'Legal hit in wild bout: '+form.name);
+    Career.endTrip(s);assert.equal(s.mon.id,m.id);roundTrip(s);
   }
-  assert.equal(names.size,60);assert.deepEqual([...rigs].sort(),[...Career.RIGS].sort());
-  console.log(names.size+' families, '+rigs.size+' rigs, '+forms+' family/form combinations; '+evolving+' evolving families. Newborn meshes '+Math.min(...meshCounts)+'–'+Math.max(...meshCounts)+' triangles.');
+  assert.equal(Career.families.length,25);assert.equal(codes.size,33);assert.equal(meshes.size,codes.size);
 });
 test('ten-character normalization is stable, newborns are reproducible, duplicate adoptions are independent',()=>{
   assert.deepEqual(Career.generate(' stevEStone '),Career.generate('STEVESTONE'));
-  assert.equal(Career.generate('STEVESTONE').family,'Beldum');
+  assert.equal(Career.generate('NAPYBARA01').family,'Napybara');
+  assert.equal(Career.generate('STEVESTONE',1).family,'Beldum');
   for(const sample of ['bad','?123456789','ABCDEFGHIJ::',null])assert.throws(()=>Career.generate(sample));
   for(let i=0;i<16;i++)assert.match(Career.randomCode(),/^[A-Z0-9]{10}$/);
   const a=adopted(),b=adopted(),old=Career.serialize(b);assert.notEqual(a.mon.id,b.mon.id);
@@ -101,7 +80,7 @@ test('an expedition survives reload, grants each reward once and closes just onc
   Career.endTrip(s);assert.equal(s.week,w+1);assert.throws(()=>Career.endTrip(s));roundTrip(s);
 });
 test('chapter, promotion, evolution, later aging and successor preserve career history',()=>{
-  let s=adopted('STEVESTONE',true);const id=s.mon.id;
+  let s=adopted('SNOBALL001',true);const id=s.mon.id;
   assert.throws(()=>Career.travel(s,'forest'));
   Career.battleResult(s,'practice','loss','a');assert(s.flags.practice);
   Career.beginTrip(s);Career.discover(s,'echo');Career.endTrip(s);
@@ -111,10 +90,11 @@ test('chapter, promotion, evolution, later aging and successor preserve career h
   assert.equal(s.rank,'D');assert.equal(s.week,before+1);
   const balance=s.coins;Career.battleResult(s,'tournament','win','t');assert.equal(s.week,before+1);assert.equal(s.coins,balance);
   const loadout=[...s.mon.loadout],trained={...s.mon.stats};
-  Career.advanceDebug(s,5-s.mon.age);assert.equal(s.mon.id,id);assert.equal(s.mon.form,'Metang');
+  Career.advanceDebug(s,5-s.mon.age);assert.equal(s.mon.id,id);assert.equal(s.mon.form,'Driftbank Snoball');
+  assert(s.mon.knownMoves.includes('bankrise'));
   assert.deepEqual(s.mon.loadout,loadout);assert.deepEqual(s.mon.stats,trained);
-  Career.advanceDebug(s,7);assert.equal(s.mon.form,'Metagross');
-  assert(s.mon.history.some(h=>h.text.includes('Metang')));
+  Career.advanceDebug(s,7);assert.equal(s.mon.form,'Driftbank Snoball');
+  assert(s.mon.history.some(h=>h.text.includes('Driftbank Snoball')));
   assert.match(Career.advanceDebug(s,s.mon.lifespan-8-s.mon.age),/8 weeks remain/);
   s=roundTrip(s);Career.advanceDebug(s,8);assert.equal(s.mon,null);
   assert.equal(s.album[0].id,id);assert.equal(s.album[0].reason,'lifespan');
@@ -138,7 +118,7 @@ test('invalid JSON is rejected before replacement and debug storage is independe
   assert.deepEqual(Career.parse(Career.serialize(normal)),normal);
 });
 
-test('an ordinary Jell can earn all six cup purses through the real duel and calendar rules', () => {
+test('an ordinary Napybara can earn all six cup purses through the real duel and calendar rules', () => {
   const career = adopted('TIDEBLOCK1', false, 'Pearl');
   Career.beginTrip(career);
   Career.discover(career, 'echo');

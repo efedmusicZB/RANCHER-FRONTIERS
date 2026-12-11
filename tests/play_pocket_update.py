@@ -8,11 +8,11 @@ import shutil
 import subprocess
 import tempfile
 import threading
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import TimeoutError, sync_playwright
 from play_mobile import ROOT, GLES, tap, back, visit, state, until
 
 FILES = ['index.html', 'sw.js', 'frontiers.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
-POCKET_RANCH = '6baf0c7'
+RANCH_LIFE = 'e54370f'
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -30,7 +30,7 @@ def run():
         deploy = root / 'RANCHER-FRONTIERS'
         deploy.mkdir()
         for name in FILES:
-            (deploy / name).write_bytes(subprocess.check_output(['git', 'show', f'{POCKET_RANCH}:{name}'], cwd=ROOT))
+            (deploy / name).write_bytes(subprocess.check_output(['git', 'show', f'{RANCH_LIFE}:{name}'], cwd=ROOT))
         server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=folder))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f'http://127.0.0.1:{server.server_port}/RANCHER-FRONTIERS/'
@@ -41,10 +41,11 @@ def run():
         until(page, lambda: page.evaluate('!!navigator.serviceWorker.controller'))
         tap(page, 'Begin journey')
         tap(page, 'Adopt partner')
-        tap(page, 'Meet Mara for breakfast'); tap(page,'Ladle the kelp broth'); back(page)
-        visit(page, 'training')
-        tap(page, 'Capstan pull'); tap(page, 'Train · 1 week'); back(page)
-        visit(page,'map');tap(page,'Set out for Brinewake')
+        tap(page, 'Ladle the kelp broth'); tap(page,'Begin the week')
+        tap(page, '^Train')
+        tap(page, 'Capstan pull'); tap(page, 'Train · 1 week'); tap(page, 'Begin week 2')
+        tap(page, 'Adventure'); visit(page, 'ship')
+        tap(page,'Set out for Brinewake'); tap(page,'Step ashore')
         original = state(page)
 
         # An update downloaded on the old client must leave its outing in progress.
@@ -62,7 +63,8 @@ def run():
             if isinstance(previous, dict):
                 return all(k in current and retained(v, current[k]) for k,v in previous.items())
             return current == previous
-        assert retained(original,migrated)
+        assert migrated["version"]==2 and original["version"]==1
+        assert retained({k:v for k,v in original.items() if k!="version"},migrated)
         assert migrated['trip']['life']==page.evaluate('Career.maxLife(App.state.mon)')
         assert page.evaluate("App.mode==='coast'")
 
@@ -88,7 +90,11 @@ def run():
         page.locator('#menu').tap();tap(page,'Controls & sound')
         until(page, lambda: page.evaluate("!document.querySelector('#pocket-check').hidden || !document.querySelector('#pocket-update').hidden"))
         if page.locator('#pocket-check').is_visible():
-            page.locator('#pocket-check').tap()
+            try:
+                page.locator('#pocket-check').tap(timeout=1500)
+            except TimeoutError:
+                # The automatic check can install the update before this tap lands.
+                assert page.locator('#pocket-update').is_visible()
         until(page, lambda: page.evaluate('async()=>!!(await navigator.serviceWorker.ready).waiting'))
         until(page, lambda: page.evaluate("!document.querySelector('#pocket-update').hidden"))
         assert page.locator('#pocket-update').is_disabled()
@@ -105,7 +111,7 @@ def run():
         tap(page,'Continue journey')
         assert state(page)==saved
         browser.close();server.shutdown();server.server_close()
-        print('Passed Pocket Ranch field save migration, mixed release rejection, outing deferral, explicit restart and offline resume.')
+        print('Passed Ranch Life field save migration, mixed release rejection, outing deferral, explicit restart and offline resume.')
 
 
 if __name__=='__main__':

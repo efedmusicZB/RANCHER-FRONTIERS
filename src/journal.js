@@ -56,6 +56,7 @@ window.Journal = (() => {
     if (canvas && p) paintPortrait(canvas,p);
   }
   function paintPortrait(canvas, p) {
+    if(p.body)return WildlifeArt.portrait(canvas,p,new World.Mesh());
     const ctx=canvas.getContext("2d");
     if (!ctx) return;
     ctx.save();
@@ -131,7 +132,8 @@ window.Journal = (() => {
     present("Field journal","TRAVELLING RANCH",card,[
       ...(s.trip?[nav("Trail pack","trailPack",s.trip.life+" / "+Career.maxLife(m)+" LIFE")]:[]),
       ...(m?[nav("Partner record","profile",m.stage),nav("Techniques","equipment","Four equipped slots")]:[]),
-      nav("Encyclopedia","archive",s.discovered.length+" families met"),nav("Ranch album","album"),
+      nav("Encyclopedia","archive",Career.families.filter(f=>s.discovered.includes(f.name)).length+" breeds met"),
+      nav("Mischara atlas","atlas"),nav("Critter companions","critters"),nav("Ranch album","album"),
       nav("Ranch commissions","projects"),nav("Save & transfer","saves"),nav("Controls & sound","settings")
     ],close);
     drawPortrait(m);
@@ -215,24 +217,65 @@ window.Journal = (() => {
     m.loadout.forEach((_,i)=>handle("slot-"+i,()=>equipment(i)));
     if(slot!==null)m.knownMoves.forEach((id,i)=>handle("learned-"+i,()=>run(()=>Career.equip(s,slot,id),msg=>equipment(null,msg))));
   }
-  function archive(chosen) {
+  function archive(chosen,seal) {
     const s=state(), entries=Career.families;
     const f=entries.find(it=>it.name===chosen)||entries.find(it=>it.name===partner()?.family)||entries[0];
-    const index=entries.indexOf(f), p=Career.generate(f.code);
-    const fields=stats.map(k=>k+" "+Number(p.aptitudes[k]).toFixed(2)+"×").join(" · ");
-    const forms=f.forms || [f.name];
-    let body='<label class="jn-select">Family index <select id="jn-family">'+entries.map((it,i)=>'<option value="'+i+'" '+(it===f?"selected":"")+'>'+esc(it.name)+(s.discovered.includes(it.name)?" · recorded":"")+'</option>').join("")+'</select></label>';
-    body+='<div class="jn-id">'+portraitBox()+'<div>'+badge(s.discovered.includes(f.name)?"RECORDED":"FIELD GUIDE")+'<h3>'+esc(f.name)+'</h3><p>'+esc(f.description)+'</p></div></div>';
-    body+='<div class="jn-ledger">'+line("Ordinary inscription",f.code)+line("Temperament",p.temperament)+line("Growth aptitudes",fields)+line("Lifespan",p.lifespan+" weeks")+line("GUTS recovery",p.gutsRate+" / second")+line("Regional appearance",p.variant)+line("Growth forms",forms.map(name=>name+(s.forms.includes(name)?" ✓":"")).join(" → "))+'</div>';
-    body+='<h4>Starting Techniques</h4><div class="jn-tech-list">'+p.loadout.map(id=>'<div>'+moveInfo(id)+'</div>').join("")+'</div>';
-    const extras=[...new Set([...(p.knownMoves||[]),"echo"])].filter(id=>!p.loadout.includes(id));
-    if(extras.length)body+=hint("Can learn on the road · "+extras.map(id=>move(id).name).join(", "));
-    present("Encyclopedia","SEALER’S REGISTER · "+s.discovered.length+" / "+entries.length+" MET",body,[
-      action("Previous family",()=>archive(entries[(index-1+entries.length)%entries.length].name)),
-      action("Next family",()=>archive(entries[(index+1)%entries.length].name)),
+    const index=entries.indexOf(f), form=f.regional.find(it=>it.code===seal)||f.regional[0];
+    const profile=Career.generate(form.code);
+    const fields=stats.map(k=>k+" "+Number(profile.aptitudes[k]).toFixed(2)+"×").join(" · ");
+    const met=entries.filter(it=>s.discovered.includes(it.name)).length;
+    let body='<label class="jn-select">Breed <select id="jn-family">'+entries.map((it,i)=>'<option value="'+i+'" '+(it===f?"selected":"")+'>'+esc(it.name)+(s.discovered.includes(it.name)?" · recorded":"")+'</option>').join("")+'</select></label>';
+    if(f.regional.length>1)body+='<label class="jn-select">Regional form <select id="jn-form">'+f.regional.map(it=>'<option value="'+it.code+'" '+(it===form?"selected":"")+'>'+esc(it.name+" · "+Wildlife.biomes[it.biome]+(s.forms.includes(it.name)?" · recorded":""))+'</option>').join("")+'</select></label>';
+    body+='<div class="jn-id">'+portraitBox()+'<div>'+badge(form.biome===f.home?"HOME FORM":"REGIONAL FORM")+'<h3>'+esc(form.name)+'</h3><p>'+esc(form.description)+'</p></div></div>';
+    body+='<div class="jn-ledger">'+line("Breed",f.name)+line("Native biome",Wildlife.biomes[form.biome])+line("Breed home",Wildlife.biomes[f.home])+line("Sealer’s inscription",form.code)+line("Temperament",profile.temperament)+line("Growth aptitudes",fields)+line("Lifespan",profile.lifespan+" weeks")+line("GUTS recovery",profile.gutsRate+" / second")+'</div>';
+    body+='<h4>Starting Techniques</h4><div class="jn-tech-list">'+profile.loadout.map(id=>'<div>'+moveInfo(id)+'</div>').join("")+'</div>';
+    const signature=Wildlife.signatures[f.name];
+    if(signature)body+='<h4>First Growth Day · Age 5 weeks</h4><p>'+moveInfo(signature)+'</p><p>'+esc(move(signature).description)+'</p>';
+    present("Encyclopedia","MISCHARA FIELD GUIDE · "+met+" / "+entries.length+" BREEDS MET",body,[
+      action("Previous breed",()=>archive(entries[(index-1+entries.length)%entries.length].name)),
+      action("Next breed",()=>archive(entries[(index+1)%entries.length].name)),
     ]);
     document.querySelector("#jn-family").onchange=e=>archive(entries[Number(e.target.value)].name);
-    drawPortrait(p);
+    const formSelect=document.querySelector("#jn-form");
+    if(formSelect)formSelect.onchange=e=>archive(f.name,e.target.value);
+    drawPortrait(profile);
+  }
+  function atlas(){
+    const s=state(),canMove=App.mode==="ranch"&&!s.roaming&&!s.trip&&s.mon;
+    const entries=Object.entries(Mischara.ports);
+    const label=id=>id==="cove"?"Stillwater Beach":Mischara.ports[id].name;
+    if(s.homestead.cove)entries.push(["cove",{land:"Uncharted inlet",mark:"SB"}]);
+    const cards=entries.map(([id,port])=>{
+      const privateBerth=id==="cove",current=privateBerth?s.homestead.home:!s.homestead.home&&s.region===id;
+      const permit=privateBerth||Career.canRanch(s,id),open=privateBerth||Career.accessible(s,id);
+      const status=current?"Here now":permit?"Ranch berth":open?"Passage open":"Uncharted passage";
+      const note=permit?port.land:open?port.deed:port.rumor;
+      const contents='<span><span class="atlas-mark">'+port.mark+'</span> <b>'+esc(label(id))+'</b><small>'+esc(note)+'</small></span><strong>'+status+'</strong>';
+      return canMove&&permit&&!current?'<button class="jn-stock-row" data-j="moor-'+id+'">'+contents+'</button>':'<div class="jn-stock-row">'+contents+'</div>';
+    }).join("");
+    const tip=canMove?"Earn ranch berths by helping locals. Choose an earned berth to relocate without spending a week.":"Sail from the gangway or a field landing. Relocate between earned ranch berths at the Ranch desk.";
+    const body='<canvas class="atlas-globe" width="440" height="245" aria-label="Globe chart of six known Mischara ports"></canvas>'+hint(tip)+'<div class="jn-stock atlas-ports">'+cards+'</div>';
+    present("Mischara atlas","THE WINDLASS · KNOWN CROSSINGS",body);
+    Mischara.drawAtlas(document.querySelector(".atlas-globe"),id=>Career.accessible(s,id),s.region);
+    if(canMove)entries.forEach(([id])=>handle("moor-"+id,()=>{
+      if(id==="cove")s.homestead.home=true;
+      else Career.relocate(s,id);
+      App.save();App.scene("ranch");App.ranchDesk();
+      App.toast("Moored at "+label(id)+".");
+    }));
+  }
+  function critters(){
+    const s=state(),atRanch=App.mode==="ranch"&&!s.trip;
+    const entries=Object.entries(Mischara.critters).filter(([,entry])=>entry.ready(s));
+    const body=hint(entries.length?"Invite one befriended Critter to keep a perch at your current Ranch. They come along when the Windlass moves.":"Pip keeps an empty perch ready. The tidepool rescue is a good place to meet your first Critter.")+
+      '<div class="jn-stock">'+entries.map(([id,entry])=>'<button class="jn-stock-row" data-j="critter-'+id+'"><span><b>'+esc(entry.name+" · "+entry.kind)+'</b><small>'+esc(entry.look+" · "+entry.biome)+'</small></span><strong>'+(s.activeCritter===id?"At the Ranch":"Befriended")+'</strong></button>').join("")+'</div>';
+    present("Critter companions","THE WINDLASS · PERCH REGISTER",body);
+    entries.forEach(([id,entry])=>handle("critter-"+id,()=>{
+      const actions=[action("Spend a moment together",()=>{App.close();App.toast(entry.favorite);})];
+      if(atRanch&&s.activeCritter!==id)actions.unshift(action("Set up their perch",()=>run(()=>Career.chooseCritter(s,id),critters),"Keep company at the Ranch"));
+      present(entry.name,entry.look+" "+entry.kind+" · "+entry.biome,portraitBox()+hint(entry.favorite),actions,critters);
+      drawPortrait(entry.art);
+    }));
   }
   function album(last="") {
     const s=state(),m=partner();
@@ -278,7 +321,7 @@ window.Journal = (() => {
     const actions=s?[action("Download JSON",exportFile),action("Save now",()=>{const ok=App.save();App.toast(ok===false?"Storage unavailable. Export this career.":"Career saved on this device.");})]:[];
     if(s&&typeof File==='function'&&navigator.canShare){
       try{const file=shareFile(s);if(file)actions.push(action('Share backup',async()=>{
-        try{await navigator.share({files:[file],title:'Rancher Frontiers career'});}
+        try{await navigator.share({files:[file],title:'Pocket Pals career'});}
         catch(e){if(e.name!=='AbortError')App.toast('Use Download JSON or copy the save text.');}
       }));}catch{}
     }
@@ -313,7 +356,7 @@ window.Journal = (() => {
     body+='<label class="jn-select">Scenery detail<select id="jn-quality"><option value="high">Full effects</option><option value="balanced">Balanced</option><option value="low">Reduced effects</option></select></label>';
     const phone=document.documentElement.classList.contains('touch-ui');
     body+=hint(phone?"Tap ground to walk, drag to look, or tap a landmark to visit. Route book lists every destination. In a duel hold distance with one thumb and tap a Technique with the other.":"Walk with WASD or the left stick. Drag to orbit, or use the right stick. In a duel, approach or retreat to line up the four equipped Techniques.");
-    body+=hint('Ranch Life · RF-0.6.0');
+    body+=hint('Pocket Pals · RF-0.7.0');
     if(window.PocketInstall)body+='<section class="jn-pocket"><h4>Home Screen & offline play</h4><p id="pocket-status" role="status"></p><button id="pocket-update" class="jn-btn" hidden>Save &amp; restart into update</button><button id="pocket-check" class="jn-btn">Check for update</button><p id="pocket-guide"></p><button id="pocket-install" class="jn-btn" hidden>Add to Home Screen</button></section>';
     body+='<details class="jn-mapkeys"><summary>Keyboard bindings</summary><div class="jn-keys">'+Object.entries(cfg.bindings||{}).map(([k,v])=>btn("bind-"+k,labels[k]||k,'<kbd>'+esc(v)+'</kbd>')).join("")+'</div></details>';
     body+='<details class="jn-mapkeys"><summary>Gamepad bindings</summary><div class="jn-keys">'+Object.entries(cfg.padBindings||{}).map(([k,v])=>'<label class="jn-select">'+esc(labels[k]||k)+'<select data-pad="'+esc(k)+'">'+padNames.map((name,i)=>'<option value="'+i+'" '+(i===v?"selected":"")+'>'+name+'</option>').join("")+'</select></label>').join("")+'</div></details>';
@@ -343,7 +386,7 @@ window.Journal = (() => {
     const body=Commissions.notes(state()).map(([name,line])=>'<h3>'+esc(name)+'</h3><p>'+esc(line)+'</p>').join('');
     present("Ranch commissions","THE WINDLASS",body,[action("Back to journal",()=>open("journal"))]);
   }
-  const pages={journal,trailPack,projects,training:()=>training(),rest:()=>rest(),shop:()=>shop(),storage:()=>storage(),profile,equipment:()=>equipment(),archive:()=>archive(),album:()=>album(),saves,settings,
+  const pages={journal,atlas,critters,trailPack,projects,training:()=>training(),rest:()=>rest(),shop:()=>shop(),storage:()=>storage(),profile,equipment:()=>equipment(),archive:()=>archive(),album:()=>album(),saves,settings,
     care:()=>rest(),encyclopedia:()=>archive(),food:()=>rest(),retirement:()=>album(),save:saves};
   function open(page="journal") {
     (pages[page]||journal)();

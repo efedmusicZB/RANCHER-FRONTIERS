@@ -73,15 +73,15 @@ window.Title = (() => {
     hide();
     screen = document.createElement('section');
     screen.className='rf-title';
-    screen.setAttribute('aria-label','Rancher Frontiers title screen');
+    screen.setAttribute('aria-label','Pocket Pals title screen');
     screen.innerHTML = `
       <header class="rf-masthead">
         <canvas aria-hidden="true" class="rf-crest"></canvas>
         <span><small>Travelling Ranch</small><strong>The Windlass</strong></span>
       </header>
       <div class="rf-title-body">
-        <div class="rf-chapter"><i aria-hidden="true"></i>Chapter One</div>
-        <h1 class="rf-logotype" aria-label="Rancher Frontiers"><b>Rancher</b><span><i></i>Frontiers<i></i></span></h1>
+        <div class="rf-chapter"><i aria-hidden="true"></i>Mischara</div>
+        <h1 class="rf-logotype" aria-label="Pocket Pals"><b>Pocket</b><span><i></i>Pals<i></i></span></h1>
         <p class="rf-chapter-name">The Bell at Brinewake</p>
         <nav class="rf-title-nav" aria-label="Main menu"></nav>
       </div>

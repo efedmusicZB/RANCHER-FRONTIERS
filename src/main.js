@@ -108,7 +108,7 @@
     $('#marks').replaceChildren();
   }
   function renderState() {
-    return {partner:mode==='shrine'?preview:state?.mon,region:state?.region||'coast',cleared:flag('boss'),surveys:state?.surveys,homestead:state?.homestead,projects:state?.projects,atlasSeed:state?.atlasSeed,quality:settings.quality,touch,battle:mode==='battle'?Battle.view():null};
+    return {partner:mode==='shrine'?preview:state?.mon,region:state?.region||'coast',cleared:flag('boss'),surveys:state?.surveys,homestead:state?.homestead,projects:state?.projects,atlasSeed:state?.atlasSeed,amber:state?.amber,buttonFriend:state?.buttonFriend,critter:Mischara.critters[state?.activeCritter]?.art,quality:settings.quality,touch,battle:mode==='battle'?Battle.view():null};
   }
   function scene(name,where=null){
     hidePanel();clearTimeout(noticeTimer);$('#notice').classList.remove('visible');Title.hide();mode=name;near=null;aimId='';sceneSeconds=0;$('#interaction').replaceChildren();$('#marks').replaceChildren();
@@ -168,6 +168,10 @@
     if(!state?.mon)return ['Welcome a partner at the Shrine.','shrine'];
     const school=state.trip&&Homesteads.schools[mode],lesson=state.homestead[mode];
     if(school&&state.trip.dispatch!==1&&(lesson===1||lesson===2))return lesson===1?['Watch with your partner at the '+school.place+'.','witness']:['Answer '+school.keeper+' at the marker or school.','witness'];
+    if(mode==='amber')return state.amber===0?['Look for tracks at Otterstone shallows.','amberTracks']:
+      state.amber===1?['Show Mira where the herd used to cross.','amberCrossing']:
+      ['The meadow crossing is open. Visit the roost or return to the landing.',state.buttonFriend?'return':'amberCritter'];
+    if(mode==='ranch'&&state.region==='amber')return ['Visit the meadow or board the Windlass.','ship'];
     if(Frontiers.sites[mode]){
       if(state.trip?.convoy)return ['The sleds are waiting. Return to the beacon hut.','clue'];
       if(state.trip?.dispatch===1){const n=Career.dispatchPost(state);return ['Find the courier at '+Frontiers.chart(mode,state.atlasSeed)[n].name+'.','post'+n];}
@@ -232,12 +236,12 @@
     const tired=m.fatigue>=36;
     const cards=[['training','Train','Five drills · 1 week'],['rest','Rest, feed & care',tired?'Mara recommends rest':'Bunks & treats'],
       ['tournament','Compete',Career.entryRank(s)+' circuit'],['shop','Shop',s.coins+' coins'],['storage','Pack','Use supplies'],['profile','Partner record',m.stage],
-      ['rival','Practice with Kit','Free spar'],['journal','Field journal','Quests, saves & settings']];
+      ['rival','Practice with Kit','Free spar'],['atlas','Mischara atlas','Routes and ranch berths']];
     const buttons=cards.map(([id,label,note])=>'<button class="route-card" data-route="'+id+'"><b>'+label+'</b><small>'+esc(note)+'</small></button>').join('');
     panel({eyebrow:Moorings.names[h.home?'cove':s.region]+' · Month '+Homesteads.month(s)+' · Week '+s.week,title:'Ranch desk',variant:'raising-card desk',
       body:'<h3 class="raising-name">'+esc(m.name)+'</h3><p>'+esc(m.form+' · '+Career.condition(m)+' · Fatigue '+m.fatigue+'/100')+'</p>'+
         (tired?'<p class="raising-warning">Mara feels a tremor in those legs. A rest week will ease the strain.</p>':'')+'<div class="route-list">'+buttons+'</div>',
-      actions:[A('Adventure',beginRoam,'Explore the Ranch together'),A('Save & transfer',()=>Journal.open('saves')),A('Return to title',()=>{save();title();})],back:ranchDesk});
+      actions:[A('Adventure',beginRoam,'Explore the Ranch together'),A('Field journal',()=>Journal.open('journal')),A('Save & transfer',()=>Journal.open('saves')),A('Return to title',()=>{save();title();})],back:ranchDesk});
     World.raisingPerformance?.('idle');
     document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{const id=el.dataset.route;GameAudio.sfx('menu');guard(()=>id==='tournament'?tournament():id==='rival'?rival():Journal.open(id));});
   }
@@ -319,6 +323,7 @@
     });
   }
   const passages={
+    amber:'Copper leaves pass on the tide. A wide herd trail vanishes behind the first bend. Mira’s pennant flies above the old windbreak.',
     basin:'Apricot cliffs fall away to a row of idle water lifts. A boatwright waves a cracked glass vane at Pip. The lower canal has run dry.',
     ridge:'Fir shadows cross the snow. Three old signal lamps mark a convoy route above the lake, and the Office horn is drawing its guides off course.',
     market:'Pennants fly from the signal tower. Every ferry charter in the sound passes over Vale’s desk. Kit asks to show her the crew’s ledger.'
@@ -408,7 +413,7 @@
     if(state.homestead.cove)actions.push(A(state.homestead.home?'Return to the regional Ranch':'Moor at Stillwater Beach',()=>{
       state.homestead.home=!state.homestead.home;save();scene('ranch');toast('Moored at '+Moorings.names[state.homestead.home?'cove':state.region]+'.');
     },'Move the Ranch · no week cost'));
-    actions.push(A('Step off the gangway',close));
+    actions.push(A('Read the Mischara atlas',()=>Journal.open('atlas')),A('Step off the gangway',close));
     panel({eyebrow:'Windlass · Tide chart',title:'Choose a crossing',body:'<p>Pip lays the cleared charts across the hatch. Your partner puts one foot on the plank.</p><p>Bring trail supplies. LIFE carries through every fight and crossing until you come home. The whole outing costs one week on return.</p>',actions});
   }
   function sail(dest){
@@ -417,7 +422,7 @@
     if(crossing&&World.near()?.id!=='return')return toast('Meet Pip at the landing to change course.');
     const previous=state.region;
     if(crossing)Career.sail(state,dest);
-    else{Career.travel(state,dest);Career.beginTrip(state);}
+    else{Career.travel(state,dest);Career.beginTrip(state,Career.canRanch(state,previous)?previous:'coast',state.homestead.home);}
     if(previous!==dest)state.homestead.home=false;
     save();scene(dest);GameAudio.sfx('discovery');
     const arrival=passages[dest]||(dest==='forest'?'Tall alder crowns close over the water. Pip trails a hand in the green wake and listens for the reeds.':flag('boss')?'Kit’s brother waves from the bell slip. The shellback basks under the silent horn.':'A second note follows the harbor bell. Kit coils the line twice before she will let go.');
@@ -435,7 +440,7 @@
     const site=World.position();
     const nearby=World.stations().filter(s=>!['return','wild','rival','boss'].includes(s.id))
       .map(s=>({s,d:Math.hypot(s.x-site.x,s.z-site.z)})).filter(({s,d})=>d<=(s.secret?4:14)).sort((a,b)=>a.d-b.d)[0]?.s;
-    const reply=()=>{const f=Career.families.find(f=>f.name===m.family);story('A word between friends',name,
+    const reply=()=>{const f=[...Career.families,...Career.legacyFamilies].find(f=>f.name===m.family);story('A word between friends',name,
       (m.fatigue>=55?name+' leans close and shuts both eyes while you speak. A quiet week sounds good.':(f?.description||name+' turns toward you.')+' At the sound of its name, it comes back to your side.')+(state.trip?' The landing is still behind you.':''));};
     panel({eyebrow:'Trail companions · '+m.temperament,title:name,body:'<p>'+esc(m.form+' · '+condition)+'</p>',actions:[
       A('Pet '+name,()=>{close();World.pet();GameAudio.sfx('menu');toast(name+' '+pet);}),
@@ -443,6 +448,31 @@
       ...(World.canRide()?[A(World.mounted()?'Dismount':'Ride together',()=>{close();toast(World.toggleRide()?'You settle onto '+name+'’s back.':'You slide down beside '+name+'.');})]:[]),
       ...(nearby?[A('Investigate nearby',()=>{close();World.investigate(nearby);aimId=nearby.id;toast(name+' noses toward '+nearby.name+'. Follow along and interact there.');},nearby.name)]:[]),
       A('Open trail pack',()=>Journal.open(state.trip?'trailPack':'storage'),'Treats and supplies'),A('Keep walking',close)]});
+  }
+  function amberScene(site){
+    const mon=state.mon.name;
+    if(site==='amberTracks'){
+      return panel({eyebrow:'Amberwilds · Otterstone shallows',title:'Where the herd crossed',
+        body:'<p>'+esc(mon)+' lowers their nose to a series of round prints over the dry stones. Below, rushing water has scoured the muddy cut.</p>',
+        actions:[...(state.amber===0?[A('Trace the prints',()=>{
+          const note=Career.amberTrail(state,'observe');save();GameAudio.sfx('discovery');story('A bank trail','Field notes',note);
+        })]:[]),A('Leave the bank',close)]});
+    }
+    if(site==='amberCrossing'){
+      if(state.amber===2)return story('The herd passes at dusk','Mira','We put the windbreak key under the kettle. Bring the Windlass back whenever you like.');
+      return panel({eyebrow:'Mira · Meadow keeper',title:'A place above the flood',
+        body:'<p>“I could drive the herd away from the oat beds,” Mira says. “But they were here first. Show me the crossing they used before the spring wash.”</p>',
+        actions:[...(state.amber===1?[A('Set stones along the herd trail',()=>{
+          const pose=World.position(),note=Career.amberTrail(state,'brace');save();scene('amber',pose);
+          GameAudio.sfx('discovery');story('Maplewind Ranch','Mira',note);
+        },'Establish the Amberwilds ranch berth')]:[]),A('Look back toward the shallows',close)]});
+    }
+    if(state.buttonFriend)return story('The empty roost','Field notes','Button’s old maple perch is warm in the morning sun.');
+    return panel({eyebrow:'Amberwilds · Copperleaf roost',title:'A lamp among the leaves',
+      body:'<p>A moth the color of late autumn taps your sleeve. '+(state.amber===2?'With the wash quiet, he keeps the lamp lit long enough to find a warm fold in your scarf.':'The stones rattle in the wash and he slips away. Try back once the crossing settles.')+'</p>',
+      actions:[...(state.amber===2?[A('Welcome Button aboard',()=>{
+        const note=Career.amberTrail(state,'befriend');save();GameAudio.sfx('discovery');story('A berth for Button','Pip',note);
+      })]:[]),A('Leave the roost',close)]});
   }
   function pickup(){
     const trip=state.trip;if(!trip)return;
@@ -502,7 +532,7 @@
     if(state.homestead.letter&&state.surveys.market)return story('The letter comes home','Kit',state.homestead.letter===1?'My brother got a place at the hearing. They gave him all afternoon. First thing he did was whistle that stupid little tune we used to sing over the engine.':'They read his words aloud without calling his name. He listened in the back row. When the pilots stood up he stood with them.');
     if(state.homestead.cove)return story('An address in pencil','Kit','My brother asked what to put on the passenger list. I told him one berth for me. The beach stays off the timetable. '+m+' can lead him in when we want company.');
     if(state.homestead.basin===3)return story('The unsigned copy','Kit','Nera gave my brother his pay back. He framed the apology and bought a kettle with the coins. West of the Amber Aqueduct there are blue shells in stone. He used to follow them when he needed a day nobody could book.');
-    const words=state.projects.loft===4?m+' brought back our night pilots. We can read the mail flags from the loft now.':state.projects.nursery===3?m+' found Minnow a berth. Look under the striped awning. She still perks up when she hears those footsteps.':flag('forest')?'I heard the birds again this morning. '+m+' found the clamp before I even saw the reeds bend.':flag('boss')?m+' held that shellback long enough for Kit to pull the collar off. The ferry made the morning tide.':flag('echo')?'Tell '+m+' I can hear the two notes now. I kept blaming the animal. My brother says it used to swim alongside his boat.':'Pip found the old sealing ledger under my bunk. There’s a strange inscription on the flyleaf. STEVESTONE. Ten letters, like all the others.';
+    const words=state.projects.loft===4?m+' brought back our night pilots. We can read the mail flags from the loft now.':state.projects.nursery===3?m+' found Minnow a berth. Look under the striped awning. She still perks up when she hears those footsteps.':flag('forest')?'I heard the birds again this morning. '+m+' found the clamp before I even saw the reeds bend.':flag('boss')?m+' held that shellback long enough for Kit to pull the collar off. The ferry made the morning tide.':flag('echo')?'Tell '+m+' I can hear the two notes now. I kept blaming the animal. My brother says it used to swim alongside his boat.':'Pip found a frost-pale pawprint on the old chart. The inscription beneath it reads SNOBALL001. Ten marks, like the others.';
     story('Tea on the aft deck',flag('boss')?'Kit · Ferry runner':'Pip · Deckhand',words);
   }
   function commission(action,heading){
@@ -542,6 +572,8 @@
     if(id==='companion')return companion();
     if(!id)return toast('Move beside your partner or a landmark to interact.');
     if(id==='ship')return map();
+    if(id==='critter')return Journal.open('critters');
+    if(['amberTracks','amberCrossing','amberCritter'].includes(id))return amberScene(id);
     if(['school','witness','seam'].includes(id))return fieldLesson(id);
     if(id==='basket')return basket();
     if(id==='kettle')return panel({eyebrow:'Stillwater Beach · Free time',title:'Two cups and a kettle',body:'<p>Kit sets the chipped cup on the driftwood and the little green one beside it. “He taught me the crossing here. Kept making the tea too strong.”</p>',actions:[
@@ -550,13 +582,30 @@
     if(homePages[id])return Journal.open(homePages[id]);
     if(['works','pool','net','nursery','wick','silk','roost','loft'].includes(id))return commissionStation(id);
     if(/^post[0-2]$/.test(id))return fieldPost(Number(id.slice(4)));
-    const handlers={crew,map,rival,boss,clue,scout,tournament,return:landing,shrine:()=>state.mon?panel({eyebrow:'Sealer’s Shrine',title:'The inscription rail',body:'<p>'+esc(state.mon.name)+' recognizes the light here. The field guide records the families you can summon.</p>',actions:[A('Read the Encyclopedia',()=>Journal.open('archive')),A('Visit the album',()=>Journal.open('album'))]}):shrine(),wild:()=>panel({eyebrow:'Trail encounter',title:Battle.opponent(mode==='coast'?'wild':mode).name+' on the path',body:scoutCard(mode==='coast'?'wild':mode)+'<p>'+esc(({coast:'Pebblekip scratches a patch of bare sand, then digs in for a close fight.',forest:'Mosswake circles the reed bed, keeping open water between you.',basin:'Cinderhide leans its weight into the next charge. Watch the feet.',ridge:'Frostwing glides backward along the shelf. Expect a gust from range.',market:'Pennant stamps twice. Kit recognizes that tell from the practice rail.'})[mode])+' There is room to walk around. An ordinary wild bout allows escape. A loss ends the outing and returns you safely to the Ranch.</p>',actions:[A('Accept the challenge',()=>startBattle(mode==='coast'?'wild':mode)),A('Walk around',close)]})};
+    const handlers={crew,map,rival,boss,clue,scout,tournament,return:landing,wild:wildEncounter,
+      shrine:()=>state.mon?panel({eyebrow:'Sealer’s Shrine',title:'The inscription rail',body:'<p>'+esc(state.mon.name)+' recognizes the light here. The field guide records the breeds you can summon.</p>',actions:[A('Read the Encyclopedia',()=>Journal.open('archive')),A('Visit the album',()=>Journal.open('album'))]}):shrine()};
     handlers[id]?.();
+  }
+  function wildEncounter(){
+    const encounter=mode==='coast'?'wild':mode;
+    const subject=Wildlife.profile(Wildlife.wild[mode],mode);
+    if(Career.sightWildlife(state))save();
+    const tells={
+      coast:'Pebblekip scratches a patch of bare sand, then digs in for a close fight.',
+      forest:'Mosswake circles the reed bed, keeping open water between you.',
+      basin:'Cinderhide leans its weight into the next charge. Watch the feet.',
+      ridge:'Frostwing backpedals through powder. Expect a gust from range.',
+      market:'Pennant stamps twice. Kit recognizes that tell from the practice rail.',
+      amber:'Drowsybank flattens its ears and plants all four feet. Give the herd room if you pass.'
+    };
+    panel({eyebrow:'Wildlife · '+subject.form,title:Battle.opponent(encounter).name+' on the path',
+      body:scoutCard(encounter)+'<p>'+esc(tells[mode])+' There is room to walk around. You can retreat from this bout. A loss ends the outing and returns you to the Ranch.</p>',
+      actions:[A('Accept the challenge',()=>startBattle(encounter)),A('Walk around',close)]});
   }
   function startBattle(kind,sandboxRank=null){
     storeTrail();if(mode!=='battle')pose=World.position();battleFrom=mode==='battle'?battleFrom:mode;fightKind=kind;
     const receipt=state.mon.id+'-'+Date.now().toString(36);
-    const ordinary=['wild','forest','basin','ridge','market','escort','nightWatch'].includes(kind);
+    const ordinary=['wild','forest','basin','ridge','market','amber','escort','nightWatch'].includes(kind);
     const encounter=kind==='exhibition'?'tournament':kind==='escort'?state.region:['nightWatch','loftSpar'].includes(kind)?'watchwing':kind;
     const trailFight=!!state.trip&&(ordinary||kind==='boss'||kind==='warden');
     const outing=trailFight?state.trip:null;
@@ -600,7 +649,7 @@
   function pauseBattle(){
     if(!Battle.isActive())return;
     const actions=[A('Resume duel',close)];
-    if(['practice','wild','forest','basin','ridge','market','escort','nightWatch','loftSpar','exhibition'].includes(fightKind))actions.push(A('Call partner back',()=>Battle.escape()));
+    if(['practice','wild','forest','basin','ridge','market','amber','escort','nightWatch','loftSpar','exhibition'].includes(fightKind))actions.push(A('Call partner back',()=>Battle.escape()));
     const controls=touch?'Hold a distance button with your left thumb. Tap a Technique with your right.':'Approach or retreat with W/S or the arrow keys. Use 1–4 for Techniques.';
     panel({eyebrow:'Duel paused',title:'Take a breath',body:'<p>'+controls+' During a Technique both fighters commit to the shot. SPEED helps defenders dodge or block. Answer a charge before the camera cuts. At timeout, the higher remaining HP percentage wins. Equal percentages draw.</p>',actions,back:close});
   }
@@ -611,7 +660,7 @@
   function sandbox(){
     if(!state.debug)return;
     const options=Career.families.map(f=>'<option value="'+esc(f.code)+'" '+(f.name===state.mon?.family?'selected':'')+'>'+esc(f.name)+'</option>').join('');
-    panel({eyebrow:'Isolated save · Sandbox',title:'Playtest bench',body:'<p>Choose a subject for an isolated playtest. Time skips and chapter shortcuts apply to the sandbox career.</p><label>Family <select id="debug-family">'+options+'</select></label><label> Opponent <select id="debug-kind">'+['practice','rematch','boss','wild','forest','basin','ridge','market','warden','tournament'].map(k=>'<option>'+k+'</option>').join('')+'</select></label><label>Frontier <select id="debug-region">'+Object.entries(Career.regions).map(([id,r])=>'<option value="'+id+'">'+r.name+'</option>').join('')+'</select></label><label>Cup rank <select id="debug-rank">'+Career.ranks.map(r=>'<option>'+r+'</option>').join('')+'</select></label>',actions:[
+    panel({eyebrow:'Isolated save · Sandbox',title:'Playtest bench',body:'<p>Choose a subject for an isolated playtest. Time skips and chapter shortcuts apply to the sandbox career.</p><label>Family <select id="debug-family">'+options+'</select></label><label> Opponent <select id="debug-kind">'+['practice','rematch','boss','wild','forest','basin','ridge','market','amber','warden','tournament'].map(k=>'<option>'+k+'</option>').join('')+'</select></label><label>Frontier <select id="debug-region">'+Object.entries(Career.regions).map(([id,r])=>'<option value="'+id+'">'+r.name+'</option>').join('')+'</select></label><label>Cup rank <select id="debug-rank">'+Career.ranks.map(r=>'<option>'+r+'</option>').join('')+'</select></label>',actions:[
       A('Summon selected family',()=>{const code=$('#debug-family').value;if(state.mon)Career.retire(state);Career.adopt(state,code,Career.generate(code).family);save();sandbox();}),
       A('Advance five weeks',()=>{const msg=Career.advanceDebug(state,5);save();sandbox();toast(msg);}),
       A('Face selected opponent',()=>{const kind=$('#debug-kind').value;if(!state.mon)return toast('Summon a partner first.');if(['rematch','boss'].includes(kind))unlockSandbox();if(kind==='warden'){sandboxPort('market');Career.beginTrip(state);Career.surveyMark(state);scene('market');}startBattle(kind,$('#debug-rank')?.value||'E');}),

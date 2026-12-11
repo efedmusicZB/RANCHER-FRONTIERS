@@ -7,7 +7,7 @@ const Career=require('../src/career.js');
 const Battle=require('../src/battle.js');
 const Art=require('../src/duel-art.js');
 function setup(kind='practice'){
-  const s=Career.newGame(true);Career.adopt(s,'STEVESTONE','Brass');
+  const s=Career.newGame(true);Career.adopt(s,'SILTWHISK1','Brass');
   const b=Battle.rules.create(kind,s.mon,()=>.4);
   b.decision=120;b.player.guts=b.enemy.guts=100;return b;
 }
@@ -37,7 +37,7 @@ test('all techniques author finite poses and bounded renderable effects during w
     assert(effectFrames>=4,move.id+' generated too few effect frames');assert(maxTris<600,move.id+' effect cost');
     count++;
   }
-  assert.equal(count,14);
+  assert.equal(count,15);
 });
 test('visible charge commits to its original lane, advances to actual contact, and leaves an evading target clear',()=>{
   const b=setup('boss'),f=b.enemy;

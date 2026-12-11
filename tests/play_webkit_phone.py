@@ -116,9 +116,9 @@ def run():
             assert js("return JSON.parse(JSON.stringify(App.state))")==before
             data={'browser':'WebKitGTK MiniBrowser','version':session['capabilities']['browserVersion'],
                   'viewport':[390,664],'input':'WebDriver touch' if touch else 'WebDriver mouse with emulated touch layout',
-                  'journey':['adopt Jell','feed','train','visit coast','discover Echo','use Salt Bolt','pause and return','resume week three'],
+                  'journey':['adopt Napybara','feed','train','visit coast','discover Echo','use Salt Bolt','pause and return','resume week three'],
                   'resumed_state_equal':True,'hosted_sha256':hashlib.sha256((ROOT/'mobile/index.html').read_bytes()).hexdigest()}
-            (EVIDENCE/'ranch-life-webkit.json').write_text(json.dumps(data,indent=2)+'\n');print(data,flush=True)
+            (EVIDENCE/'pocket-pals-webkit.json').write_text(json.dumps(data,indent=2)+'\n');print(data,flush=True)
             call('DELETE',path.rstrip('/'))
         finally:
             process.terminate();process.wait(timeout=5);server.shutdown();server.server_close()

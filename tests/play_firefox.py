@@ -248,7 +248,7 @@ def main():
                   browser_processes=2, partner=state["mon"]["name"], week=state["week"],
                   full_state_equal_after_browser_restart=True, document_navigations=[first, second],
                   external_requests=0, companion_file_requests=0, console_errors=0)
-    out = ROOT / "evidence" / "ranch-life-firefox.json"
+    out = ROOT / "evidence" / "pocket-pals-firefox.json"
     out.write_text(json.dumps(result, indent=2) + "\n")
     print(out.read_text(), end="")
 

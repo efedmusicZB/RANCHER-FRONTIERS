@@ -1,8 +1,12 @@
-# RANCHER: FRONTIERS
+# Pocket Pals
 
-**The Bell at Brinewake** is a mobile-first, standalone 3D monster-raising RPG. A second note is coming from the ferry bell. Your new partner hears it before the crew does.
+**Pocket Pals** is a mobile-first, standalone 3D monster-raising RPG set in Mischara. A second note is coming from the ferry bell. Your new partner hears it before the crew does.
 
 **[Play on GitHub Pages](https://efedmusiczb.github.io/RANCHER-FRONTIERS/)** · [Design and roadmap](DESIGN.md) · [Release history](CHANGELOG.md)
+
+## Mischara field guide · RF-0.7.0
+
+Summon an original partner from 25 breeds and eight regional forms. Follow Napybara tracks into the Amberwilds to earn Maplewind Ranch and befriend Button. [Inscription guide, world progression and phone checks](MISCHARA.md)
 
 ## Ranch Life · RF-0.6.0
 
@@ -28,7 +32,7 @@ Open the GitHub Pages game on your phone. Tap the trail to walk, drag to look an
 
 Download **[RANCHER_FRONTIERS.html](RANCHER_FRONTIERS.html)** and double-click it in a desktop browser with WebGL enabled. Firefox was tested from a cold start with networking turned off. The one HTML file contains the renderer, art, interface and synthesized score. Sound starts with your first interaction.
 
-1. Choose **Begin journey**. At the Shrine, preview Jell, Treecko or Suezo, or enter ten letters or digits of your own. Choose **Reveal inscription**, give the newborn a name and adopt.
+1. Choose **Begin journey**. At the Shrine, preview Napybara, Rillrunner or Siltwhisk, or enter ten letters or digits of your own. Choose **Reveal inscription**, give the newborn a name and adopt.
 2. Choose your monthly breakfast. The crew always has kelp broth. Try a Capstan pull from **Train** to see your Mon’s POW change, or open **Practice with Kit** for a free spar.
 3. Choose **Adventure** to step out with your partner. Use the route book to find the Windlass gangway, board and choose Brinewake. Follow the side path when you hear the bell’s second note. Between encounters, **Field journal → Trail pack** shows your remaining LIFE and healing wraps.
 

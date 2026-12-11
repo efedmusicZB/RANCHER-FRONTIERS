@@ -24,7 +24,13 @@ RF-0.6.0 completes the structured raising loop, monthly feeding, physical ship d
 
 Next, use the physical checklist to verify weekly raising and a two-port outing on an iPhone. For the planned original wildlife pass, use the existing model, companion interaction and encounter hooks. Keep the calendar, voyage and career save behavior covered by the release tests.
 
-## Resume here
+## Pocket Pals checkpoint
+
+RF-0.7.0 adds the original Mischara roster, Amberwilds, the globe chart and ranch relocation. Data lives in `src/wildlife.js` and `src/mischara.js`. `src/wildlife-art.js` drives both the procedural meshes and the Encyclopedia portraits. Build with `node tools/build.mjs`. [New player routes, verification and remaining work](MISCHARA.md)
+
+Resume with physical mobile feedback on the Amberwilds trip and Bankrise. Add future regional forms through the breed and biome records so the same anatomy, save and travel rules apply.
+
+## Resume earlier chapters
 
 See [CROSSINGS.md](CROSSINGS.md) for the Crossings chapter and its test commands. See [STILLWATER.md](STILLWATER.md) for this chapter and its test commands. The current touch controls, browser records and phone instructions are in [MOBILE.md](MOBILE.md). Build both editions with `node tools/build.mjs`. Open `mobile/index.html` through HTTPS for the installable edition, or `RANCHER_FRONTIERS.html` directly for the standalone. To replay the two starter attacks, run `python3 tests/play_starters.py`. To reproduce the shipyard journey, run `python3 tests/play_commissions.py`. To visit it yourself, open the route book on the Ranch, choose **Windlass shipyard**, then interact with Pip.
 

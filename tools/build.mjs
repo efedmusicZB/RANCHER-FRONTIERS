@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (file) => readFile(path.join(root, 'src', file), 'utf8');
-const scripts = ['convoy.js', 'homesteads.js', 'commissions.js', 'career.js', 'models.js', 'geometry.js', 'surface.js', 'frontiers.js', 'shipyard.js', 'arena.js', 'duel-art.js', 'navigation.js', 'moorings.js', 'raising-art.js', 'world.js', 'audio.js', 'duel-hud.js', 'battle.js', 'journal.js', 'title.js', 'touch.js', 'main.js'];
+const scripts = ['convoy.js', 'homesteads.js', 'commissions.js', 'wildlife.js', 'mischara.js', 'career.js', 'models.js', 'wildlife-art.js', 'geometry.js', 'surface.js', 'frontiers.js', 'shipyard.js', 'arena.js', 'duel-art.js', 'navigation.js', 'moorings.js', 'raising-art.js', 'world.js', 'audio.js', 'duel-hud.js', 'battle.js', 'journal.js', 'title.js', 'touch.js', 'main.js'];
 const styles = ['game.css', 'title.css', 'battle.css', 'journal.css', 'mobile.css'];
 const css = (await Promise.all(styles.map(read))).join('\n');
 const js = (await Promise.all(scripts.map(read))).join('\n;\n').replace(/<\/script/gi, '<\\/script');
@@ -18,7 +18,7 @@ console.log(`Built RANCHER_FRONTIERS.html (${Buffer.byteLength(html).toLocaleStr
 const folder=path.join(root,'mobile');
 await mkdir(folder,{recursive:true});
 const head=[
-  '<meta name="application-name" content="Rancher Frontiers">',
+  '<meta name="application-name" content="Pocket Pals">',
   '<meta name="apple-mobile-web-app-capable" content="yes">',
   '<meta name="mobile-web-app-capable" content="yes">',
   '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">',
@@ -30,7 +30,7 @@ const install=await read('pocket-install.js');
 const hosted=html.replace("img-src data: blob:","img-src 'self' data: blob:").replace("connect-src 'none'","connect-src 'self'; worker-src 'self'; manifest-src 'self'")
   .replace('</head>',head+'\n</head>').replace('</body>',()=>'<script>'+install+'</script>\n</body>');
 const manifest=JSON.stringify({
-  id:'./',name:'Rancher Frontiers',short_name:'Frontiers',lang:'en',
+  id:'./',name:'Pocket Pals',short_name:'Pocket Pals',lang:'en',
   description:'Raise a partner and take the travelling Ranch to new shores.',
   start_url:'./',scope:'./',display:'standalone',background_color:'#163e46',theme_color:'#123c42',
   icons:[192,512].map(size=>({src:'./icon-'+size+'.png',sizes:size+'x'+size,type:'image/png',purpose:'any maskable'}))

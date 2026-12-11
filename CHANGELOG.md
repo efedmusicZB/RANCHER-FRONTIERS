@@ -1,5 +1,12 @@
 # Release history
 
+## Mischara field guide · RF-0.7.0
+
+- Pocket Pals introduces Mischara and 25 original breeds with 33 summonable forms. The guide lists each breed’s native habitat, field portrait and inscription. Napybara and Snoball gain a grown form and learn Bankrise at age five weeks.
+- Sail to the Amberwilds after Fernwake. Restore Mira’s herd crossing to earn Maplewind Ranch. The new globe chart shows six ports and offers relocation between earned ranch berths.
+- Button joins Minnow and Wick in the Critter register. Choose whose perch travels with the Ranch.
+- Version 2 reads Ranch Life careers and retains the saved partner, discoveries and ongoing expedition. [Play guide and test record](MISCHARA.md)
+
 ## Ranch Life · RF-0.6.0
 
 - Each month starts with a choice at Mara’s table. One meal is always free. The Ranch desk keeps the calendar, condition and weekly actions together.
