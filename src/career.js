@@ -124,8 +124,11 @@
     const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     return Array.from({length:10},()=>alphabet[Math.floor(Math.random()*36)]).join('');
   }
+  const endurance={base:70,perLif:.85,wrap:45};
+  function maxLife(mon){return Math.round(endurance.base+mon.stats.LIF*endurance.perLif);}
   const items={
-    meal:{name:'Honey pear',price:4,description:'One meal this week. Relieves 8 fatigue and adds 3 loyalty.'},
+    salve:{name:'Tideleaf wrap',price:6,description:'Restore up to '+endurance.wrap+' LIFE between field bouts. No week cost.'},
+    meal:{name:'Honey pear',price:4,description:'One supplementary treat each week. Relieves 8 fatigue and adds 3 loyalty.'},
     tonic:{name:'Bitterleaf tonic',price:8,description:'Relieves 18 fatigue and 5 stress immediately.'},
     charm:{name:'Braided lead',price:18,description:'Equip for +10 DEF. Stays with the ranch when a Mon retires.'}
   };
@@ -161,8 +164,8 @@
   }
   const flags=['practice','echo','rematch','boss','forest','tournament','charter'];
   function newGame(debug=false){
-    return {version:VERSION,debug:debug===true,week:1,region:'coast',rank:'E',coins:32,mon:null,
-      flags:Object.fromEntries(flags.map(k=>[k,false])),inventory:{meal:2,tonic:1,charm:0},
+    return {version:VERSION,debug:debug===true,week:1,region:'coast',roaming:false,rank:'E',coins:32,mon:null,
+      flags:Object.fromEntries(flags.map(k=>[k,false])),inventory:{meal:2,tonic:1,charm:0,salve:1},
       atlasSeed:0,deliveries:0,projects:commissions.blank(),homestead:homes.blank(),surveys:{},album:[],discovered:[],forms:[],trip:null,tripNumber:0,lastBout:null};
   }
   function uniqueID(){
@@ -198,11 +201,12 @@
   function retire(s,reason='retired'){
     const m=atHome(s);
     s.album.push({id:m.id,name:m.name,family:m.family,form:m.form,age:m.age,wins:m.wins,losses:m.losses,week:s.week,reason:reason==='lifespan'?'lifespan':'retired'});
-    s.mon=null;
+    s.mon=null;s.roaming=false;
     return m.name+' rests their head against your hand one last time by the paddock gate. Their portrait joins the Ranch album. Every successor can use advanced drills.';
   }
   function week(s,action){
     const m=partner(s);
+    s.roaming=false;
     s.week++; m.age++; m.stage=stage(m);
     record(s,action);
     let result=' Week '+s.week+' begins.';
@@ -246,7 +250,7 @@
     return m.name+' slept through the tide. Fatigue '+before+' → '+m.fatigue+'.'+week(s,'Rested by the paddock.');
   }
   function feed(s){
-    const m=atHome(s);
+    const m=partner(s);
     check(m.fedWeek!==s.week,'Your partner has already eaten this week.');
     check(s.inventory.meal>0,'Pick up a honey pear at the shop.');
     s.inventory.meal--; m.fedWeek=s.week; m.fatigue=cap(m.fatigue-8);m.loyalty=cap(m.loyalty+3);
@@ -267,7 +271,14 @@
   }
   function use(s,id){
     if(id==='meal')return feed(s);
-    const m=atHome(s);check(Object.hasOwn(items,id)&&s.inventory[id]>0,'Your storage holds none of that item.');
+    const m=id==='charm'?atHome(s):partner(s);check(Object.hasOwn(items,id)&&s.inventory[id]>0,'Your storage holds none of that item.');
+    if(id==='salve'){
+      check(s.trip,'Pack your wraps for the trail. Your partner departs with full LIFE.');
+      const before=s.trip.life,limit=maxLife(m);
+      check(before<limit,'Your partner already has full LIFE.');
+      s.inventory.salve--;s.trip.life=Math.min(limit,before+endurance.wrap);
+      return m.name+' settles as you tie the wrap. LIFE '+before+' → '+s.trip.life+' / '+limit+'.';
+    }
     if(id==='charm'){
       check(!m.gear,'Already wearing the braided lead.');
       const gain=Math.min(10,999-m.stats.DEF);
@@ -279,12 +290,12 @@
   }
   function beginTrip(s){
     atHome(s);
-    s.trip={id:++s.tripNumber,region:s.region,week:s.week,wildPrize:false,reading:false,dispatch:0,courierWin:false};
+    s.trip={id:++s.tripNumber,region:s.region,life:maxLife(s.mon),week:s.week,wildPrize:false,reading:false,dispatch:0,courierWin:false};
     return 'Outing opened. Return safely whenever you like; the entire trip costs one week on return.';
   }
   function endTrip(s){
     check(s.trip,'You are already home.');const m=partner(s);
-    s.trip=null;m.fatigue=cap(m.fatigue+7);m.loyalty=cap(m.loyalty+1);
+    s.trip=null;s.roaming=false;m.fatigue=cap(m.fatigue+7);m.loyalty=cap(m.loyalty+1);
     m.event={kind:'effort',text:'Your partner waits by the gate until the whole crew is home.'};
     return 'Back at the Ranch. The outing used one week; fatigue +7.'+week(s,'Returned with the travelling Ranch.');
   }
@@ -302,9 +313,21 @@
     record(s,'Traced the relay cable into the Rainwood.');
     return 'The relay cable runs into these roots. Someone marked it for collection. You recover two bitterleaf tonics and 16 coins.';
   }
-  function travel(s,region){
-    atHome(s);check(Object.hasOwn(regions,region),'Unknown destination.');
+  function checkPort(s,region){
+    check(Object.hasOwn(regions,region),'Unknown destination.');
     check(accessible(s,region),region==='forest'?'Calm the harbor guardian to restart the ferry.':'The crew needs a new chart for this crossing.');
+  }
+  function sail(s,region){
+    check(s.trip,'Begin an outing before sailing on.');checkPort(s,region);
+    check(s.region!==region,'You are already at this landing.');
+    // Completed freight and wild purses belong to the whole outing. Local clues are found ashore.
+    s.trip.region=s.region=region;s.trip.reading=false;s.trip.courierWin=false;delete s.trip.convoy;
+    if(s.trip.dispatch===1)s.trip.dispatch=0;
+    s.homestead.home=false;
+    return 'Landfall at '+regions[region].name+'. '+s.mon.name+' has '+s.trip.life+' / '+maxLife(s.mon)+' LIFE.';
+  }
+  function travel(s,region){
+    atHome(s);checkPort(s,region);
     s.region=region;return 'The Windlass docks at '+regions[region].name+'. '+s.mon.name+' steps onto the landing.';
   }
   function surveyMark(s){
@@ -469,6 +492,7 @@
     check(raw.debug===(debug===true),'Career and sandbox files must be opened in their own mode.');
     const s=newGame(debug);
     s.atlasSeed=raw.atlasSeed??(raw.mon?hash('windlass/atlas/'+raw.mon.code)||1:0);
+    need(raw.roaming===undefined||typeof raw.roaming==='boolean');s.roaming=raw.roaming??false;
     s.deliveries=raw.deliveries??0;
     need(integer(s.atlasSeed,0,4294967295)&&integer(s.deliveries,0,9999999));
     need(integer(raw.week,1,9999999)&&integer(raw.coins,0,99999999)&&Object.hasOwn(regions,raw.region)&&ranks.includes(raw.rank));
@@ -481,7 +505,10 @@
     for(const [region,choice] of Object.entries(surveys)){need(Object.hasOwn(surveyChoices,region)&&surveyChoices[region].includes(choice));s.surveys[region]=choice;}
     need((!s.surveys.basin||s.flags.forest)&&(!s.surveys.ridge||s.surveys.basin)&&(!s.flags.charter||s.surveys.ridge)&&(!s.surveys.market||s.flags.charter)&&accessible(s,s.region));
     need((!s.flags.rematch||s.flags.echo)&&(!s.flags.boss||s.flags.rematch)&&(s.region!=='forest'||s.flags.boss)&&(!s.flags.forest||s.flags.boss)&&((s.rank!=='E')===s.flags.tournament));
-    for(const k of Object.keys(items)){need(integer(raw.inventory?.[k],0,9999999));s.inventory[k]=raw.inventory[k];}
+    for(const k of Object.keys(items)){
+      const value=k==='salve'&&raw.inventory?.salve===undefined?0:raw.inventory?.[k];
+      need(integer(value,0,9999999));s.inventory[k]=value;
+    }
     need(validSet(raw.discovered,names)&&validSet(raw.forms,formNames));
     s.discovered=[...raw.discovered];s.forms=[...raw.forms];
     need(Array.isArray(raw.album)&&raw.album.length<=20000);
@@ -505,7 +532,8 @@
       const t=raw.trip;need(!!s.mon&&object(t)&&t.id===s.tripNumber&&t.id>0&&t.region===s.region&&t.week===s.week&&typeof t.wildPrize==='boolean');
       need(t.reading===undefined||typeof t.reading==='boolean');
       need(integer(t.dispatch??0,0,2)&&(t.courierWin===undefined||typeof t.courierWin==='boolean'));
-      s.trip={id:t.id,region:t.region,week:t.week,wildPrize:t.wildPrize,reading:t.reading??false,dispatch:t.dispatch??0,courierWin:t.courierWin??false};
+      const life=t.life===undefined?maxLife(s.mon):t.life;need(integer(life,1,maxLife(s.mon)));
+      s.trip={id:t.id,region:t.region,life,week:t.week,wildPrize:t.wildPrize,reading:t.reading??false,dispatch:t.dispatch??0,courierWin:t.courierWin??false};
       if(t.convoy!==undefined){
         need(t.region==='ridge'&&s.trip.reading&&!s.surveys.ridge&&crossing.valid(t.convoy)&&!(t.convoy.mail===2&&t.convoy.timber===2));
         const {signal,mail,timber,pocket}=t.convoy;s.trip.convoy={signal,mail,timber,pocket};
@@ -527,7 +555,7 @@
     catch{throw new Error('Browser storage unavailable. Use manual JSON export this session.');}
     return data===null?null:parse(data,debug);
   }
-  const api={VERSION,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,convoySignal,witnessCase,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
+  const api={VERSION,maxLife,sail,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,convoySignal,witnessCase,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
   root.Career=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

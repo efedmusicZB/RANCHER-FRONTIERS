@@ -24,13 +24,26 @@ const Homesteads=(()=>{
     if(h.home&&!h.cove||h.cove&&(h.forest!==3||h.basin!==3))throw Error('Incomplete beach chart.');
     return h;
   }
+  const meals={
+    broth:{label:'Ladle the kelp broth',price:0,fatigue:12,stress:0,loyalty:0,favorite:'Watchful',
+      reaction:'waits for the steam to curl away, then blows bubbles into the broth.'},
+    cakes:{label:'Share the honey cakes',price:4,fatigue:0,stress:9,loyalty:3,favorite:'Curious',
+      reaction:'nudges the last honey cake toward your hand. You split it on the rail.'},
+    hash:{label:'Serve the capstan hash',price:7,fatigue:8,stress:6,loyalty:2,favorite:'Bold',
+      reaction:'braces the bowl with one foot and scrapes up every crisp edge.'}
+  };
+  const mealDue=s=>!!s?.mon&&!s.trip&&s.homestead.meal<month(s);
   function breakfast(s,dish){
-    const h=s.homestead,m=s.mon;
-    if(!m||s.trip||h.meal===month(s)||!['broth','cakes'].includes(dish))throw Error('The monthly table is closed.');
-    h.meal=month(s);
-    if(dish==='broth'){m.fatigue=Math.max(0,m.fatigue-12);return m.name+' blows bubbles in the broth before licking the bowl clean. Fatigue eased by up to 12.';}
-    m.stress=Math.max(0,m.stress-9);m.loyalty=Math.min(100,m.loyalty+3);
-    return m.name+' noses the last cake toward your hand. You split it. Stress eased by up to 9 and loyalty rose by up to 3.';
+    const m=s.mon,meal=Object.hasOwn(meals,dish)&&meals[dish];
+    if(!mealDue(s)||!meal)throw Error('The monthly table is closed.');
+    if(s.coins<meal.price)throw Error('The crew always has kelp broth on the stove.');
+    const favorite=m.temperament===meal.favorite;
+    const fatigue=Math.min(m.fatigue,meal.fatigue),stress=Math.min(m.stress,meal.stress);
+    const trust=Math.min(100-m.loyalty,meal.loyalty+(favorite?1:0));
+    s.coins-=meal.price;s.homestead.meal=month(s);
+    m.fatigue-=fatigue;m.stress-=stress;m.loyalty+=trust;
+    const change=[fatigue&&'Fatigue −'+fatigue,stress&&'stress −'+stress,trust&&'loyalty +'+trust].filter(Boolean).join(' · ');
+    return m.name+' '+meal.reaction+(favorite?' It holds the empty bowl up for seconds.':'')+' '+(change||'Well fed for the month')+'.';
   }
   function lesson(s,act,choice){
     const h=s.homestead,key=s.region,t=schools[key];
@@ -43,6 +56,6 @@ const Homesteads=(()=>{
     }
     throw Error('That field lesson is already recorded.');
   }
-  return {schools,blank,month,read,breakfast,lesson};
+  return {schools,blank,month,read,meals,mealDue,breakfast,lesson};
 })();
 if(typeof module==='object'&&module.exports)module.exports=Homesteads;

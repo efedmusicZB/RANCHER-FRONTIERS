@@ -68,10 +68,12 @@
     const stats={LIF:Math.round((hp-70)/.85),POW:strength+pow,INT:strength+int,SPD:strength+spd,DEF:strength+def};
     return {name,title,habit,rig,color,accent,hp,rate,stats};
   }
-  function create(kind,mon,rng=Math.random,rank='E') {
+  function create(kind,mon,rng=Math.random,rank='E',initialLife) {
     const {name,title,habit,rig,color,accent,hp,rate,stats:enemyStats}=opponent(kind,rank);
     const stats = mon.stats;
-    const player = fighter(mon.name,mon,stats,Math.round(70+stats.LIF*.85),mon.gutsRate,-2.4,mon.loadout.slice());
+    const maxLife = (globalThis.Career || require('./career.js')).maxLife(mon);
+    const player = fighter(mon.name,mon,stats,maxLife,mon.gutsRate,-2.4,mon.loadout.slice());
+    if(initialLife!==undefined)player.hp=clamp(initialLife,1,player.hpMax);
     player.guts=clamp(61-(mon.fatigue || 0)*.26,35,75);
     const opponentProfile={name,rig,color,accent,form:name,family:name,temperament:habit==='ranged'?'Watchful':'Bold'};
     const enemy = fighter(name,opponentProfile,enemyStats,hp,rate,2.4,[]);
@@ -288,7 +290,7 @@
       (outcome==='win'?s.enemy.lastDamage:s.player.lastDamage)+' decided the bout.';
     if(s.interrupts || s.exploits || s.evades) summary+=' '+s.interrupts+' interrupted · '+s.evades+' evaded · '+s.exploits+' recovery hits.';
     else if(outcome==='loss')summary+=' Step back during a charge, then attack during recovery.';
-    s.outcome={kind:s.kind,win:outcome==='win',outcome,reason,summary,move:s.player.lastAttack,
+    s.outcome={kind:s.kind,win:outcome==='win',life:s.player.hp,outcome,reason,summary,move:s.player.lastAttack,
       exploits:s.exploits,interrupts:s.interrupts,evades:s.evades,elapsed:s.elapsed};
   }
   function step(s,dt,input={}) {
@@ -326,7 +328,7 @@
     s.elapsed+=dt;
     if(player.hp<=0 || enemy.hp<=0)finish(s,'ko');else if(s.time<=0)finish(s,'time');
   }
-  let current=null,host=null,end=null,els={},pointerAxis=0,displayTimer=0,lastEvent=-1;
+  let current=null,host=null,end=null,onDamage=null,els={},pointerAxis=0,displayTimer=0,lastEvent=-1;
   const fingers=new Map();
   function releaseMovement(){
     fingers.clear();pointerAxis=0;
@@ -437,12 +439,12 @@
   function endBout(){
     const outcome=current.outcome,callback=end;
     if(host)host.innerHTML='';
-    releaseMovement();current=host=end=null;els={};
+    releaseMovement();current=host=end=onDamage=null;els={};
     if(callback)callback(outcome);
   }
   function start(options){
-    current=create(options.kind,options.mon,options.rng,options.rank);current.audio=true;current.exhibition=options.exhibition===true;
-    host=options.host || null;end=options.onEnd;releaseMovement();displayTimer=0;lastEvent=-1;mount();return current;
+    current=create(options.kind,options.mon,options.rng,options.rank,options.initialLife);current.audio=true;current.exhibition=options.exhibition===true;
+    host=options.host || null;end=options.onEnd;onDamage=options.onDamage;releaseMovement();displayTimer=0;lastEvent=-1;mount();return current;
   }
   function tick(dt,input={}){
     if(!current || current.paused)return;
@@ -452,7 +454,9 @@
       return;
     }
     if(pointerAxis)input={...input,approach:pointerAxis>0,retreat:pointerAxis<0};
+    const previousLife=current.player.hp;
     step(current,dt,input);
+    if(onDamage&&current.player.hp>0&&current.player.hp<previousLife)onDamage(current.player.hp);
     if(current.done){paint();return;}
     displayTimer+=dt;
     if(displayTimer>=.07 || current.event!==lastEvent){paint();lastEvent=current.event;displayTimer=0;}

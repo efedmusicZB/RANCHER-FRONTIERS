@@ -18,8 +18,14 @@ All stages build from the repository root with `node tools/build.mjs`. Each prod
 
 RF-0.5.0 ships the fixed phone menu footer, gesture handling, Ranch desk priorities and safe update flow. Run `python tests/play_pocket_gestures.py` and `python tests/play_pocket_update.py` after the normal build. Next, observe the physical Safari and Home Screen checklist in MOBILE.md. Use the results to prioritize battle HUD readability and partner feedback during raising.
 
+## Ranch Life checkpoint
+
+RF-0.6.0 completes the structured raising loop, monthly feeding, physical ship departure and expedition LIFE. The bundled offline file and the Pages app build together with `node tools/build.mjs`. [First outing, test commands and physical phone check](RANCH-LIFE.md)
+
+Next, use the physical checklist to verify weekly raising and a two-port outing on an iPhone. For the planned original wildlife pass, use the existing model, companion interaction and encounter hooks. Keep the calendar, voyage and career save behavior covered by the release tests.
+
 ## Resume here
 
-See [CROSSINGS.md](CROSSINGS.md) for the current release and its test commands. See [STILLWATER.md](STILLWATER.md) for this chapter and its test commands. The current touch controls, browser records and phone instructions are in [MOBILE.md](MOBILE.md). Build both editions with `node tools/build.mjs`. Open `mobile/index.html` through HTTPS for the installable edition, or `RANCHER_FRONTIERS.html` directly for the standalone. To replay the two starter attacks, run `python3 tests/play_starters.py`. To reproduce the shipyard journey, run `python3 tests/play_commissions.py`. To visit it yourself, open the route book on the Ranch, choose **Windlass shipyard**, then interact with Pip.
+See [CROSSINGS.md](CROSSINGS.md) for the Crossings chapter and its test commands. See [STILLWATER.md](STILLWATER.md) for this chapter and its test commands. The current touch controls, browser records and phone instructions are in [MOBILE.md](MOBILE.md). Build both editions with `node tools/build.mjs`. Open `mobile/index.html` through HTTPS for the installable edition, or `RANCHER_FRONTIERS.html` directly for the standalone. To replay the two starter attacks, run `python3 tests/play_starters.py`. To reproduce the shipyard journey, run `python3 tests/play_commissions.py`. To visit it yourself, open the route book on the Ranch, choose **Windlass shipyard**, then interact with Pip.
 
 The commission ledger and its legacy defaults live in `src/commissions.js`. `src/shipyard.js` builds the quest landmarks and permanent home stations. `src/main.js` connects them to travel, dialogue and encounters. Starfall's rules, movement and camera are in `src/battle.js` and `src/duel-art.js`.

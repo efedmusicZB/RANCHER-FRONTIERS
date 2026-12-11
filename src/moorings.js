@@ -65,6 +65,15 @@ const Moorings=(()=>{
     m.tube(basket.x+.55,by+.1,basket.z,.32,.45,.41,'#a98151',10);
     m.tube(basket.x+.55,by+.5,basket.z,.4,.4,.05,'#e6bd7a',10);
     m.blob(basket.x+.15,by+.17,basket.z+.36,.12,.12,.15,'#cd9664',7,3);
+    const ship=at('ship'),deck=h(ship.x,ship.z)+.13;
+    for(let i=0;i<12;i++){
+      const z=ship.z+.8-i*.52,y=deck-i*.045;
+      m.box(ship.x,y,z,2.6,.12,.49,i%3?'#ad8059':'#d5a976');
+      if(i%4===0)for(const side of [-1,1])m.tube(ship.x+side*1.12,y-3.9,z,.13,.13,4.5,'#745d50',7);
+    }
+    k.boat(m,3,-1.7,-28,2.9,1.36,'#c65d49');
+    k.pennant(m,.55,deck,ship.z+.6,3.1,'#d36a52');
+    m.pole([ship.x+1,deck+.58,ship.z-2],[4.5,-1.35,-26.3],.062,'#ba9969',6);
     if(key==='cove'){
       beach(m,k);
       k.boat(m,-4,-2.6,-29,1.3,.83,'#e3a46a');

@@ -130,3 +130,16 @@
  .touch-ui .bt-hand{width:64%}.touch-ui .bt-tech{font-size:13px}
  .touch-ui .route-list,.touch-ui .jn-keys{grid-template-columns:1fr}
 }
+
+/* Ranch desk and activity sheets share the stage with the living partner. */
+#pane-wrap:has(.raising-card){justify-content:flex-start;background:linear-gradient(90deg,#183e456b,transparent 76%)}
+#pane.raising-card{width:min(44%,445px);margin:0;max-height:100%;overflow-y:auto}
+.raising-card.desk .close-pane,.raising-card.required-meal .close-pane{display:none}
+.raising-card .raising-name{font:700 24px var(--serif);margin:0}
+.raising-warning{padding:7px 10px;background:#f7ddad;border-left:3px solid #9e512c}
+.raising-card .route-card{padding:6px 10px}
+.touch-ui #pane.raising-card{width:min(48%,450px);overflow:hidden}
+@media(orientation:portrait) and (max-width:760px){
+ #pane-wrap:has(.raising-card){align-items:flex-end;background:linear-gradient(0deg,#173e4377,transparent 82%)}
+ #pane.raising-card,.touch-ui #pane.raising-card{width:100%;max-height:68%}
+}

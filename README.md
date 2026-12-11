@@ -4,6 +4,10 @@
 
 **[Play on GitHub Pages](https://efedmusiczb.github.io/RANCHER-FRONTIERS/)** · [Design and roadmap](DESIGN.md) · [Release history](CHANGELOG.md)
 
+## Ranch Life · RF-0.6.0
+
+Start at Mara’s table. Once your Mon has eaten, choose a drill, a rest week or a cup from the Ranch desk. Choose **Adventure** when you want to spend time together on foot. The Windlass gangway opens the passage chart. [Raising, travel and phone checks](RANCH-LIFE.md)
+
 ## Pocket Ranch · RF-0.5.0
 
 The phone Ranch desk puts weekly decisions first. Scroll long menus with Back always in reach. Check for a new release from Controls & sound between outings. [Phone playtest checklist](MOBILE.md#pocket-ranch-physical-check)
@@ -18,15 +22,15 @@ Start the month at Mara’s table, earn practice rights in Fernwake and Kilnstep
 
 ## Phone play
 
-Open the private HTTPS game on your phone. Tap the trail to walk, drag to look and tap a landmark to visit. In a duel, hold a distance control with your left thumb and tap a Technique with your right. The Home Screen edition can relaunch offline. [Phone access, installation and save transfer](MOBILE.md)
+Open the GitHub Pages game on your phone. Tap the trail to walk, drag to look and tap a landmark to visit. In a duel, hold a distance control with your left thumb and tap a Technique with your right. The Home Screen edition can relaunch offline. [Phone access, installation and save transfer](MOBILE.md)
 
 ## Play
 
 Download **[RANCHER_FRONTIERS.html](RANCHER_FRONTIERS.html)** and double-click it in a desktop browser with WebGL enabled. Firefox was tested from a cold start with networking turned off. The one HTML file contains the renderer, art, interface and synthesized score. Sound starts with your first interaction.
 
 1. Choose **Begin journey**. At the Shrine, preview Jell, Treecko or Suezo, or enter ten letters or digits of your own. Choose **Reveal inscription**, give the newborn a name and adopt.
-2. At the feed rail, share a honey pear. At the training yard, choose a drill and read the one-week forecast. You can also head straight to Kit at the practice rail. A loss there costs no weeks.
-3. Open the **Ranch desk** to act immediately, or choose **Walk to a landmark** to head there with your partner. On an outing, use the **route book**. Press **E** on arrival. The tide chart sends you to Brinewake Quay. Look up the side path when you hear the bell's second note.
+2. Choose your monthly breakfast. The crew always has kelp broth. Try a Capstan pull from **Train** to see your Mon’s POW change, or open **Practice with Kit** for a free spar.
+3. Choose **Adventure** to step out with your partner. Use the route book to find the Windlass gangway, board and choose Brinewake. Follow the side path when you hear the bell’s second note. Between encounters, **Field journal → Trail pack** shows your remaining LIFE and healing wraps.
 
 | Action | Keyboard and mouse | Standard controller |
 | --- | --- | --- |

@@ -64,3 +64,17 @@ test('a v1 career receives an empty homestead ledger and impossible moorings are
     assert.throws(()=>Career.parse(file));
   }
 });
+
+test('a cashless partner can always eat and the favorite bonus is limited to one serving',()=>{
+  const s=partner();s.coins=0;s.mon.temperament='Watchful';
+  assert.equal(Homesteads.mealDue(s),true);
+  assert.throws(()=>Homesteads.breakfast(s,'cakes'),/broth/);
+  assert.equal(s.homestead.meal,0);
+  const loyalty=s.mon.loyalty;
+  Homesteads.breakfast(s,'broth');
+  assert.equal(s.mon.loyalty,loyalty+1);
+  assert.equal(s.coins,0);
+  assert.equal(s.week,1);
+  assert.equal(Homesteads.mealDue(s),false);
+  assert.throws(()=>Homesteads.breakfast(s,'broth'));
+});

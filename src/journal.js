@@ -20,7 +20,7 @@ window.Journal = (() => {
   const badge = value => '<span class="jn-badge">'+esc(value)+'</span>';
   const state = () => App.state;
   const partner = () => state()?.mon;
-  const goBack = () => open("journal");
+  const goBack = () => App.mode==="ranch"&&!state().roaming&&!state().debug?App.ranchDesk():open("journal");
   const close = () => App.close();
   function present(title, eyebrow, body, actions=[], back=goBack) {
     App.panel({title, eyebrow, body:'<div class="jn">'+body+'</div>', actions, back});
@@ -129,6 +129,7 @@ window.Journal = (() => {
     const title = m ? esc(m.name) : "Open berth";
     const card='<div class="jn-id">'+(m?portraitBox():"")+'<div>'+badge("WEEK "+s.week)+'<h3>'+title+'</h3><p>'+esc(m?m.form+" · "+Career.condition(m):"Visit the Sealer’s Shrine to meet your partner.")+'</p><p>'+esc(s.rank)+' rank · '+esc(s.coins)+' coins</p></div></div>';
     present("Field journal","TRAVELLING RANCH",card,[
+      ...(s.trip?[nav("Trail pack","trailPack",s.trip.life+" / "+Career.maxLife(m)+" LIFE")]:[]),
       ...(m?[nav("Partner record","profile",m.stage),nav("Techniques","equipment","Four equipped slots")]:[]),
       nav("Encyclopedia","archive",s.discovered.length+" families met"),nav("Ranch album","album"),
       nav("Ranch commissions","projects"),nav("Save & transfer","saves"),nav("Controls & sound","settings")
@@ -164,18 +165,18 @@ window.Journal = (() => {
   function confirmDrill(stat, advanced) {
     const s=state(),m=partner(),f=Career.forecast(s,stat,advanced);
     const body=hint(m.name+" lines up at the rail.")+'<div class="jn-ledger">'+line(stat+" forecast",m.stats[stat]+" → "+Math.min(999,m.stats[stat]+f.gain))+line("Fatigue","+"+f.fatigue)+line("Stress","+"+f.stress)+line("Calendar","Week "+s.week+" → "+(s.week+1))+'</div>';
-    present(drills[stat][0],advanced?"ADVANCED DRILL":"STANDARD DRILL",body,[action("Train · 1 week",()=>run(()=>Career.train(s,stat,advanced),msg=>{if(!s.mon)return album();training(advanced,msg);})),action("Choose another drill",()=>training(advanced))],()=>training(advanced));
+    present(drills[stat][0],advanced?"ADVANCED DRILL":"STANDARD DRILL",body,[action("Train · 1 week",()=>run(()=>Career.train(s,stat,advanced),msg=>{if(!s.mon)return album();App.activityResult("train",stat,drills[stat][0],msg);})),action("Choose another drill",()=>training(advanced))],()=>training(advanced));
   }
   function rest(last="") {
     const s=state(),m=partner();if(!m)return journal();
     let body=last?'<p class="jn-result" role="status">'+esc(last)+'</p>':"";
     body+='<div class="jn-id">'+portraitBox()+'<div>'+badge(Career.condition(m))+'<h3>'+esc(m.name)+'</h3><p>'+esc(m.temperament)+' · '+esc(m.stage)+'</p></div></div>';
-    body+='<div class="jn-ledger">'+line("Fatigue · stress",m.fatigue+" · "+m.stress)+line("Meal",m.fedWeek===s.week?"Eaten this week":s.inventory.meal+" in storage")+line("Care",m.careWeek===s.week?"Responded this week":"Available this week")+'</div>';
+    body+='<div class="jn-ledger">'+line("Fatigue · stress",m.fatigue+" · "+m.stress)+line("Honey pear",m.fedWeek===s.week?"Enjoyed this week":s.inventory.meal+" in storage")+line("Care",m.careWeek===s.week?"Responded this week":"Available this week")+'</div>';
     if(m.event)body+=hint(m.event.text);
     const actions=[];
-    if(m.fedWeek!==s.week) actions.push(action("Offer a meal",()=>run(()=>Career.feed(s),rest),"From storage · free time"));
+    if(m.fedWeek!==s.week) actions.push(action("Offer a honey pear",()=>run(()=>Career.feed(s),rest),"From storage · free time"));
     if(m.careWeek!==s.week&&m.event)for(const response of ["praise","scold"])actions.push(action(response==="praise"?"Praise":"Scold",()=>run(()=>Career.care(s,response),rest),"Respond to this behavior"));
-    actions.push(action("Rest · 1 week",()=>careerPage("Turn in for the week",m.name+" will recover fatigue and stress. The calendar will advance from week "+s.week+" to "+(s.week+1)+".",[action("Commit to rest",()=>run(()=>Career.rest(s),msg=>s.mon?rest(msg):album())),action("Stay awake",()=>rest())],()=>rest())));
+    actions.push(action("Rest · 1 week",()=>careerPage("Turn in for the week",m.name+" will recover fatigue and stress. The calendar will advance from week "+s.week+" to "+(s.week+1)+".",[action("Commit to rest",()=>run(()=>Career.rest(s),msg=>s.mon?App.activityResult("rest",null,"A week at the bunks",msg):album())),action("Stay awake",()=>rest())],()=>rest())));
     actions.push(nav("Open storage","storage"));
     present("Bunk & mess","WEEK "+s.week,body,actions);drawPortrait(m);
   }
@@ -184,6 +185,19 @@ window.Journal = (() => {
     body+='<div class="jn-stock">'+Object.entries(Career.items).map(([id,item])=>'<button data-j="buy-'+esc(id)+'" class="jn-stock-row"><span><b>'+esc(item.name)+'</b><small>'+esc(item.description)+'</small></span><strong>'+esc(item.price)+' c</strong></button>').join("")+'</div>';
     present("Outfitter","RANCH STORES · "+s.coins+" COINS",body,[nav("Use an item","storage","Open your pack")]);
     Object.entries(Career.items).forEach(([id])=>handle("buy-"+id,()=>run(()=>Career.buy(s,id),shop)));
+  }
+  function trailPack(last="") {
+    const s=state(),m=partner();
+    if(!s.trip||!m)return journal();
+    const max=Career.maxLife(m);
+    const supplies=["salve","meal","tonic"];
+    const body=line(m.name+" · LIFE",s.trip.life+" / "+max)+hint(last||"Your partner carries this LIFE into the next encounter. Supplies take no weeks.");
+    const actions=supplies.map(id=>{
+      const item=Career.items[id];
+      return {...action(item.name+" ×"+s.inventory[id],()=>run(()=>id==="meal"?Career.feed(s):Career.use(s,id),trailPack),item.description),
+        disabled:!s.inventory[id]||(id==="salve"&&s.trip.life>=max)||(id==="meal"&&m.fedWeek===s.week)};
+    });
+    present("Trail pack","EXPEDITION SUPPLIES",body,actions);
   }
   function storage(last="") {
     const s=state();
@@ -299,7 +313,7 @@ window.Journal = (() => {
     body+='<label class="jn-select">Scenery detail<select id="jn-quality"><option value="high">Full effects</option><option value="balanced">Balanced</option><option value="low">Reduced effects</option></select></label>';
     const phone=document.documentElement.classList.contains('touch-ui');
     body+=hint(phone?"Tap ground to walk, drag to look, or tap a landmark to visit. Route book lists every destination. In a duel hold distance with one thumb and tap a Technique with the other.":"Walk with WASD or the left stick. Drag to orbit, or use the right stick. In a duel, approach or retreat to line up the four equipped Techniques.");
-    body+=hint('Pocket Ranch · RF-0.5.0');
+    body+=hint('Ranch Life · RF-0.6.0');
     if(window.PocketInstall)body+='<section class="jn-pocket"><h4>Home Screen & offline play</h4><p id="pocket-status" role="status"></p><button id="pocket-update" class="jn-btn" hidden>Save &amp; restart into update</button><button id="pocket-check" class="jn-btn">Check for update</button><p id="pocket-guide"></p><button id="pocket-install" class="jn-btn" hidden>Add to Home Screen</button></section>';
     body+='<details class="jn-mapkeys"><summary>Keyboard bindings</summary><div class="jn-keys">'+Object.entries(cfg.bindings||{}).map(([k,v])=>btn("bind-"+k,labels[k]||k,'<kbd>'+esc(v)+'</kbd>')).join("")+'</div></details>';
     body+='<details class="jn-mapkeys"><summary>Gamepad bindings</summary><div class="jn-keys">'+Object.entries(cfg.padBindings||{}).map(([k,v])=>'<label class="jn-select">'+esc(labels[k]||k)+'<select data-pad="'+esc(k)+'">'+padNames.map((name,i)=>'<option value="'+i+'" '+(i===v?"selected":"")+'>'+name+'</option>').join("")+'</select></label>').join("")+'</div></details>';
@@ -329,7 +343,7 @@ window.Journal = (() => {
     const body=Commissions.notes(state()).map(([name,line])=>'<h3>'+esc(name)+'</h3><p>'+esc(line)+'</p>').join('');
     present("Ranch commissions","THE WINDLASS",body,[action("Back to journal",()=>open("journal"))]);
   }
-  const pages={journal,projects,training:()=>training(),rest:()=>rest(),shop:()=>shop(),storage:()=>storage(),profile,equipment:()=>equipment(),archive:()=>archive(),album:()=>album(),saves,settings,
+  const pages={journal,trailPack,projects,training:()=>training(),rest:()=>rest(),shop:()=>shop(),storage:()=>storage(),profile,equipment:()=>equipment(),archive:()=>archive(),album:()=>album(),saves,settings,
     care:()=>rest(),encyclopedia:()=>archive(),food:()=>rest(),retirement:()=>album(),save:saves};
   function open(page="journal") {
     (pages[page]||journal)();

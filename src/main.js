@@ -79,19 +79,23 @@
     World.setQuality?.(settings.quality);
   }
   function hidePanel(){
-    $('#pane-wrap').hidden=true;$('#pane').replaceChildren();pageBack=null;held.clear();
+    World.endRaisingPerformance?.();
+    $('#hud').inert=false;$('#pane-wrap').hidden=true;$('#pane').replaceChildren();pageBack=null;held.clear();
   }
   function close(){
     hidePanel();
     if(mode==='battle') Battle.pause(false);
     if(mode==='shrine') { if(state.mon) scene('ranch'); else {title();return;} }
     if(mode==='title'){title();return;}
+    if(mode==='ranch'&&!state.mon)return Journal.open('album');
+    if(structuredRanch())return ranchDesk();
     $('#world').focus({preventScroll:true});hud();
   }
   function panel({title:heading,eyebrow='',body='',actions=[],back=close,variant='',wide=false}) {
+    World.endRaisingPerformance?.();
     held.clear();storeTrail();stopTravel();if(mode==='battle') Battle.pause(true);
     const pane=$('#pane');pane.className=variant || (wide?'wide':'');pageBack=back;
-    $('#pane-wrap').hidden=false;
+    $('#hud').inert=true;$('#pane-wrap').hidden=false;
     pane.innerHTML='<button type="button" class="close-pane" aria-label="Back">×</button><div class="pane-sheet"><p class="pane-kicker">'+esc(eyebrow)+'</p><h2 id="pane-title">'+esc(heading)+'</h2><div class="pane-body">'+body+'</div><div class="actions"></div></div>';
     pane.querySelector('.close-pane').onclick=()=>guard(back);
     const group=pane.querySelector('.actions');
@@ -115,6 +119,8 @@
     state=next;
     if(!state.mon) return shrine();
     scene(state.trip?state.region:'ranch',readTrail());
+    if(mode==='ranch'&&Homesteads.mealDue(state)&&!state.debug){state.roaming=false;return morning();}
+    if(structuredRanch())return ranchDesk();
     toast('Week '+state.week+' · '+state.mon.name+' is with you.');
   }
   function replaceState(next){state=next;try{localStorage.removeItem(trailKey());}catch{}lastTrail='';save();resume(next);}
@@ -140,8 +146,11 @@
         actions:[A('Adopt partner',()=>{
           if($('#inscription').value.trim().toUpperCase()!==code){$('#seed-error').textContent='Reveal this inscription before adopting.';return;}
           const returning=state.album.length>0;Career.adopt(state,code,$('#mon-name').value.trim()||p.form);save();scene('ranch');
-          if(returning){story('A new berth','Mara','Welcome aboard, '+state.mon.name+'. Your predecessors left us the tide charts and the drills. Now we get to find out how you like to travel.');return;}
-          panel({eyebrow:'Brinewake Quay · Chapter one',title:'A bell across the water',body:'<p>The ferry bell rings twice. Out by the slip, a great shellback throws its shoulder against the gate. Beside you, '+esc(state.mon.name)+' turns toward the sound.</p><div class="story-quote">“My brother has a ferry full of passengers. If that Mon won’t move, I’ll move it.”</div><p>Kit heads for the practice rail. Mara sets down two feed bowls. “Let your partner decide what that bell means first.”</p>',actions:[A('Meet Mara for breakfast',morning,'First of the month · free'),A('Step onto the Ranch',close)],back:close});GameAudio.sfx('bell');
+          if(Homesteads.mealDue(state)){
+            const welcome=returning?'Mara sets a place beside the tide charts your predecessors brought home.':'The ferry bell rings twice. A shellback shoulders the gate. “My brother has passengers aboard,” Kit says. “I’ll move it.” Mara sets down the bowls. “Let your partner listen first.”';
+            GameAudio.sfx('bell');morning(welcome);return;
+          }
+          story('A new berth','Mara','Welcome aboard, '+state.mon.name+'. Your predecessors left us the tide charts and the drills. Now we get to find out how you like to travel.');
         },'Together from week '+state.week)],back:()=>{if(state.album?.length){scene('ranch');}else title();}});
       function reveal(raw){
         const next=raw.trim().toUpperCase();
@@ -186,7 +195,7 @@
     if(!exploration()||!state)return;
     $('#place-kind').textContent=(state.debug?'SANDBOX · ':'')+(mode==='ranch'?'Travelling Ranch · '+locations[state.region]:'Field expedition');
     const home=mode==='ranch',h=state.homestead,m=state.mon;
-    $('#route').textContent=home?'Ranch desk':'Route book';
+    $('#route').textContent=home&&!state.roaming?'Ranch desk':'Route book';
     $('#morning').hidden=!home||!m;
     if(home&&m){
       const hungry=h.meal<Homesteads.month(state),tired=m.fatigue>=36;
@@ -195,44 +204,72 @@
     }
     $('#place').textContent=home?Moorings.names[h.home?'cove':state.region]:locations[mode];$('#week').textContent='Week '+String(state.week).padStart(2,'0');$('#coins').textContent=state.coins+' coins';
     $('#partner-name').textContent=state.mon?.name || 'Open berth';
-    $('#partner-condition').textContent=state.mon?state.mon.form+' · '+Career.condition(state.mon):'Visit the Shrine';
+    $('#partner-condition').textContent=state.mon?state.mon.form+' · '+(state.trip?state.trip.life+'/'+Career.maxLife(state.mon)+' LIFE':Career.condition(state.mon)):'Visit the Shrine';
     $('#objective span').textContent=objective()[0];
-    $('#world-controls').textContent=device==='touch'?'Tap ground to walk · Drag to look':device==='gamepad'?'Left stick  Walk   ·   Right stick  Look   ·   Confirm  Interact':'WASD  Walk   ·   Drag / ← →  Look   ·   Space  Jump   ·   E  Interact   ·   M  '+(home?'Ranch desk':'Route book');
+    $('#world-controls').textContent=device==='touch'?'Tap ground to walk · Drag to look':device==='gamepad'?'Left stick  Walk   ·   Right stick  Look   ·   Confirm  Interact':'WASD  Walk   ·   Drag / ← →  Look   ·   Space  Jump   ·   E  Interact   ·   M  '+(home&&!state.roaming?'Ranch desk':'Route book');
   }
   function visit(site){
     if(!exploration()||modal()||!site)return;
+    if(site.id==='companion')return companion();
     const p=World.position();
     if(Math.hypot(site.x-p.x,site.z-p.z)<=1.9){stopTravel();interact(site.id);return;}
     if(World.guide(site.id)){visitId=site.id;toast('Walking to '+site.name);}
     else toast('The way is blocked. Choose a closer point on the trail.');
   }
+  const structuredRanch=()=>mode==='ranch'&&state?.mon&&!state.roaming&&!state.debug;
+  function beginRoam(){
+    if(Homesteads.mealDue(state)&&!state.debug)return morning();
+    state.roaming=true;save();scene('ranch');toast('Explore together. Find the Windlass to set sail.');
+  }
+  function endRoam(){
+    if(state.trip)return pickup();
+    state.roaming=false;save();scene('ranch');ranchDesk();
+  }
   function ranchDesk(){
     const s=state,h=s.homestead,m=s.mon;
-    const labels={training:'Train',rest:'Rest, feed & care',shop:'Shop',map:'Go on an outing',rival:'Practice with Kit'};
-    const all=World.stations(),priority=['training','rest','shop','map'];
-    const sorted=[...priority.map(id=>all.find(p=>p.id===id)),...all.filter(p=>!priority.includes(p.id))];
-    const detail={training:'Five drills · 1 week',rest:'Care now · rest 1 week',shop:s.coins+' coins',map:'1 week on return'};
-    const card=p=>'<button class="route-card" data-route="'+esc(p.id)+'"><b>'+esc(labels[p.id]||p.name)+'</b>'+(detail[p.id]?'<small>'+esc(detail[p.id])+'</small>':'')+'</button>';
-    const condition=m?m.name+' · '+Career.condition(m)+' · Fatigue '+m.fatigue+'/100':'An open berth at the Shrine.';
-    panel({eyebrow:Moorings.names[h.home?'cove':s.region]+' · Week '+s.week,title:'Ranch desk',
-      body:'<p>'+esc(condition)+'</p><div class="route-list desk-priority">'+sorted.slice(0,4).map(card).join('')+'</div><div class="route-list desk-stations">'+sorted.slice(4).map(card).join('')+'</div>',
-      actions:[A('Monthly table & morning rounds',morning),A('Walk to a landmark',()=>routeBook(true))],wide:true});
-    document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{hidePanel();guard(()=>interact(el.dataset.route));});
+    if(!m)return shrine();
+    if(Homesteads.mealDue(s)&&!s.debug)return morning();
+    const tired=m.fatigue>=36;
+    const cards=[['training','Train','Five drills · 1 week'],['rest','Rest, feed & care',tired?'Mara recommends rest':'Bunks & treats'],
+      ['tournament','Compete',Career.entryRank(s)+' circuit'],['shop','Shop',s.coins+' coins'],['storage','Pack','Use supplies'],['profile','Partner record',m.stage],
+      ['rival','Practice with Kit','Free spar'],['journal','Field journal','Quests, saves & settings']];
+    const buttons=cards.map(([id,label,note])=>'<button class="route-card" data-route="'+id+'"><b>'+label+'</b><small>'+esc(note)+'</small></button>').join('');
+    panel({eyebrow:Moorings.names[h.home?'cove':s.region]+' · Month '+Homesteads.month(s)+' · Week '+s.week,title:'Ranch desk',variant:'raising-card desk',
+      body:'<h3 class="raising-name">'+esc(m.name)+'</h3><p>'+esc(m.form+' · '+Career.condition(m)+' · Fatigue '+m.fatigue+'/100')+'</p>'+
+        (tired?'<p class="raising-warning">Mara feels a tremor in those legs. A rest week will ease the strain.</p>':'')+'<div class="route-list">'+buttons+'</div>',
+      actions:[A('Adventure',beginRoam,'Explore the Ranch together'),A('Save & transfer',()=>Journal.open('saves')),A('Return to title',()=>{save();title();})],back:ranchDesk});
+    World.raisingPerformance?.('idle');
+    document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{const id=el.dataset.route;GameAudio.sfx('menu');guard(()=>id==='tournament'?tournament():id==='rival'?rival():Journal.open(id));});
   }
-  function morning(){
-    const s=state,h=s.homestead,m=s.mon;if(!m)return shrine();
-    const month=Homesteads.month(s),due=h.meal<month;
-    const observation=m.fatigue>=36?'Mara watches '+m.name+' put one foot down twice. “Give those legs a week off.” Fatigue '+m.fatigue+'/100.':m.name+' is up before the kettle boils. Mara leaves the stable door open.';
-    const serve=dish=>{const msg=Homesteads.breakfast(s,dish);save();GameAudio.sfx('feed');story('The first bowl','Mara',msg);};
-    const actions=due?[A('Ladle the kelp broth',()=>serve('broth'),'Fatigue −12 · crew provisions'),A('Share the honey cakes',()=>serve('cakes'),'Stress −9 · loyalty +3')]:[];
-    actions.push(A('Bunks & rest',()=>Journal.open('rest')),A('Back to the Ranch',close));
-    panel({eyebrow:'Month '+month+' · Week '+((s.week-1)%4+1)+' of 4',title:due?'Breakfast on the Windlass':'Morning rounds',
-      body:'<p>'+esc(observation)+'</p>'+(due?'<div class="story-quote">Mara rings the little spoon against the pot. Every bowl on deck is different. She turns yours toward your partner.</div><p>Choose this month’s breakfast. The crew covers the meal and the week stays open.</p>':'<p>The breakfast bowls are drying on the rail. Weekly treats are available at the bunks.</p>'),actions});
+  function activityResult(kind,stat,heading,msg){
+    if(!state.mon)return Journal.open('album');
+    const next=()=>Homesteads.mealDue(state)&&!state.debug?morning():ranchDesk();
+    panel({eyebrow:'Ranch log · Week '+state.week,title:heading,variant:'raising-card activity-result',body:'<p class="jn-result" role="status">'+esc(msg)+'</p>',
+      actions:[A('Begin week '+state.week,next,Homesteads.mealDue(state)?'Monthly breakfast':'Ranch desk')],back:next});
+    World.raisingPerformance?.(kind,stat);
+  }
+  function morning(introduction=''){
+    const s=state,m=s.mon;if(!m)return shrine();
+    const month=Homesteads.month(s),due=Homesteads.mealDue(s);
+    const serve=dish=>{
+      const msg=Homesteads.breakfast(s,dish);save();GameAudio.sfx('feed');
+      panel({eyebrow:m.name+' · Month '+month,title:'The first bowl',variant:'raising-card activity-result',body:'<p>'+esc(msg)+'</p>',
+        actions:[A('Begin the week',()=>structuredRanch()?ranchDesk():close(),'Calendar unchanged')],back:close});
+      World.raisingPerformance?.('meal');
+    };
+    const actions=due?Object.entries(Homesteads.meals).map(([id,d])=>{
+      const effects=[d.fatigue&&'Fatigue −'+d.fatigue,d.stress&&'stress −'+d.stress,d.loyalty&&'loyalty +'+d.loyalty].filter(Boolean);
+      const note=[d.price?d.price+' coins':'Crew provisions',...effects,m.temperament===d.favorite?'favorite · extra loyalty':''].filter(Boolean).join(' · ');
+      return {...A(d.label,()=>serve(id),note),disabled:s.coins<d.price};
+    }):[A('Bunks & rest',()=>Journal.open('rest')),A('Back to the Ranch',close)];
+    panel({eyebrow:'Month '+month+' · Week '+((s.week-1)%4+1)+' of 4 · '+s.coins+' coins',title:due?'Breakfast on the Windlass':'Morning rounds',variant:'raising-card'+(due?' required-meal':''),
+      body:(introduction?'<p>'+esc(introduction)+'</p>':'')+'<p>'+esc(due?'Mara rings a spoon against the pot. '+m.name+' finds its place beside you. Choose a bowl for the month.':m.fatigue>=36?'Mara recommends rest. Fatigue '+m.fatigue+'/100.':'This month’s bowls are drying on the rail. Honey pears are a supplementary treat.')+'</p>',actions,back:due?()=>{}:close});
+    World.raisingPerformance?.('idle');
   }
   function localPractice(onTrail=false){
     const s=state,t=Homesteads.schools[s.region];if(!t||s.homestead[s.region]!==3)return;
     panel({eyebrow:t.keeper+' · '+t.name,title:t.drill,body:'<p>'+esc(s.mon.name)+' has a place at the local practice. Gain up to '+t.gain+' '+t.stat+', take '+t.cost+' fatigue. '+(onTrail?'Return after practice. The outing adds 7 fatigue and uses one week in total.':'The drill uses one week.')+'</p>',
-      actions:[A('Train with '+t.keeper,()=>{const msg=Career.localDrill(s,onTrail);save();if(onTrail)scene('ranch');story(t.drill,t.keeper,msg);},'1 week'),A(onTrail?'Keep exploring':'Leave the week open',close)]});
+      actions:[A('Train with '+t.keeper,()=>{const msg=Career.localDrill(s,onTrail);save();if(onTrail)scene('ranch');activityResult('train',t.stat,t.drill,msg);},'1 week'),A(onTrail?'Keep exploring':'Leave the week open',close)]});
   }
   function basket(){
     const s=state,m=s.mon;if(!m)return shrine();
@@ -270,12 +307,12 @@
     panel({eyebrow:t.keeper,title:'Your place on the rail',body:'<p>'+esc(t.drill+' is yours. Join today’s practice here, or train from the Ranch desk while we are moored in this region.'+(s.region==='basin'?' Beyond the Amber Aqueduct, follow the blue shells northwest. Kit’s brother kept a second set of mooring ropes there.':''))+'</p>',actions:[A('Join local practice',()=>localPractice(true)),A('Keep exploring',close)]});
   }
   function routeBook(walk=false){
-    if(mode==='ranch'&&walk!==true)return ranchDesk();
+    if(structuredRanch())return ranchDesk();
 
     const points=World.stations().filter(p=>!p.secret), target=objective()[1];
     const cards=points.map(p=>'<button class="route-card" data-route="'+esc(p.id)+'"><b>'+(p.id===target?'◇ ':'')+esc(p.name)+'</b><small>'+esc(hints[p.id]||(p.id==='scout'?'Read the signal and take a dispatch':p.id.startsWith('post')?'Outer trail beacon':'Visit station'))+'</small></button>').join('');
     const routeHint=device==='touch'?'Tap a place to walk there and visit. Tap other ground to change course.':'Select a place to walk there with your partner. Move manually to leave the path.';
-    panel({eyebrow:locations[mode]+' · wayfinding',title:'Route book',wide:true,body:'<p>'+esc(objective()[0])+' '+routeHint+'</p><div class="route-list">'+cards+'</div>',actions:[A('Back to the trail',close),...(state.trip?[A('Signal for pickup',pickup,'Finish outing · 1 week')]:[])]});
+    panel({eyebrow:locations[mode]+' · wayfinding',title:'Route book',wide:true,body:'<p>'+esc(objective()[0])+' '+routeHint+'</p><div class="route-list">'+cards+'</div>',actions:[A('Back to the trail',close),...(mode==='ranch'?[A('Return to raising',endRoam,'No week cost')]:[]),...(state.trip?[A('Signal for pickup',pickup,'Finish outing · 1 week')]:[])]});
     document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{const id=el.dataset.route;close();aimId=id;
       const site=points.find(p=>p.id===id);
       if(device==='touch')visit(site);else {World.guide(id);toast('Walking to '+site.name);}
@@ -356,21 +393,56 @@
   function storyToCharter(){
     panel({eyebrow:'Bellmarket · Public hearing',title:'The second signature',body:'<p>Nera lays her forefinger on the date. “The tower said the canal was safe to close. I signed it. Ask the people who hauled the water.” A pilot in the gallery takes off his cap. Vale sets down the bell key.</p>',actions:[A('Set the terms of the charter',fieldClue),A('Take a moment outside',close)]});
   }
+  function atGangway(){
+    const p=World.position(),ship=World.stations().find(s=>s.id==='ship');
+    return mode==='ranch'&&(state.roaming||state.debug)&&ship&&Math.hypot(ship.x-p.x,ship.z-p.z)<=2.1;
+  }
   function map(){
-    const destination=locations[state.region];
-    const actions=[A('Set out for '+destination,()=>{Career.beginTrip(state);save();scene(state.region);toast('The expedition advances one week when you return.');},'1 week on return')];
-    for(const dest of Object.keys(Career.regions)){
-      if(dest!==state.region&&Career.accessible(state,dest))actions.push(A('Sail to '+locations[dest],()=>sail(dest),Career.regions[dest].water));
+    if(!atGangway()){
+      const ship=World.stations().find(s=>s.id==='ship');
+      return panel({eyebrow:'Pip · Departure chart',title:'Meet me at the gangway',body:'<p>The red sail is flying at the north edge of the yard. Pip is holding the plank for you.</p>',
+        actions:[A('Walk to the Windlass',()=>{close();visit(ship);}),A('Stay here',close)]});
     }
+    const actions=Object.keys(Career.regions).filter(dest=>Career.accessible(state,dest)).map(dest=>
+      A('Set out for '+locations[dest],()=>sail(dest),Career.regions[dest].water));
     if(state.homestead.cove)actions.push(A(state.homestead.home?'Return to the regional Ranch':'Moor at Stillwater Beach',()=>{
-      state.homestead.home=!state.homestead.home;save();scene('ranch');toast('The crew has moored at '+Moorings.names[state.homestead.home?'cove':state.region]+'.');
-    },'Free time · same outing chart'));
-    actions.push(A('Stay aboard',close));
-    panel({eyebrow:'Windlass · Tide chart',title:'Outings & passage',body:'<p>'+esc(Frontiers.sites[state.region]?'Three far beacons mark the outer trail. The signal keeper has a reading and a freight dispatch for your crew.':state.region==='coast'?'A blue pennant marks the path to the bell slip. The narrow step trail forks up to the overlook.':'Beyond the ferry bridge, the reed beds have gone quiet. Pip wants to find the cause.')+'</p><p>Visit a local school to earn its field practice. Come back safely at the landing whenever you like. Each outing, including an early return or a wild loss, costs one week in total.</p>',actions});
+      state.homestead.home=!state.homestead.home;save();scene('ranch');toast('Moored at '+Moorings.names[state.homestead.home?'cove':state.region]+'.');
+    },'Move the Ranch · no week cost'));
+    actions.push(A('Step off the gangway',close));
+    panel({eyebrow:'Windlass · Tide chart',title:'Choose a crossing',body:'<p>Pip lays the cleared charts across the hatch. Your partner puts one foot on the plank.</p><p>Bring trail supplies. LIFE carries through every fight and crossing until you come home. The whole outing costs one week on return.</p>',actions});
   }
   function sail(dest){
-    const msg=Career.travel(state,dest);state.homestead.home=false;save();scene('ranch');GameAudio.sfx('victory');
-    panel({eyebrow:'Ferry passage · '+locations[dest],title:Frontiers.sites[dest]?locations[dest]:dest==='forest'?'The green crossing':'Back to the salt air',body:'<p>'+esc(msg)+'</p><p>'+esc(Frontiers.sites[dest]?passages[dest]:dest==='forest'?'Pip leans over the rail as the red roofs disappear. Green trunks rise out of the tide. The Windlass carries your bunks, your crew and your partner into the reeds.':'Kit’s brother waves from the bell slip. The shellback basks under the silent horn.')+'</p>',actions:[A('Explore the Ranch',close),...(dest==='forest'&&!state.homestead.letter?[A('Read the letter with Kit',letter)]:[])]});
+    const crossing=!!state.trip;
+    if(!crossing&&!atGangway())return map();
+    if(crossing&&World.near()?.id!=='return')return toast('Meet Pip at the landing to change course.');
+    const previous=state.region;
+    if(crossing)Career.sail(state,dest);
+    else{Career.travel(state,dest);Career.beginTrip(state);}
+    if(previous!==dest)state.homestead.home=false;
+    save();scene(dest);GameAudio.sfx('discovery');
+    const arrival=passages[dest]||(dest==='forest'?'Tall alder crowns close over the water. Pip trails a hand in the green wake and listens for the reeds.':flag('boss')?'Kit’s brother waves from the bell slip. The shellback basks under the silent horn.':'A second note follows the harbor bell. Kit coils the line twice before she will let go.');
+    panel({eyebrow:'Windlass · '+locations[dest],title:'Landfall at '+locations[dest],body:'<p>'+esc(arrival)+'</p><p>'+esc(state.mon.name)+' is first down the plank.</p>',actions:[A('Step ashore',close),...(dest==='forest'&&!state.homestead.letter?[A('Read the letter with Kit',letter)]:[])]});
+  }
+  function landing(){
+    const others=Object.keys(Career.regions).filter(d=>d!==state.region&&Career.accessible(state,d));
+    panel({eyebrow:'Expedition · Landing',title:'Where to, Rancher?',body:'<p>The Windlass can bring you home or carry you onward. Your partner keeps its current LIFE between landings. Returning home closes the expedition and spends one week.</p>'+((state.trip?.dispatch===1||state.trip?.convoy)?'<p>Leaving this region closes the unfinished local assignment.</p>':''),
+      actions:[A('Finish expedition',()=>returnTrip(),'1 week'),...others.map(d=>A('Sail on to '+locations[d],()=>sail(d),'Same outing')),A('Keep exploring',close)]});
+  }
+  function companion(){
+    const m=state.mon;if(!m)return;
+    const name=m.name,condition=Career.condition(m);
+    const pet=m.temperament==='Bold'?'braces for one firm scratch, then shuffles closer for another.':m.temperament==='Curious'?'sniffs your fingertips, bumps your palm and bounces back.':'rests against your hand until you move first.';
+    const site=World.position();
+    const nearby=World.stations().filter(s=>!['return','wild','rival','boss'].includes(s.id))
+      .map(s=>({s,d:Math.hypot(s.x-site.x,s.z-site.z)})).filter(({s,d})=>d<=(s.secret?4:14)).sort((a,b)=>a.d-b.d)[0]?.s;
+    const reply=()=>{const f=Career.families.find(f=>f.name===m.family);story('A word between friends',name,
+      (m.fatigue>=55?name+' leans close and shuts both eyes while you speak. A quiet week sounds good.':(f?.description||name+' turns toward you.')+' At the sound of its name, it comes back to your side.')+(state.trip?' The landing is still behind you.':''));};
+    panel({eyebrow:'Trail companions · '+m.temperament,title:name,body:'<p>'+esc(m.form+' · '+condition)+'</p>',actions:[
+      A('Pet '+name,()=>{close();World.pet();GameAudio.sfx('menu');toast(name+' '+pet);}),
+      A('Talk to '+name,reply),
+      ...(World.canRide()?[A(World.mounted()?'Dismount':'Ride together',()=>{close();toast(World.toggleRide()?'You settle onto '+name+'’s back.':'You slide down beside '+name+'.');})]:[]),
+      ...(nearby?[A('Investigate nearby',()=>{close();World.investigate(nearby);aimId=nearby.id;toast(name+' noses toward '+nearby.name+'. Follow along and interact there.');},nearby.name)]:[]),
+      A('Open trail pack',()=>Journal.open(state.trip?'trailPack':'storage'),'Treats and supplies'),A('Keep walking',close)]});
   }
   function pickup(){
     const trip=state.trip;if(!trip)return;
@@ -379,7 +451,7 @@
   }
   function returnTrip(loss=false){
     const text=Career.endTrip(state);save();scene('ranch');
-    panel({eyebrow:'Ranch log · Week '+state.week,title:loss?'Home by the short trail':'Back aboard',body:'<p>'+esc(text)+'</p><p>'+esc(state.mon?(state.mon.name+' settles in beside the feed rail.'):'Mara saves the page in the Ranch album.')+'</p>',actions:[A('Back to the Ranch',close)]});
+    activityResult('idle',null,loss?'Home by the short trail':'Back aboard',text);
   }
   function rival(){
     const rematch=flag('echo')&&!flag('rematch');
@@ -410,7 +482,8 @@
   function scoutCard(kind){
     const o=Battle.opponent(kind,Career.entryRank(state)),stats=o.stats;
     const total=Object.values(stats).reduce((a,b)=>a+b,0),own=Object.values(state.mon.stats).reduce((a,b)=>a+b,0);
-    return '<div class="scout-line"><b>'+esc(o.name)+' · '+o.hp+' HP</b><span>'+Object.entries(stats).map(([k,v])=>k+' '+v).join(' · ')+'</span><small>Five-stat total '+total+' · '+esc(state.mon.name)+' '+own+'</small></div>';
+    const trail=state.trip?'<p>'+esc(state.mon.name)+' enters with '+state.trip.life+' / '+Career.maxLife(state.mon)+' LIFE. '+(state.trip.wildPrize?'The crew already collected this outing’s wild purse.':'The first wild victory this outing earns 8 coins.')+'</p>':'';
+    return trail+'<div class="scout-line"><b>'+esc(o.name)+' · '+o.hp+' HP</b><span>'+Object.entries(stats).map(([k,v])=>k+' '+v).join(' · ')+'</span><small>Five-stat total '+total+' · '+esc(state.mon.name)+' '+own+'</small></div>';
   }
   function tournament(){
     const rank=Career.entryRank(state),cup=Career.cups[rank];
@@ -466,7 +539,9 @@
   }
   function interact(id=World.near()?.id){
     if(!exploration()||modal())return;
-    if(!id)return toast('Walk to a station, or choose one in the route book.');
+    if(id==='companion')return companion();
+    if(!id)return toast('Move beside your partner or a landmark to interact.');
+    if(id==='ship')return map();
     if(['school','witness','seam'].includes(id))return fieldLesson(id);
     if(id==='basket')return basket();
     if(id==='kettle')return panel({eyebrow:'Stillwater Beach · Free time',title:'Two cups and a kettle',body:'<p>Kit sets the chipped cup on the driftwood and the little green one beside it. “He taught me the crossing here. Kept making the tea too strong.”</p>',actions:[
@@ -475,7 +550,7 @@
     if(homePages[id])return Journal.open(homePages[id]);
     if(['works','pool','net','nursery','wick','silk','roost','loft'].includes(id))return commissionStation(id);
     if(/^post[0-2]$/.test(id))return fieldPost(Number(id.slice(4)));
-    const handlers={crew,map,rival,boss,clue,scout,tournament,return:()=>panel({eyebrow:'Expedition · Landing',title:'Return aboard?',body:'<p>Finish this outing and record one week at the Ranch. Your discoveries travel with you.</p>',actions:[A('Finish expedition',()=>returnTrip(),'1 week'),A('Keep exploring',close)]}),shrine:()=>state.mon?panel({eyebrow:'Sealer’s Shrine',title:'The inscription rail',body:'<p>'+esc(state.mon.name)+' recognizes the light here. The field guide records the families you can summon.</p>',actions:[A('Read the Encyclopedia',()=>Journal.open('archive')),A('Visit the album',()=>Journal.open('album'))]}):shrine(),wild:()=>panel({eyebrow:'Trail encounter',title:Battle.opponent(mode==='coast'?'wild':mode).name+' on the path',body:scoutCard(mode==='coast'?'wild':mode)+'<p>'+esc(({coast:'Pebblekip scratches a patch of bare sand, then digs in for a close fight.',forest:'Mosswake circles the reed bed, keeping open water between you.',basin:'Cinderhide leans its weight into the next charge. Watch the feet.',ridge:'Frostwing glides backward along the shelf. Expect a gust from range.',market:'Pennant stamps twice. Kit recognizes that tell from the practice rail.'})[mode])+' There is room to walk around. An ordinary wild bout allows escape. A loss ends the outing and returns you safely to the Ranch.</p>',actions:[A('Accept the challenge',()=>startBattle(mode==='coast'?'wild':mode)),A('Walk around',close)]})};
+    const handlers={crew,map,rival,boss,clue,scout,tournament,return:landing,shrine:()=>state.mon?panel({eyebrow:'Sealer’s Shrine',title:'The inscription rail',body:'<p>'+esc(state.mon.name)+' recognizes the light here. The field guide records the families you can summon.</p>',actions:[A('Read the Encyclopedia',()=>Journal.open('archive')),A('Visit the album',()=>Journal.open('album'))]}):shrine(),wild:()=>panel({eyebrow:'Trail encounter',title:Battle.opponent(mode==='coast'?'wild':mode).name+' on the path',body:scoutCard(mode==='coast'?'wild':mode)+'<p>'+esc(({coast:'Pebblekip scratches a patch of bare sand, then digs in for a close fight.',forest:'Mosswake circles the reed bed, keeping open water between you.',basin:'Cinderhide leans its weight into the next charge. Watch the feet.',ridge:'Frostwing glides backward along the shelf. Expect a gust from range.',market:'Pennant stamps twice. Kit recognizes that tell from the practice rail.'})[mode])+' There is room to walk around. An ordinary wild bout allows escape. A loss ends the outing and returns you safely to the Ranch.</p>',actions:[A('Accept the challenge',()=>startBattle(mode==='coast'?'wild':mode)),A('Walk around',close)]})};
     handlers[id]?.();
   }
   function startBattle(kind,sandboxRank=null){
@@ -483,23 +558,31 @@
     const receipt=state.mon.id+'-'+Date.now().toString(36);
     const ordinary=['wild','forest','basin','ridge','market','escort','nightWatch'].includes(kind);
     const encounter=kind==='exhibition'?'tournament':kind==='escort'?state.region:['nightWatch','loftSpar'].includes(kind)?'watchwing':kind;
-    Battle.start({kind:encounter,exhibition:kind==='exhibition',rank:state.debug&&sandboxRank?sandboxRank:Career.entryRank(state),mon:state.mon,host:$('#battle-host'),onEnd:out=>{
+    const trailFight=!!state.trip&&(ordinary||kind==='boss'||kind==='warden');
+    const outing=trailFight?state.trip:null;
+    const saveDamage=outing?life=>{
+      outing.life=life;
+      save();
+    }:null;
+    Battle.start({kind:encounter,initialLife:outing?.life,onDamage:saveDamage,exhibition:kind==='exhibition',rank:state.debug&&sandboxRank?sandboxRank:Career.entryRank(state),mon:state.mon,host:$('#battle-host'),onEnd:out=>{
       const result=out.outcome==='draw'?'tie':out.outcome;
       if(kind==='exhibition'){
         scene('ranch',pose);
         return panel({eyebrow:'Cup pavilion · Free exhibition',title:'Scouting notes',body:'<p>'+esc(out.summary)+'</p><p>'+esc(Career.cups[Career.entryRank(state)].scout)+'</p>',actions:[A('Review cup entry',tournament),A('Back to the Ranch',close)]});
       }
       const resultText=Career.battleResult(state,kind==='loftSpar'?'fieldwork':ordinary?'wild':kind,result,receipt);
-      const sentHome=!out.win&&result==='loss'&&ordinary&&state.trip;
+      if(trailFight)state.trip.life=out.life;
+      const sentHome=trailFight&&result==='loss';
       if(kind==='escort'&&out.win&&state.trip)state.trip.courierWin=true;
       const roost=kind==='nightWatch'&&out.win?Commissions.act(state,'watchBout'):'';
       const extra=sentHome?Career.endTrip(state):'';
       save();scene(sentHome?'ranch':battleFrom,sentHome?null:pose);GameAudio.sfx(out.win?'victory':'loss');
       let body='<p>'+esc(resultText)+'</p><p>'+esc(out.summary)+'</p>';
+      if(trailFight&&!sentHome)body+='<p>Trail LIFE '+state.trip.life+' / '+Career.maxLife(state.mon)+'. Tideleaf wraps restore LIFE between encounters.</p>';
       if(roost)body+='<p>'+esc(roost)+' Return to the shipyard to build the Lantern Loft.</p>';
       if(extra)body+='<p>'+esc(extra)+'</p>';
       let heading=out.win?'Victory on the deck':out.outcome==='escape'?'Called back safely':out.outcome==='draw'?'An even match':'Time to regroup';
-      let actions=[A('Back to the trail',close)];
+      let actions=[A(sentHome?'Back to the Ranch':'Back to the trail',close)];
       if(kind==='boss'&&out.win){
         heading='The ferry bell rings true';
         body+='<p>Kit lifts the brass sleeve free. The second note dies. Tollback eases into the shallows, and the first ferry slips past its shoulder.</p><div class="story-quote">“My brother always rang once to say hello. They taught it to be afraid of the answer.” — Kit</div><p>The sleeve carries an Office of Tides seal. Pip spots the same mark on cargo bound for Fernwake. Passage is open at the outing chart.</p>';
@@ -556,7 +639,7 @@
     save();
   }
   function pauseExplore(){
-    panel({eyebrow:'Windlass · Travel desk',title:'Journey menu',body:'<p>Week '+state.week+' · '+esc(locations[mode])+'</p>',actions:[A('Resume walking',close),A('Open field journal',()=>Journal.open('journal')),A('Save & transfer',()=>Journal.open('saves')),A('Controls & sound',()=>Journal.open('settings')),...(state.debug?[A('Sandbox bench',sandbox)]:[]),A('Return to title',()=>{save();title();})]});
+    panel({eyebrow:'Windlass · Travel desk',title:'Journey menu',body:'<p>Week '+state.week+' · '+esc(locations[mode])+'</p>',actions:[A('Resume walking',close),...(mode==='ranch'?[A('Return to raising',endRoam,'No week cost')]:[]),A('Open field journal',()=>Journal.open('journal')),A('Save & transfer',()=>Journal.open('saves')),A('Controls & sound',()=>Journal.open('settings')),...(state.debug?[A('Sandbox bench',sandbox)]:[]),A('Return to title',()=>{save();title();})]});
   }
   function focusMove(amount){
     const root=modal()?$('#pane'):$('#title-host');
@@ -663,6 +746,7 @@
   function frame(time){
     raf=0;if(document.hidden)return;
     raf=requestAnimationFrame(frame);
+    if(structuredRanch()&&!modal())ranchDesk();
     const on=!modal(),size=canvas.clientWidth+'x'+canvas.clientHeight;
     const interval=touch?(on||mode==='shrine'?1000/30:1000/12):0;
     if(size===lastViewport&&lastPaint&&time-lastPaint+.8<interval)return;
@@ -699,7 +783,7 @@
   $('#objective').onclick=$('#route').onclick=routeBook;$('#openJournal').onclick=$('#menu').onclick=()=>Journal.open('journal');
   $('#jump-touch').onclick=()=>{jump=true;};$('#center-touch').onclick=()=>{recenter=true;};
   $('#travel-menu').onclick=pauseExplore;$('#morning').onclick=morning;
-  window.App={prepareUpdate,get state(){return state;},get mode(){return mode;},get inTitle(){return mode==='title';},settings,applySettings,save,scene,panel,title,toast,close,morning,localPractice,prompt,pauseBattle,replaceState,adopt:shrine};
+  window.App={prepareUpdate,get state(){return state;},get mode(){return mode;},get inTitle(){return mode==='title';},settings,applySettings,save,scene,panel,title,toast,close,morning,beginRoam,ranchDesk,activityResult,localPractice,prompt,pauseBattle,replaceState,adopt:shrine};
   try{World.init(canvas);applySettings();title();wake();}
   catch(error){panel({eyebrow:'Startup',title:'The game could not start',body:'<p>'+esc(error.message)+'</p>',actions:[A('Retry',()=>location.reload())]});console.error(error);}
 })();

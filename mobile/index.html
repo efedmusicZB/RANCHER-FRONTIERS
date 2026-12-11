@@ -355,6 +355,19 @@
  .touch-ui .bt-hand{width:64%}.touch-ui .bt-tech{font-size:13px}
  .touch-ui .route-list,.touch-ui .jn-keys{grid-template-columns:1fr}
 }
+
+/* Ranch desk and activity sheets share the stage with the living partner. */
+#pane-wrap:has(.raising-card){justify-content:flex-start;background:linear-gradient(90deg,#183e456b,transparent 76%)}
+#pane.raising-card{width:min(44%,445px);margin:0;max-height:100%;overflow-y:auto}
+.raising-card.desk .close-pane,.raising-card.required-meal .close-pane{display:none}
+.raising-card .raising-name{font:700 24px var(--serif);margin:0}
+.raising-warning{padding:7px 10px;background:#f7ddad;border-left:3px solid #9e512c}
+.raising-card .route-card{padding:6px 10px}
+.touch-ui #pane.raising-card{width:min(48%,450px);overflow:hidden}
+@media(orientation:portrait) and (max-width:760px){
+ #pane-wrap:has(.raising-card){align-items:flex-end;background:linear-gradient(0deg,#173e4377,transparent 82%)}
+ #pane.raising-card,.touch-ui #pane.raising-card{width:100%;max-height:68%}
+}
 </style>
 <meta name="application-name" content="Rancher Frontiers">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -446,13 +459,26 @@ const Homesteads=(()=>{
     if(h.home&&!h.cove||h.cove&&(h.forest!==3||h.basin!==3))throw Error('Incomplete beach chart.');
     return h;
   }
+  const meals={
+    broth:{label:'Ladle the kelp broth',price:0,fatigue:12,stress:0,loyalty:0,favorite:'Watchful',
+      reaction:'waits for the steam to curl away, then blows bubbles into the broth.'},
+    cakes:{label:'Share the honey cakes',price:4,fatigue:0,stress:9,loyalty:3,favorite:'Curious',
+      reaction:'nudges the last honey cake toward your hand. You split it on the rail.'},
+    hash:{label:'Serve the capstan hash',price:7,fatigue:8,stress:6,loyalty:2,favorite:'Bold',
+      reaction:'braces the bowl with one foot and scrapes up every crisp edge.'}
+  };
+  const mealDue=s=>!!s?.mon&&!s.trip&&s.homestead.meal<month(s);
   function breakfast(s,dish){
-    const h=s.homestead,m=s.mon;
-    if(!m||s.trip||h.meal===month(s)||!['broth','cakes'].includes(dish))throw Error('The monthly table is closed.');
-    h.meal=month(s);
-    if(dish==='broth'){m.fatigue=Math.max(0,m.fatigue-12);return m.name+' blows bubbles in the broth before licking the bowl clean. Fatigue eased by up to 12.';}
-    m.stress=Math.max(0,m.stress-9);m.loyalty=Math.min(100,m.loyalty+3);
-    return m.name+' noses the last cake toward your hand. You split it. Stress eased by up to 9 and loyalty rose by up to 3.';
+    const m=s.mon,meal=Object.hasOwn(meals,dish)&&meals[dish];
+    if(!mealDue(s)||!meal)throw Error('The monthly table is closed.');
+    if(s.coins<meal.price)throw Error('The crew always has kelp broth on the stove.');
+    const favorite=m.temperament===meal.favorite;
+    const fatigue=Math.min(m.fatigue,meal.fatigue),stress=Math.min(m.stress,meal.stress);
+    const trust=Math.min(100-m.loyalty,meal.loyalty+(favorite?1:0));
+    s.coins-=meal.price;s.homestead.meal=month(s);
+    m.fatigue-=fatigue;m.stress-=stress;m.loyalty+=trust;
+    const change=[fatigue&&'Fatigue −'+fatigue,stress&&'stress −'+stress,trust&&'loyalty +'+trust].filter(Boolean).join(' · ');
+    return m.name+' '+meal.reaction+(favorite?' It holds the empty bowl up for seconds.':'')+' '+(change||'Well fed for the month')+'.';
   }
   function lesson(s,act,choice){
     const h=s.homestead,key=s.region,t=schools[key];
@@ -465,7 +491,7 @@ const Homesteads=(()=>{
     }
     throw Error('That field lesson is already recorded.');
   }
-  return {schools,blank,month,read,breakfast,lesson};
+  return {schools,blank,month,read,meals,mealDue,breakfast,lesson};
 })();
 if(typeof module==='object'&&module.exports)module.exports=Homesteads;
 
@@ -686,8 +712,11 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
     const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     return Array.from({length:10},()=>alphabet[Math.floor(Math.random()*36)]).join('');
   }
+  const endurance={base:70,perLif:.85,wrap:45};
+  function maxLife(mon){return Math.round(endurance.base+mon.stats.LIF*endurance.perLif);}
   const items={
-    meal:{name:'Honey pear',price:4,description:'One meal this week. Relieves 8 fatigue and adds 3 loyalty.'},
+    salve:{name:'Tideleaf wrap',price:6,description:'Restore up to '+endurance.wrap+' LIFE between field bouts. No week cost.'},
+    meal:{name:'Honey pear',price:4,description:'One supplementary treat each week. Relieves 8 fatigue and adds 3 loyalty.'},
     tonic:{name:'Bitterleaf tonic',price:8,description:'Relieves 18 fatigue and 5 stress immediately.'},
     charm:{name:'Braided lead',price:18,description:'Equip for +10 DEF. Stays with the ranch when a Mon retires.'}
   };
@@ -723,8 +752,8 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
   }
   const flags=['practice','echo','rematch','boss','forest','tournament','charter'];
   function newGame(debug=false){
-    return {version:VERSION,debug:debug===true,week:1,region:'coast',rank:'E',coins:32,mon:null,
-      flags:Object.fromEntries(flags.map(k=>[k,false])),inventory:{meal:2,tonic:1,charm:0},
+    return {version:VERSION,debug:debug===true,week:1,region:'coast',roaming:false,rank:'E',coins:32,mon:null,
+      flags:Object.fromEntries(flags.map(k=>[k,false])),inventory:{meal:2,tonic:1,charm:0,salve:1},
       atlasSeed:0,deliveries:0,projects:commissions.blank(),homestead:homes.blank(),surveys:{},album:[],discovered:[],forms:[],trip:null,tripNumber:0,lastBout:null};
   }
   function uniqueID(){
@@ -760,11 +789,12 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
   function retire(s,reason='retired'){
     const m=atHome(s);
     s.album.push({id:m.id,name:m.name,family:m.family,form:m.form,age:m.age,wins:m.wins,losses:m.losses,week:s.week,reason:reason==='lifespan'?'lifespan':'retired'});
-    s.mon=null;
+    s.mon=null;s.roaming=false;
     return m.name+' rests their head against your hand one last time by the paddock gate. Their portrait joins the Ranch album. Every successor can use advanced drills.';
   }
   function week(s,action){
     const m=partner(s);
+    s.roaming=false;
     s.week++; m.age++; m.stage=stage(m);
     record(s,action);
     let result=' Week '+s.week+' begins.';
@@ -808,7 +838,7 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
     return m.name+' slept through the tide. Fatigue '+before+' → '+m.fatigue+'.'+week(s,'Rested by the paddock.');
   }
   function feed(s){
-    const m=atHome(s);
+    const m=partner(s);
     check(m.fedWeek!==s.week,'Your partner has already eaten this week.');
     check(s.inventory.meal>0,'Pick up a honey pear at the shop.');
     s.inventory.meal--; m.fedWeek=s.week; m.fatigue=cap(m.fatigue-8);m.loyalty=cap(m.loyalty+3);
@@ -829,7 +859,14 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
   }
   function use(s,id){
     if(id==='meal')return feed(s);
-    const m=atHome(s);check(Object.hasOwn(items,id)&&s.inventory[id]>0,'Your storage holds none of that item.');
+    const m=id==='charm'?atHome(s):partner(s);check(Object.hasOwn(items,id)&&s.inventory[id]>0,'Your storage holds none of that item.');
+    if(id==='salve'){
+      check(s.trip,'Pack your wraps for the trail. Your partner departs with full LIFE.');
+      const before=s.trip.life,limit=maxLife(m);
+      check(before<limit,'Your partner already has full LIFE.');
+      s.inventory.salve--;s.trip.life=Math.min(limit,before+endurance.wrap);
+      return m.name+' settles as you tie the wrap. LIFE '+before+' → '+s.trip.life+' / '+limit+'.';
+    }
     if(id==='charm'){
       check(!m.gear,'Already wearing the braided lead.');
       const gain=Math.min(10,999-m.stats.DEF);
@@ -841,12 +878,12 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
   }
   function beginTrip(s){
     atHome(s);
-    s.trip={id:++s.tripNumber,region:s.region,week:s.week,wildPrize:false,reading:false,dispatch:0,courierWin:false};
+    s.trip={id:++s.tripNumber,region:s.region,life:maxLife(s.mon),week:s.week,wildPrize:false,reading:false,dispatch:0,courierWin:false};
     return 'Outing opened. Return safely whenever you like; the entire trip costs one week on return.';
   }
   function endTrip(s){
     check(s.trip,'You are already home.');const m=partner(s);
-    s.trip=null;m.fatigue=cap(m.fatigue+7);m.loyalty=cap(m.loyalty+1);
+    s.trip=null;s.roaming=false;m.fatigue=cap(m.fatigue+7);m.loyalty=cap(m.loyalty+1);
     m.event={kind:'effort',text:'Your partner waits by the gate until the whole crew is home.'};
     return 'Back at the Ranch. The outing used one week; fatigue +7.'+week(s,'Returned with the travelling Ranch.');
   }
@@ -864,9 +901,21 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
     record(s,'Traced the relay cable into the Rainwood.');
     return 'The relay cable runs into these roots. Someone marked it for collection. You recover two bitterleaf tonics and 16 coins.';
   }
-  function travel(s,region){
-    atHome(s);check(Object.hasOwn(regions,region),'Unknown destination.');
+  function checkPort(s,region){
+    check(Object.hasOwn(regions,region),'Unknown destination.');
     check(accessible(s,region),region==='forest'?'Calm the harbor guardian to restart the ferry.':'The crew needs a new chart for this crossing.');
+  }
+  function sail(s,region){
+    check(s.trip,'Begin an outing before sailing on.');checkPort(s,region);
+    check(s.region!==region,'You are already at this landing.');
+    // Completed freight and wild purses belong to the whole outing. Local clues are found ashore.
+    s.trip.region=s.region=region;s.trip.reading=false;s.trip.courierWin=false;delete s.trip.convoy;
+    if(s.trip.dispatch===1)s.trip.dispatch=0;
+    s.homestead.home=false;
+    return 'Landfall at '+regions[region].name+'. '+s.mon.name+' has '+s.trip.life+' / '+maxLife(s.mon)+' LIFE.';
+  }
+  function travel(s,region){
+    atHome(s);checkPort(s,region);
     s.region=region;return 'The Windlass docks at '+regions[region].name+'. '+s.mon.name+' steps onto the landing.';
   }
   function surveyMark(s){
@@ -1031,6 +1080,7 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
     check(raw.debug===(debug===true),'Career and sandbox files must be opened in their own mode.');
     const s=newGame(debug);
     s.atlasSeed=raw.atlasSeed??(raw.mon?hash('windlass/atlas/'+raw.mon.code)||1:0);
+    need(raw.roaming===undefined||typeof raw.roaming==='boolean');s.roaming=raw.roaming??false;
     s.deliveries=raw.deliveries??0;
     need(integer(s.atlasSeed,0,4294967295)&&integer(s.deliveries,0,9999999));
     need(integer(raw.week,1,9999999)&&integer(raw.coins,0,99999999)&&Object.hasOwn(regions,raw.region)&&ranks.includes(raw.rank));
@@ -1043,7 +1093,10 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
     for(const [region,choice] of Object.entries(surveys)){need(Object.hasOwn(surveyChoices,region)&&surveyChoices[region].includes(choice));s.surveys[region]=choice;}
     need((!s.surveys.basin||s.flags.forest)&&(!s.surveys.ridge||s.surveys.basin)&&(!s.flags.charter||s.surveys.ridge)&&(!s.surveys.market||s.flags.charter)&&accessible(s,s.region));
     need((!s.flags.rematch||s.flags.echo)&&(!s.flags.boss||s.flags.rematch)&&(s.region!=='forest'||s.flags.boss)&&(!s.flags.forest||s.flags.boss)&&((s.rank!=='E')===s.flags.tournament));
-    for(const k of Object.keys(items)){need(integer(raw.inventory?.[k],0,9999999));s.inventory[k]=raw.inventory[k];}
+    for(const k of Object.keys(items)){
+      const value=k==='salve'&&raw.inventory?.salve===undefined?0:raw.inventory?.[k];
+      need(integer(value,0,9999999));s.inventory[k]=value;
+    }
     need(validSet(raw.discovered,names)&&validSet(raw.forms,formNames));
     s.discovered=[...raw.discovered];s.forms=[...raw.forms];
     need(Array.isArray(raw.album)&&raw.album.length<=20000);
@@ -1067,7 +1120,8 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
       const t=raw.trip;need(!!s.mon&&object(t)&&t.id===s.tripNumber&&t.id>0&&t.region===s.region&&t.week===s.week&&typeof t.wildPrize==='boolean');
       need(t.reading===undefined||typeof t.reading==='boolean');
       need(integer(t.dispatch??0,0,2)&&(t.courierWin===undefined||typeof t.courierWin==='boolean'));
-      s.trip={id:t.id,region:t.region,week:t.week,wildPrize:t.wildPrize,reading:t.reading??false,dispatch:t.dispatch??0,courierWin:t.courierWin??false};
+      const life=t.life===undefined?maxLife(s.mon):t.life;need(integer(life,1,maxLife(s.mon)));
+      s.trip={id:t.id,region:t.region,life,week:t.week,wildPrize:t.wildPrize,reading:t.reading??false,dispatch:t.dispatch??0,courierWin:t.courierWin??false};
       if(t.convoy!==undefined){
         need(t.region==='ridge'&&s.trip.reading&&!s.surveys.ridge&&crossing.valid(t.convoy)&&!(t.convoy.mail===2&&t.convoy.timber===2));
         const {signal,mail,timber,pocket}=t.convoy;s.trip.convoy={signal,mail,timber,pocket};
@@ -1089,7 +1143,7 @@ if(typeof module==='object'&&module.exports)module.exports=Homesteads;
     catch{throw new Error('Browser storage unavailable. Use manual JSON export this session.');}
     return data===null?null:parse(data,debug);
   }
-  const api={VERSION,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,convoySignal,witnessCase,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
+  const api={VERSION,maxLife,sail,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,convoySignal,witnessCase,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
   root.Career=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
@@ -1110,19 +1164,25 @@ window.Models = (() => {
     m.tri(tip,l,spine,color);m.tri(l,base,spine,color);
     m.tri(base,l,tip,color);m.tri(base,tip,r,lining);
   }
-  function person(m,x,y,z,angle,scale,coat='#388b85',gait=0,moving=false) {
+  function person(m,x,y,z,angle,scale,coat='#388b85',gait=0,moving=false,riding=false,gesture=null) {
     const previous=m.pose,material=m.material,stride=moving ? .21*wave(gait):0;
     m.material=4;
     m.at(x,y+(moving?.038*Math.abs(wave(gait)):0),z,angle,scale);
     // Cuffed trousers, hiking boots, canvas jacket, belt and brass buckle.
     for(const j of [-1,1]){
       const foot=j*stride, lift=moving?Math.max(0,-j*Math.cos(gait))*.07:0;
-      m.pole([j*.135,.7,0],[j*.14,.20+lift,foot],.105,'#435568',6,.09);
-      m.blob(j*.14,.13+lift,foot+.048,.117,.13,.178,sole,7,3);
-      m.blob(j*.14,.053+lift,foot+.058,.121,.042,.178,'#342f34',7,2);
-      m.pole([j*.235,1.16,0],[j*.29,.90,-foot*.74],.094,coat,6,.086);
-      m.pole([j*.29,.9,-foot*.74],[j*.28,.76,-foot*.95+.055],.067,skin,6,.06);
-      m.blob(j*.28,.757,-foot*.95+.055,.071,.079,.069,skin,6,3);
+      if(riding){
+        m.pole([j*.135,.70,0],[j*.37,.55,.16],.109,'#435568',7);
+        m.pole([j*.37,.55,.16],[j*.43,.22,.09],.095,'#435568',7);
+      }else m.pole([j*.135,.7,0],[j*.14,.20+lift,foot],.105,'#435568',6,.09);
+      m.blob(j*(riding?.43:.14),.13+lift,foot+(riding?.14:.048),.117,.13,.178,sole,7,3);
+      m.blob(j*(riding?.43:.14),.053+lift,foot+(riding?.15:.058),.121,.042,.178,'#342f34',7,2);
+      const cue=(gesture?.frame||0)/8;
+      const elbow=[j*(.29+.10*cue),.90+.19*cue,-foot*.74+.14*cue];
+      const hand=[j*(.28+.065*cue),.757+.52*cue,-foot*.95+.055+.23*cue];
+      m.pole([j*.235,1.16,0],elbow,.094,coat,6,.086);
+      m.pole(elbow,hand,.067,skin,6,.06);
+      m.blob(...hand,.071,.079,.069,skin,6,3);
     }
     m.tube(0,.63,0,.22,.25,.55,coat,7,.15);
     m.tube(0,.67,0,.225,.226,.075,sole,7,.15);
@@ -2805,6 +2865,15 @@ const Moorings=(()=>{
     m.tube(basket.x+.55,by+.1,basket.z,.32,.45,.41,'#a98151',10);
     m.tube(basket.x+.55,by+.5,basket.z,.4,.4,.05,'#e6bd7a',10);
     m.blob(basket.x+.15,by+.17,basket.z+.36,.12,.12,.15,'#cd9664',7,3);
+    const ship=at('ship'),deck=h(ship.x,ship.z)+.13;
+    for(let i=0;i<12;i++){
+      const z=ship.z+.8-i*.52,y=deck-i*.045;
+      m.box(ship.x,y,z,2.6,.12,.49,i%3?'#ad8059':'#d5a976');
+      if(i%4===0)for(const side of [-1,1])m.tube(ship.x+side*1.12,y-3.9,z,.13,.13,4.5,'#745d50',7);
+    }
+    k.boat(m,3,-1.7,-28,2.9,1.36,'#c65d49');
+    k.pennant(m,.55,deck,ship.z+.6,3.1,'#d36a52');
+    m.pole([ship.x+1,deck+.58,ship.z-2],[4.5,-1.35,-26.3],.062,'#ba9969',6);
     if(key==='cove'){
       beach(m,k);
       k.boat(m,-4,-2.6,-29,1.3,.83,'#e3a46a');
@@ -2814,6 +2883,104 @@ const Moorings=(()=>{
     }
   }
   return {plans,names,draw};
+})();
+
+;
+// Short ranch performances. All time here is visual and never advances the career.
+const RaisingArt = (() => {
+  const cycle = Math.PI * 2;
+  const clamp = value => Math.max(0, Math.min(1, value));
+  const smooth = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
+  const pulse = (t, start, length) => Math.sin(Math.PI * clamp((t - start) / length));
+  const neutral = () => ({scaleX:1,scaleY:1,scaleZ:1,pitch:0,roll:0});
+
+  function pose(kind, stat, elapsed, temperament) {
+    const t = Math.min(elapsed, 2.8), breath = Math.sin(elapsed * 2.1);
+    const mon = neutral(), coach = neutral();
+    let x=0, y=0, yaw=-.43, stride=elapsed, moving=false, cheer=0, gesture=null, impact=0;
+    if (kind === 'meal') {
+      const dip=pulse(t,.18,.69)+pulse(t,1.03,.69);
+      mon.pitch=dip*.49;
+      mon.scaleY=1-.14*dip;
+      x=-.09*dip;
+      cheer=.56*pulse(t,.02,1.65);
+      y=.16*pulse(t,1.9,.62);
+    } else if (kind === 'rest') {
+      const settle=smooth(t/.78);
+      mon.scaleY=1-settle*.30+.025*breath;
+      mon.scaleX=1+.09*settle;
+      mon.roll=-.15*settle;
+      coach.pitch=.16*settle;
+      cheer=.24*settle;
+    } else if (kind === 'train') {
+      const effort=pulse(t,.46,.80)+pulse(t,1.53,.80);
+      const contact=pulse(t,.96,.36)+pulse(t,2.03,.36);
+      cheer=pulse(t,.08,.72)+pulse(t,1.21,.72);
+      yaw=-.93;
+      if(stat==='POW'){
+        x=.25*effort; mon.pitch=-effort*.19; impact=contact;
+        gesture={clip:'shove',frame:Math.round(effort*8)};
+      } else if(stat==='INT'){
+        mon.roll=.14*effort; y=.09*effort; impact=contact;
+        gesture={clip:'echo',frame:Math.round(effort*8)};
+      } else if(stat==='DEF'){
+        mon.scaleY=1-.24*effort;mon.scaleX=1+.15*effort;
+        gesture={clip:'brace',frame:Math.round(effort*8)};impact=contact;
+      } else {
+        moving=t<2.48;stride=t*(stat==='SPD'?15:10);
+        y=effort*(stat==='SPD'?.22:.47);
+        x=-.30*Math.sin(t*cycle)*pulse(t,0,2.48);
+        mon.pitch=effort*.16;
+      }
+    } else {
+      mon.roll=.025*breath;
+      yaw+=Math.sin(elapsed*.6)*.12;
+      if(temperament==='Bold')mon.pitch=.045;
+      cheer=.30*pulse(elapsed%6,2,1.1);
+    }
+    return {mon,coach,x,y,yaw,stride,moving,gesture,impact,cheer};
+  }
+
+  function props(m,kind,stat) {
+    if(kind==='meal'){
+      m.tube(0,0,0,.21,.36,.20,'#b15b43',12);
+      m.tube(0,.18,0,.37,.37,.06,'#efbd73',12);
+      for(const [x,z,r,c] of [[-.11,.04,.12,'#ed9455'],[.10,.07,.11,'#efbc64'],[.02,-.10,.13,'#8da458']])
+        m.blob(x,.25,z,r,r*.88,r,c,7,3);
+    }else if(kind==='rest'){
+      m.blob(0,.055,0,1.03,.14,.74,'#8d614d',12,3);
+      m.blob(0,.10,0,.94,.15,.64,'#e3b574',12,3);
+    }else if(kind==='train'){
+      if(stat==='SPD'||stat==='LIF'){
+        for(const x of [-.48,.48]){
+          m.tube(x,0,0,.085,.065,.40,'#b56c46',7);
+          m.tube(x,.28,0,.075,.075,.075,'#ffdaa0',7);
+        }
+        m.pole([-.48,.29,0],[.48,.29,0],.045,'#f5be74',7);
+      }else if(stat==='POW'){
+        // A rope leads from the brass winding drum toward the pulling partner.
+        m.tube(0,0,0,.32,.27,.12,'#795b49',10);
+        m.tube(0,.12,0,.18,.18,.39,'#af7953',10);
+        for(const y of [.20,.26,.32])m.tube(0,y,0,.196,.196,.054,'#e1bd7e',12);
+        m.tube(0,.50,0,.23,.26,.11,'#d29a55',8);
+        m.pole([-.32,.55,0],[.32,.55,0],.04,'#765545',8);
+        m.pole([.16,.28,0],[.72,.24,-.33],.031,'#e7c890',7);
+      }else if(stat==='INT'){
+        m.tube(0,0,0,.20,.13,.12,'#887357',8);
+        m.pole([0,0,0],[0,.94,0],.055,'#8f6f4d',8);
+        m.pole([0,.91,0],[.32,.91,0],.035,'#8f6f4d',8);
+        m.tube(.26,.51,0,.11,.16,.27,'#edbf64',6);
+        m.tube(.26,.76,0,.21,.075,.12,'#397a78',6);
+      }else{
+        m.tube(0,0,0,.21,.18,.19,'#846848',8);
+        m.tube(0,.18,0,.065,.067,.68,'#956d4e',8);
+        const color=stat==='INT'?'#5faaa0':stat==='DEF'?'#648bb1':'#c77353';
+        m.blob(0,.83,0,.28,.32,.17,color,8,4);
+        m.blob(0,.84,.12,.17,.20,.07,'#f6d998',8,4);
+      }
+    }
+  }
+  return {pose,props};
 })();
 
 ;
@@ -2915,6 +3082,7 @@ window.World = (() => {
       if(sceneName==='ranch'){
         const layout=Moorings.plans[moor()]||Moorings.plans.coast;
         layout.forEach(([x,z],i)=>Object.assign(siteList[i],{x,z}));
+        siteList.push({id:'ship',name:'Windlass gangway',x:2,z:-19});
         siteList.push({id:'basket',name:'Partner’s basket',x:-4,z:5});
         if(moor()==='cove')siteList.push({id:'kettle',name:'Kit’s kettle',x:-12,z:-15});
       }
@@ -2929,7 +3097,17 @@ window.World = (() => {
   }
   let sceneName='title',sceneState={},staticMesh,staticCount=0,sceneKey='',gl,prog,skyProg,canvas,cam,eye;
   let anim=0,gait=0,look=0,pitch=.02,px=0,pz=7,py=0,velY=0,grounded=true,partnerX=1,partnerZ=8,partnerAngle=0,facing=0,nearItem=null,nearCallback=null;
-  let waypoints=[],rayView=null;
+  let waypoints=[],rayView=null,mounted=false,affectionUntil=0,inspection=null;
+  const saddleFamilies=['Tiger','Centaur','Dino','Zuum','Dragon','Niton','Beaclon','Baku','Lapras'];
+  const saddleForms=['Blastoise','Venusaur','Charizard','Meganium','Feraligatr','Swampert','Flygon','Salamence','Metagross'];
+  const canRide=()=>saddleFamilies.includes(sceneState.partner?.family)||saddleForms.includes(sceneState.partner?.form);
+  function investigate(site){
+    mounted=false;
+    const path=TrailNavigation.route({x:partnerX,z:partnerZ},site,obstacles,bounds());
+    inspection={site,path,until:anim+16};
+    return path.length>0;
+  }
+  function companionSite(){return {id:'companion',name:sceneState.partner?.name||'Partner',x:partnerX,z:partnerZ};}
   const bounds=()=>fieldChart?[-78,78,-69,42]:sceneName==='ranch'?[-28,28,-20,22]:[-21,21,-15,19];
   function walkTo(point){
     waypoints=point?TrailNavigation.route({x:px,z:pz},point,obstacles,bounds()):[];
@@ -3234,7 +3412,8 @@ window.World = (() => {
   const demo={family:'Hare',rig:'runner',color:'#ebbc79',accent:'#3e756c',temperament:'Curious',form:'Hare'};
   const guardian={rig:'shell',family:'Tollback',form:'Tollback',color:'#528f87',accent:'#edbb70'};
   function scene(name,state={}){
-    sceneName=name;sceneState=state;region=name==='title'?'coast':state.region||'coast';theme=Frontiers.styles[region];forest=region==='forest';waypoints=[];nearItem=null;siteSignature='';rayView=null;
+    raising=null;
+    mounted=false;inspection=null;affectionUntil=0;sceneName=name;sceneState=state;region=name==='title'?'coast':state.region||'coast';theme=Frontiers.styles[region];forest=region==='forest';waypoints=[];nearItem=null;siteSignature='';rayView=null;
     fieldChart=Frontiers.chart(name,state.atlasSeed||0);
     const projects=state.projects;const projectKey=projects?[projects.nursery,projects.loft,projects.float].join('.'):'base';
     const key=name+'/'+moor()+'/'+projectKey+'/'+region+'/'+(fieldChart?state.atlasSeed:0)+'/'+(state.surveys?.[region]||'')+(name==='battle'?'/'+(state.battle?.kind==='boss'?'bell':'ring'):'');
@@ -3288,14 +3467,35 @@ window.World = (() => {
     gl.uniform1f(uniform.flash,flash);gl.uniform1f(uniform.staticMesh,buf===buffers.land?1:0);triangles(buf,count,buf===buffers.land);
   }
   function cacheMesh(m){const buf=gl.createBuffer();return {buf,count:uploadGeometry(m,buf)};}
-  const modelCache=new Map();
+  const modelCache=new Map(), raisingProps=new Map();
+  let raising=null;
+  function raisingPerformance(kind='idle', stat='POW'){
+    if(sceneName!=='ranch')return;
+    // The common foregreen has a clear view across every regional ranch layout.
+    raising={kind,stat:String(stat).toUpperCase(),time:0,x:0,z:15.5};
+    waypoints=[];
+  }
+  function raisingActors(mon,stage){
+    const {x,z,kind,stat,time}=stage,p=RaisingArt.pose(kind,stat,time,mon.temperament);
+    const propX=kind==='train'?x-.48:kind==='meal'?x+.18:x+.70;
+    const propZ=kind==='train'?z+.56:kind==='meal'?z+.60:z;
+    if(kind!=='idle'){
+      const key=kind+(kind==='train'?stat:'');
+      let prop=raisingProps.get(key);
+      if(!prop){const m=new Mesh();RaisingArt.props(m,kind,stat);prop=cacheMesh(m);raisingProps.set(key,prop);}
+      draw(prop.buf,prop.count,propX,height(propX,propZ),propZ,0,1,0,{pitch:0,roll:p.impact*.19,scaleX:1,scaleY:1,scaleZ:1});
+    }
+    const mx=x+.7+p.x,mz=z;
+    model('mon',mon,mx,height(mx,mz)+p.y+(kind==='rest'?.16:0),mz,p.yaw,1.06,p.stride,p.moving,0,p.mon,p.gesture);
+    model('human',human,x-.92,height(x-.92,z-.15),z-.15,.90,1.03,time,false,0,p.coach,{clip:'encourage',frame:Math.round(p.cheer*8)});
+  }
   function model(type,p,x,y,z,a,s,phase,moving,hit=0,transform=null,gesture=null){
     const frame=Math.floor(((phase%TAU+TAU)%TAU)/TAU*(moving?12:6));
     const key=[type,p.form,p.rig,p.color,p.accent,moving,frame,gesture?.clip,gesture?.frame].join('/');
     let entry=modelCache.get(key);
     if(!entry){
       const mesh=new Mesh(),angle=TAU*frame/(moving?12:6);
-      if(type==='human')person(mesh,0,0,0,0,1,p.color||palette.teal,angle,moving);
+      if(type==='human'||type==='rider')person(mesh,0,0,0,0,1,p.color||palette.teal,angle,moving,type==='rider',gesture);
       else creature(mesh,0,0,0,0,1,p,angle,moving,0,gesture);
       entry=cacheMesh(mesh);modelCache.set(key,entry);
       if(modelCache.size>(sceneState.touch?108:260)){const first=modelCache.keys().next().value;release(modelCache.get(first).buf);modelCache.delete(first);}
@@ -3306,16 +3506,29 @@ window.World = (() => {
   function actor(p,x,z,angle,scale,cycle,moving,type='mon',heightOverride=null,hit=0){
     const ground=heightOverride??height(x,z);model(type,p,x,ground,z,angle,scale,cycle,moving,hit);
   }
+  function drawTravellers(mon,walk){
+    const floor=height(px,pz)+py;
+    if(mounted){
+      const bob=walk?.045*Math.abs(Math.sin(stepPhase)):0;
+      actor(mon,px,pz,facing,1.4,stepPhase,walk,'mon',floor);
+      actor(human,px,pz,facing,1.03,anim,false,'rider',floor+.56+bob);
+      return;
+    }
+    actor(human,px,pz,facing,1.03,walk?stepPhase:anim,walk,'human',floor);
+    if(!sceneState.partner)return;
+    const happy=clamp((affectionUntil-anim)/1.5,0,1),hop=.27*happy*Math.abs(Math.sin(happy*Math.PI*3));
+    actor(mon,partnerX,partnerZ,partnerAngle+.22*happy*Math.sin(happy*14),1.03,companionStride,companionSpeed>.65,'mon',height(partnerX,partnerZ)+hop);
+  }
   function movement(dt,i){
     look+=(i.lookX||0);pitch=clamp(pitch+(i.lookY||0),-.29,.75);if(i.recenter){look=0;pitch=.09;}
     let dx=i.x||0,dz=i.z||0;
     if(Math.abs(dx)+Math.abs(dz)>.12)waypoints=[];
     while(waypoints.length&&hypot(waypoints[0].x-px,waypoints[0].z-pz)<.20)waypoints.shift();
-    const target=waypoints[0];
-    if(target){const divisor=Math.max(dt*(i.sprint?7:4.7),hypot(target.x-px,target.z-pz));
+    const target=waypoints[0],v=mounted?(i.sprint?10:7.5):(i.sprint?7:4.7);
+    if(target){const divisor=Math.max(dt*v,hypot(target.x-px,target.z-pz));
       dx=(target.x-px)/divisor;dz=(target.z-pz)/divisor;}
     if(!target){const sx=dx,cz=dz;dx=sx*Math.cos(look)-cz*Math.sin(look);dz=-cz*Math.cos(look)-sx*Math.sin(look);}
-    const n=hypot(dx,dz),v=(i.sprint?7:4.7);
+    const n=hypot(dx,dz);
     if(n>.08){const amount=dt*v/Math.max(n,1);let nx=px+dx*amount,nz=pz+dz*amount;
       for(const o of obstacles){const delta=hypot(nx-o.x,nz-o.z);if(delta<o.r+.27&&delta>.0001){nx=o.x+(nx-o.x)*(o.r+.27)/delta;nz=o.z+(nz-o.z)*(o.r+.27)/delta;}}
       const [xmin,xmax,zmin,zmax]=bounds();px=clamp(nx,xmin,xmax);pz=clamp(nz,zmin,zmax);facing=Math.atan2(dx,dz);stepPhase+=dt*v*2.3;
@@ -3325,14 +3538,23 @@ window.World = (() => {
     const temp=sceneState.partner?.temperament;
     const ox=temp==='Curious'?1.32:temp==='Bold'?1.16:.78;
     const tz=temp==='Bold'?-1.0:temp==='Curious'?.38:.92;
-    const tx=px+Math.cos(look)*ox+Math.sin(look)*tz,tz2=pz-Math.sin(look)*ox+Math.cos(look)*tz;
+    let tx=px+Math.cos(look)*ox+Math.sin(look)*tz,tz2=pz-Math.sin(look)*ox+Math.cos(look)*tz;
+    if(inspection){
+      if(anim>=inspection.until||hypot(px-inspection.site.x,pz-inspection.site.z)>19)inspection=null;
+      else{
+        while(inspection.path.length&&hypot(inspection.path[0].x-partnerX,inspection.path[0].z-partnerZ)<.24)inspection.path.shift();
+        const goal=inspection.path[0]||inspection.site;tx=goal.x;tz2=goal.z;
+      }
+    }
     const gap=hypot(tx-partnerX,tz2-partnerZ),speed=Math.min(8,gap*(temp==='Watchful'?5:3.8));
     if(gap>.10){const f=Math.min(1,dt*speed/gap);partnerX=lerp(partnerX,tx,f);partnerZ=lerp(partnerZ,tz2,f);partnerAngle=Math.atan2(tx-partnerX,tz2-partnerZ);}
     else if(temp==='Bold'&&nearItem?.id==='rival'){partnerAngle=Math.atan2(nearItem.x-partnerX,nearItem.z-partnerZ);}
     else if(temp==='Watchful')partnerAngle=Math.atan2(px-partnerX,pz-partnerZ);
     companionSpeed=speed;companionStride+=dt*(speed>.25?Math.max(4,speed*2):1.5);
+    if(mounted){partnerX=px;partnerZ=pz;partnerAngle=facing;companionSpeed=n*v;companionStride=stepPhase;}
     let next=null,best=2.0;
     for(const site of stations()){const dist=hypot(site.x-px,site.z-pz);if(dist<=best){next=site;best=dist;}}
+    if(!next&&sceneState.partner&&hypot(partnerX-px,partnerZ-pz)<2.9)next=companionSite();
     const was=nearItem?.id;nearItem=next;if(was!==nearItem?.id)nearCallback?.(nearItem);
     return n>.08;
   }
@@ -3351,7 +3573,8 @@ window.World = (() => {
     const factor=resolution(dt,state.quality);const w=Math.max(2,Math.round(canvas.clientWidth*factor)),h=Math.max(2,Math.round(canvas.clientHeight*factor));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     anim+=dt;epoch+=dt;sceneState=state;detail=state.quality==='high';
-    const free=!!sceneSites(sceneName),walk=free&&movement(dt,i);
+    const free=!!sceneSites(sceneName),walk=free&&!raising&&movement(dt,i);
+    if(raising)raising.time+=dt;
     const b=state.battle;let at,fov=.88;const poses=b?['player','enemy'].map(side=>DuelArt.pose(b,b[side],side,anim)):null;
     if(sceneName==='title'){eye=[2.25,3.8,16.5];at=[.1,2.9,-8];fov=.94;}
     else if(sceneName==='shrine'){eye=[1.4,2.85,6.35];at=[-2.05,1.67,-.2];fov=.86;}
@@ -3361,6 +3584,15 @@ window.World = (() => {
       const shot=b?DuelArt.shotCamera(b,poses):null;
       if(shot){eye=shot.eye;at=shot.at;fov=shot.fov;}
       else{eye=[mid+.96+beat.shakeX,2.62+gap*.073+beat.shakeY,distance];at=[mid+beat.shakeX*.6,1.06+beat.shakeY*.6,0];fov=.754;}
+    }else if(raising){
+      // Compose in the uncovered panel area without moving the playable rancher.
+      const portrait=w<h,ground=height(raising.x,raising.z),aspect=w/h;
+      fov=.76;
+      const distance=portrait?Math.max(6.9,3.45/(2*Math.tan(fov/2)*aspect)):Math.max(4.1,3.55/aspect);
+      const half=distance*Math.tan(fov/2);
+      const cx=raising.x-(portrait?0:.47*half*aspect);
+      const cy=ground+1.18-(portrait?.56*half:0);
+      at=[cx,cy,raising.z];eye=[cx,cy+distance*.16,raising.z+distance];
     }else {
       const narrow=state.touch&&w<h;
       const targetY=height(px,pz)+1.37+py*.38;let len=narrow?5.45:4.8;const si=Math.sin(look),co=Math.cos(look);
@@ -3384,6 +3616,7 @@ window.World = (() => {
     gl.uniform1i(uniform.shadeMap,0);gl.uniform1f(uniform.detail,detail?1:0);
     let groundA=[px,height(px,pz),pz,1.02],groundB=[partnerX,height(partnerX,partnerZ),partnerZ,1.08];
     if(sceneName==='battle'&&poses){groundA=[poses[0].x,.09,poses[0].z,1.7];groundB=[poses[1].x,.09,poses[1].z,b.kind==='boss'?2.25:1.63];}
+    if(raising){groundA=[raising.x-.92,height(raising.x-.92,raising.z),raising.z-.15,1];groundB=[raising.x+.7,height(raising.x+.7,raising.z),raising.z,1.08];}
     if(sceneName==='title'){groundA=[4,height(4,8.55),8.55,1.35];groundB=[5.45,height(5.45,8.7),8.7,1.52];}
     if(sceneName==='shrine')groundA=groundB=[0,sealHeight*shrineScale,0,1.02];
     gl.uniform4fv(uniform.groundA,groundA);gl.uniform4fv(uniform.groundB,groundB);
@@ -3417,6 +3650,8 @@ window.World = (() => {
       }
       const effects=new Mesh();effects.material=7;DuelArt.effects(effects,b,anim,detail);
       if(effects.v.length)draw(buffers.fx,upload(effects,buffers.fx,gl.DYNAMIC_DRAW));
+    }else if(raising){
+      raisingActors(mon,raising);
     }else if(free){
       Shipyard.actors(sceneName,state.projects,anim,epoch,{height,actor});
       if(sceneName!=='ranch'){
@@ -3428,8 +3663,8 @@ window.World = (() => {
         if(sceneName==='coast'){const calm=state.cleared;actor(guardian,calm?11.8:9.5,calm?-15:-11.7,calm?-1.3:Math.sin(anim*.4)*.3,1.7,anim*(calm?.65:2.1),!calm);
           if(calm&&waterBoat)draw(waterBoat.buf,waterBoat.count,13+Math.sin(anim*.18)*3,-2.53,-22,.5,1);}
       }
-      actor(human,px,pz,facing,1.03,walk?stepPhase:anim,walk,'human',height(px,pz)+py);
-      if(state.partner)actor(mon,partnerX,partnerZ,partnerAngle,1.03,companionStride,companionSpeed>.65);
+      drawTravellers(mon,walk);
+
     }
     for(const a of ['pos','normal','col','mat'])gl.disableVertexAttribArray(uniform[a]);
     gl.depthFunc(gl.LEQUAL);gl.useProgram(skyProg);gl.uniform1i(skyUniform.clouds,1);
@@ -3456,7 +3691,7 @@ window.World = (() => {
   }
   function siteAt(x,y){
     let pick=null,nearest=25;
-    for(const site of stations()){
+    for(const site of [...stations(),...(sceneState.partner?[companionSite()]:[])]){
       const d=hypot(site.x-px,site.z-pz);if(d>nearest||site.secret&&d>4)continue;
       const ground=height(site.x,site.z),foot=project(site.x,ground,site.z),head=project(site.x,ground+1.9,site.z);
       if(!head||!foot||y<head.y-4||y>foot.y+3)continue;
@@ -3472,10 +3707,11 @@ window.World = (() => {
     modelCache.clear();waterBoat=rotorMesh=bellBody=null;sceneKey='';buffers={};
     init(canvas,nearCallback);scene(name,state);restore(here);
   }
-  return {Mesh,init,scene,tick:render,tide:()=>Shipyard.tide(anim),near:()=>nearItem,stations,markers,project,
+  return {Mesh,init,scene,raisingPerformance,endRaisingPerformance:()=>{raising=null;},tick:render,tide:()=>Shipyard.tide(anim),near:()=>nearItem,stations,markers,project,
     guide:id=>walkTo(stations().find(s=>s.id===id)),walkTo,groundAt,siteAt,stopWalking:()=>{waypoints=[];},
     destination:()=>waypoints.at(-1),floorPoint:(x,z)=>project(x,height(x,z)+.12,z),
-    position:()=>({x:px,z:pz,yaw:look}),restore,recover,setQuality:q=>{detail=q==='high';}};
+    canRide,mounted:()=>mounted,toggleRide:()=>{inspection=null;mounted=canRide()&&!mounted;return mounted;},
+    investigate,pet:()=>{inspection=null;affectionUntil=anim+1.5;},position:()=>({x:px,z:pz,yaw:look}),restore,recover,setQuality:q=>{detail=q==='high';}};
 })();
 
 ;
@@ -3821,10 +4057,12 @@ window.DuelHUD=(()=>{
     const stats={LIF:Math.round((hp-70)/.85),POW:strength+pow,INT:strength+int,SPD:strength+spd,DEF:strength+def};
     return {name,title,habit,rig,color,accent,hp,rate,stats};
   }
-  function create(kind,mon,rng=Math.random,rank='E') {
+  function create(kind,mon,rng=Math.random,rank='E',initialLife) {
     const {name,title,habit,rig,color,accent,hp,rate,stats:enemyStats}=opponent(kind,rank);
     const stats = mon.stats;
-    const player = fighter(mon.name,mon,stats,Math.round(70+stats.LIF*.85),mon.gutsRate,-2.4,mon.loadout.slice());
+    const maxLife = (globalThis.Career || require('./career.js')).maxLife(mon);
+    const player = fighter(mon.name,mon,stats,maxLife,mon.gutsRate,-2.4,mon.loadout.slice());
+    if(initialLife!==undefined)player.hp=clamp(initialLife,1,player.hpMax);
     player.guts=clamp(61-(mon.fatigue || 0)*.26,35,75);
     const opponentProfile={name,rig,color,accent,form:name,family:name,temperament:habit==='ranged'?'Watchful':'Bold'};
     const enemy = fighter(name,opponentProfile,enemyStats,hp,rate,2.4,[]);
@@ -4041,7 +4279,7 @@ window.DuelHUD=(()=>{
       (outcome==='win'?s.enemy.lastDamage:s.player.lastDamage)+' decided the bout.';
     if(s.interrupts || s.exploits || s.evades) summary+=' '+s.interrupts+' interrupted · '+s.evades+' evaded · '+s.exploits+' recovery hits.';
     else if(outcome==='loss')summary+=' Step back during a charge, then attack during recovery.';
-    s.outcome={kind:s.kind,win:outcome==='win',outcome,reason,summary,move:s.player.lastAttack,
+    s.outcome={kind:s.kind,win:outcome==='win',life:s.player.hp,outcome,reason,summary,move:s.player.lastAttack,
       exploits:s.exploits,interrupts:s.interrupts,evades:s.evades,elapsed:s.elapsed};
   }
   function step(s,dt,input={}) {
@@ -4079,7 +4317,7 @@ window.DuelHUD=(()=>{
     s.elapsed+=dt;
     if(player.hp<=0 || enemy.hp<=0)finish(s,'ko');else if(s.time<=0)finish(s,'time');
   }
-  let current=null,host=null,end=null,els={},pointerAxis=0,displayTimer=0,lastEvent=-1;
+  let current=null,host=null,end=null,onDamage=null,els={},pointerAxis=0,displayTimer=0,lastEvent=-1;
   const fingers=new Map();
   function releaseMovement(){
     fingers.clear();pointerAxis=0;
@@ -4190,12 +4428,12 @@ window.DuelHUD=(()=>{
   function endBout(){
     const outcome=current.outcome,callback=end;
     if(host)host.innerHTML='';
-    releaseMovement();current=host=end=null;els={};
+    releaseMovement();current=host=end=onDamage=null;els={};
     if(callback)callback(outcome);
   }
   function start(options){
-    current=create(options.kind,options.mon,options.rng,options.rank);current.audio=true;current.exhibition=options.exhibition===true;
-    host=options.host || null;end=options.onEnd;releaseMovement();displayTimer=0;lastEvent=-1;mount();return current;
+    current=create(options.kind,options.mon,options.rng,options.rank,options.initialLife);current.audio=true;current.exhibition=options.exhibition===true;
+    host=options.host || null;end=options.onEnd;onDamage=options.onDamage;releaseMovement();displayTimer=0;lastEvent=-1;mount();return current;
   }
   function tick(dt,input={}){
     if(!current || current.paused)return;
@@ -4205,7 +4443,9 @@ window.DuelHUD=(()=>{
       return;
     }
     if(pointerAxis)input={...input,approach:pointerAxis>0,retreat:pointerAxis<0};
+    const previousLife=current.player.hp;
     step(current,dt,input);
+    if(onDamage&&current.player.hp>0&&current.player.hp<previousLife)onDamage(current.player.hp);
     if(current.done){paint();return;}
     displayTimer+=dt;
     if(displayTimer>=.07 || current.event!==lastEvent){paint();lastEvent=current.event;displayTimer=0;}
@@ -4245,7 +4485,7 @@ window.Journal = (() => {
   const badge = value => '<span class="jn-badge">'+esc(value)+'</span>';
   const state = () => App.state;
   const partner = () => state()?.mon;
-  const goBack = () => open("journal");
+  const goBack = () => App.mode==="ranch"&&!state().roaming&&!state().debug?App.ranchDesk():open("journal");
   const close = () => App.close();
   function present(title, eyebrow, body, actions=[], back=goBack) {
     App.panel({title, eyebrow, body:'<div class="jn">'+body+'</div>', actions, back});
@@ -4354,6 +4594,7 @@ window.Journal = (() => {
     const title = m ? esc(m.name) : "Open berth";
     const card='<div class="jn-id">'+(m?portraitBox():"")+'<div>'+badge("WEEK "+s.week)+'<h3>'+title+'</h3><p>'+esc(m?m.form+" · "+Career.condition(m):"Visit the Sealer’s Shrine to meet your partner.")+'</p><p>'+esc(s.rank)+' rank · '+esc(s.coins)+' coins</p></div></div>';
     present("Field journal","TRAVELLING RANCH",card,[
+      ...(s.trip?[nav("Trail pack","trailPack",s.trip.life+" / "+Career.maxLife(m)+" LIFE")]:[]),
       ...(m?[nav("Partner record","profile",m.stage),nav("Techniques","equipment","Four equipped slots")]:[]),
       nav("Encyclopedia","archive",s.discovered.length+" families met"),nav("Ranch album","album"),
       nav("Ranch commissions","projects"),nav("Save & transfer","saves"),nav("Controls & sound","settings")
@@ -4389,18 +4630,18 @@ window.Journal = (() => {
   function confirmDrill(stat, advanced) {
     const s=state(),m=partner(),f=Career.forecast(s,stat,advanced);
     const body=hint(m.name+" lines up at the rail.")+'<div class="jn-ledger">'+line(stat+" forecast",m.stats[stat]+" → "+Math.min(999,m.stats[stat]+f.gain))+line("Fatigue","+"+f.fatigue)+line("Stress","+"+f.stress)+line("Calendar","Week "+s.week+" → "+(s.week+1))+'</div>';
-    present(drills[stat][0],advanced?"ADVANCED DRILL":"STANDARD DRILL",body,[action("Train · 1 week",()=>run(()=>Career.train(s,stat,advanced),msg=>{if(!s.mon)return album();training(advanced,msg);})),action("Choose another drill",()=>training(advanced))],()=>training(advanced));
+    present(drills[stat][0],advanced?"ADVANCED DRILL":"STANDARD DRILL",body,[action("Train · 1 week",()=>run(()=>Career.train(s,stat,advanced),msg=>{if(!s.mon)return album();App.activityResult("train",stat,drills[stat][0],msg);})),action("Choose another drill",()=>training(advanced))],()=>training(advanced));
   }
   function rest(last="") {
     const s=state(),m=partner();if(!m)return journal();
     let body=last?'<p class="jn-result" role="status">'+esc(last)+'</p>':"";
     body+='<div class="jn-id">'+portraitBox()+'<div>'+badge(Career.condition(m))+'<h3>'+esc(m.name)+'</h3><p>'+esc(m.temperament)+' · '+esc(m.stage)+'</p></div></div>';
-    body+='<div class="jn-ledger">'+line("Fatigue · stress",m.fatigue+" · "+m.stress)+line("Meal",m.fedWeek===s.week?"Eaten this week":s.inventory.meal+" in storage")+line("Care",m.careWeek===s.week?"Responded this week":"Available this week")+'</div>';
+    body+='<div class="jn-ledger">'+line("Fatigue · stress",m.fatigue+" · "+m.stress)+line("Honey pear",m.fedWeek===s.week?"Enjoyed this week":s.inventory.meal+" in storage")+line("Care",m.careWeek===s.week?"Responded this week":"Available this week")+'</div>';
     if(m.event)body+=hint(m.event.text);
     const actions=[];
-    if(m.fedWeek!==s.week) actions.push(action("Offer a meal",()=>run(()=>Career.feed(s),rest),"From storage · free time"));
+    if(m.fedWeek!==s.week) actions.push(action("Offer a honey pear",()=>run(()=>Career.feed(s),rest),"From storage · free time"));
     if(m.careWeek!==s.week&&m.event)for(const response of ["praise","scold"])actions.push(action(response==="praise"?"Praise":"Scold",()=>run(()=>Career.care(s,response),rest),"Respond to this behavior"));
-    actions.push(action("Rest · 1 week",()=>careerPage("Turn in for the week",m.name+" will recover fatigue and stress. The calendar will advance from week "+s.week+" to "+(s.week+1)+".",[action("Commit to rest",()=>run(()=>Career.rest(s),msg=>s.mon?rest(msg):album())),action("Stay awake",()=>rest())],()=>rest())));
+    actions.push(action("Rest · 1 week",()=>careerPage("Turn in for the week",m.name+" will recover fatigue and stress. The calendar will advance from week "+s.week+" to "+(s.week+1)+".",[action("Commit to rest",()=>run(()=>Career.rest(s),msg=>s.mon?App.activityResult("rest",null,"A week at the bunks",msg):album())),action("Stay awake",()=>rest())],()=>rest())));
     actions.push(nav("Open storage","storage"));
     present("Bunk & mess","WEEK "+s.week,body,actions);drawPortrait(m);
   }
@@ -4409,6 +4650,19 @@ window.Journal = (() => {
     body+='<div class="jn-stock">'+Object.entries(Career.items).map(([id,item])=>'<button data-j="buy-'+esc(id)+'" class="jn-stock-row"><span><b>'+esc(item.name)+'</b><small>'+esc(item.description)+'</small></span><strong>'+esc(item.price)+' c</strong></button>').join("")+'</div>';
     present("Outfitter","RANCH STORES · "+s.coins+" COINS",body,[nav("Use an item","storage","Open your pack")]);
     Object.entries(Career.items).forEach(([id])=>handle("buy-"+id,()=>run(()=>Career.buy(s,id),shop)));
+  }
+  function trailPack(last="") {
+    const s=state(),m=partner();
+    if(!s.trip||!m)return journal();
+    const max=Career.maxLife(m);
+    const supplies=["salve","meal","tonic"];
+    const body=line(m.name+" · LIFE",s.trip.life+" / "+max)+hint(last||"Your partner carries this LIFE into the next encounter. Supplies take no weeks.");
+    const actions=supplies.map(id=>{
+      const item=Career.items[id];
+      return {...action(item.name+" ×"+s.inventory[id],()=>run(()=>id==="meal"?Career.feed(s):Career.use(s,id),trailPack),item.description),
+        disabled:!s.inventory[id]||(id==="salve"&&s.trip.life>=max)||(id==="meal"&&m.fedWeek===s.week)};
+    });
+    present("Trail pack","EXPEDITION SUPPLIES",body,actions);
   }
   function storage(last="") {
     const s=state();
@@ -4524,7 +4778,7 @@ window.Journal = (() => {
     body+='<label class="jn-select">Scenery detail<select id="jn-quality"><option value="high">Full effects</option><option value="balanced">Balanced</option><option value="low">Reduced effects</option></select></label>';
     const phone=document.documentElement.classList.contains('touch-ui');
     body+=hint(phone?"Tap ground to walk, drag to look, or tap a landmark to visit. Route book lists every destination. In a duel hold distance with one thumb and tap a Technique with the other.":"Walk with WASD or the left stick. Drag to orbit, or use the right stick. In a duel, approach or retreat to line up the four equipped Techniques.");
-    body+=hint('Pocket Ranch · RF-0.5.0');
+    body+=hint('Ranch Life · RF-0.6.0');
     if(window.PocketInstall)body+='<section class="jn-pocket"><h4>Home Screen & offline play</h4><p id="pocket-status" role="status"></p><button id="pocket-update" class="jn-btn" hidden>Save &amp; restart into update</button><button id="pocket-check" class="jn-btn">Check for update</button><p id="pocket-guide"></p><button id="pocket-install" class="jn-btn" hidden>Add to Home Screen</button></section>';
     body+='<details class="jn-mapkeys"><summary>Keyboard bindings</summary><div class="jn-keys">'+Object.entries(cfg.bindings||{}).map(([k,v])=>btn("bind-"+k,labels[k]||k,'<kbd>'+esc(v)+'</kbd>')).join("")+'</div></details>';
     body+='<details class="jn-mapkeys"><summary>Gamepad bindings</summary><div class="jn-keys">'+Object.entries(cfg.padBindings||{}).map(([k,v])=>'<label class="jn-select">'+esc(labels[k]||k)+'<select data-pad="'+esc(k)+'">'+padNames.map((name,i)=>'<option value="'+i+'" '+(i===v?"selected":"")+'>'+name+'</option>').join("")+'</select></label>').join("")+'</div></details>';
@@ -4554,7 +4808,7 @@ window.Journal = (() => {
     const body=Commissions.notes(state()).map(([name,line])=>'<h3>'+esc(name)+'</h3><p>'+esc(line)+'</p>').join('');
     present("Ranch commissions","THE WINDLASS",body,[action("Back to journal",()=>open("journal"))]);
   }
-  const pages={journal,projects,training:()=>training(),rest:()=>rest(),shop:()=>shop(),storage:()=>storage(),profile,equipment:()=>equipment(),archive:()=>archive(),album:()=>album(),saves,settings,
+  const pages={journal,trailPack,projects,training:()=>training(),rest:()=>rest(),shop:()=>shop(),storage:()=>storage(),profile,equipment:()=>equipment(),archive:()=>archive(),album:()=>album(),saves,settings,
     care:()=>rest(),encyclopedia:()=>archive(),food:()=>rest(),retirement:()=>album(),save:saves};
   function open(page="journal") {
     (pages[page]||journal)();
@@ -4829,19 +5083,23 @@ const TouchTravel = (() => {
     World.setQuality?.(settings.quality);
   }
   function hidePanel(){
-    $('#pane-wrap').hidden=true;$('#pane').replaceChildren();pageBack=null;held.clear();
+    World.endRaisingPerformance?.();
+    $('#hud').inert=false;$('#pane-wrap').hidden=true;$('#pane').replaceChildren();pageBack=null;held.clear();
   }
   function close(){
     hidePanel();
     if(mode==='battle') Battle.pause(false);
     if(mode==='shrine') { if(state.mon) scene('ranch'); else {title();return;} }
     if(mode==='title'){title();return;}
+    if(mode==='ranch'&&!state.mon)return Journal.open('album');
+    if(structuredRanch())return ranchDesk();
     $('#world').focus({preventScroll:true});hud();
   }
   function panel({title:heading,eyebrow='',body='',actions=[],back=close,variant='',wide=false}) {
+    World.endRaisingPerformance?.();
     held.clear();storeTrail();stopTravel();if(mode==='battle') Battle.pause(true);
     const pane=$('#pane');pane.className=variant || (wide?'wide':'');pageBack=back;
-    $('#pane-wrap').hidden=false;
+    $('#hud').inert=true;$('#pane-wrap').hidden=false;
     pane.innerHTML='<button type="button" class="close-pane" aria-label="Back">×</button><div class="pane-sheet"><p class="pane-kicker">'+esc(eyebrow)+'</p><h2 id="pane-title">'+esc(heading)+'</h2><div class="pane-body">'+body+'</div><div class="actions"></div></div>';
     pane.querySelector('.close-pane').onclick=()=>guard(back);
     const group=pane.querySelector('.actions');
@@ -4865,6 +5123,8 @@ const TouchTravel = (() => {
     state=next;
     if(!state.mon) return shrine();
     scene(state.trip?state.region:'ranch',readTrail());
+    if(mode==='ranch'&&Homesteads.mealDue(state)&&!state.debug){state.roaming=false;return morning();}
+    if(structuredRanch())return ranchDesk();
     toast('Week '+state.week+' · '+state.mon.name+' is with you.');
   }
   function replaceState(next){state=next;try{localStorage.removeItem(trailKey());}catch{}lastTrail='';save();resume(next);}
@@ -4890,8 +5150,11 @@ const TouchTravel = (() => {
         actions:[A('Adopt partner',()=>{
           if($('#inscription').value.trim().toUpperCase()!==code){$('#seed-error').textContent='Reveal this inscription before adopting.';return;}
           const returning=state.album.length>0;Career.adopt(state,code,$('#mon-name').value.trim()||p.form);save();scene('ranch');
-          if(returning){story('A new berth','Mara','Welcome aboard, '+state.mon.name+'. Your predecessors left us the tide charts and the drills. Now we get to find out how you like to travel.');return;}
-          panel({eyebrow:'Brinewake Quay · Chapter one',title:'A bell across the water',body:'<p>The ferry bell rings twice. Out by the slip, a great shellback throws its shoulder against the gate. Beside you, '+esc(state.mon.name)+' turns toward the sound.</p><div class="story-quote">“My brother has a ferry full of passengers. If that Mon won’t move, I’ll move it.”</div><p>Kit heads for the practice rail. Mara sets down two feed bowls. “Let your partner decide what that bell means first.”</p>',actions:[A('Meet Mara for breakfast',morning,'First of the month · free'),A('Step onto the Ranch',close)],back:close});GameAudio.sfx('bell');
+          if(Homesteads.mealDue(state)){
+            const welcome=returning?'Mara sets a place beside the tide charts your predecessors brought home.':'The ferry bell rings twice. A shellback shoulders the gate. “My brother has passengers aboard,” Kit says. “I’ll move it.” Mara sets down the bowls. “Let your partner listen first.”';
+            GameAudio.sfx('bell');morning(welcome);return;
+          }
+          story('A new berth','Mara','Welcome aboard, '+state.mon.name+'. Your predecessors left us the tide charts and the drills. Now we get to find out how you like to travel.');
         },'Together from week '+state.week)],back:()=>{if(state.album?.length){scene('ranch');}else title();}});
       function reveal(raw){
         const next=raw.trim().toUpperCase();
@@ -4936,7 +5199,7 @@ const TouchTravel = (() => {
     if(!exploration()||!state)return;
     $('#place-kind').textContent=(state.debug?'SANDBOX · ':'')+(mode==='ranch'?'Travelling Ranch · '+locations[state.region]:'Field expedition');
     const home=mode==='ranch',h=state.homestead,m=state.mon;
-    $('#route').textContent=home?'Ranch desk':'Route book';
+    $('#route').textContent=home&&!state.roaming?'Ranch desk':'Route book';
     $('#morning').hidden=!home||!m;
     if(home&&m){
       const hungry=h.meal<Homesteads.month(state),tired=m.fatigue>=36;
@@ -4945,44 +5208,72 @@ const TouchTravel = (() => {
     }
     $('#place').textContent=home?Moorings.names[h.home?'cove':state.region]:locations[mode];$('#week').textContent='Week '+String(state.week).padStart(2,'0');$('#coins').textContent=state.coins+' coins';
     $('#partner-name').textContent=state.mon?.name || 'Open berth';
-    $('#partner-condition').textContent=state.mon?state.mon.form+' · '+Career.condition(state.mon):'Visit the Shrine';
+    $('#partner-condition').textContent=state.mon?state.mon.form+' · '+(state.trip?state.trip.life+'/'+Career.maxLife(state.mon)+' LIFE':Career.condition(state.mon)):'Visit the Shrine';
     $('#objective span').textContent=objective()[0];
-    $('#world-controls').textContent=device==='touch'?'Tap ground to walk · Drag to look':device==='gamepad'?'Left stick  Walk   ·   Right stick  Look   ·   Confirm  Interact':'WASD  Walk   ·   Drag / ← →  Look   ·   Space  Jump   ·   E  Interact   ·   M  '+(home?'Ranch desk':'Route book');
+    $('#world-controls').textContent=device==='touch'?'Tap ground to walk · Drag to look':device==='gamepad'?'Left stick  Walk   ·   Right stick  Look   ·   Confirm  Interact':'WASD  Walk   ·   Drag / ← →  Look   ·   Space  Jump   ·   E  Interact   ·   M  '+(home&&!state.roaming?'Ranch desk':'Route book');
   }
   function visit(site){
     if(!exploration()||modal()||!site)return;
+    if(site.id==='companion')return companion();
     const p=World.position();
     if(Math.hypot(site.x-p.x,site.z-p.z)<=1.9){stopTravel();interact(site.id);return;}
     if(World.guide(site.id)){visitId=site.id;toast('Walking to '+site.name);}
     else toast('The way is blocked. Choose a closer point on the trail.');
   }
+  const structuredRanch=()=>mode==='ranch'&&state?.mon&&!state.roaming&&!state.debug;
+  function beginRoam(){
+    if(Homesteads.mealDue(state)&&!state.debug)return morning();
+    state.roaming=true;save();scene('ranch');toast('Explore together. Find the Windlass to set sail.');
+  }
+  function endRoam(){
+    if(state.trip)return pickup();
+    state.roaming=false;save();scene('ranch');ranchDesk();
+  }
   function ranchDesk(){
     const s=state,h=s.homestead,m=s.mon;
-    const labels={training:'Train',rest:'Rest, feed & care',shop:'Shop',map:'Go on an outing',rival:'Practice with Kit'};
-    const all=World.stations(),priority=['training','rest','shop','map'];
-    const sorted=[...priority.map(id=>all.find(p=>p.id===id)),...all.filter(p=>!priority.includes(p.id))];
-    const detail={training:'Five drills · 1 week',rest:'Care now · rest 1 week',shop:s.coins+' coins',map:'1 week on return'};
-    const card=p=>'<button class="route-card" data-route="'+esc(p.id)+'"><b>'+esc(labels[p.id]||p.name)+'</b>'+(detail[p.id]?'<small>'+esc(detail[p.id])+'</small>':'')+'</button>';
-    const condition=m?m.name+' · '+Career.condition(m)+' · Fatigue '+m.fatigue+'/100':'An open berth at the Shrine.';
-    panel({eyebrow:Moorings.names[h.home?'cove':s.region]+' · Week '+s.week,title:'Ranch desk',
-      body:'<p>'+esc(condition)+'</p><div class="route-list desk-priority">'+sorted.slice(0,4).map(card).join('')+'</div><div class="route-list desk-stations">'+sorted.slice(4).map(card).join('')+'</div>',
-      actions:[A('Monthly table & morning rounds',morning),A('Walk to a landmark',()=>routeBook(true))],wide:true});
-    document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{hidePanel();guard(()=>interact(el.dataset.route));});
+    if(!m)return shrine();
+    if(Homesteads.mealDue(s)&&!s.debug)return morning();
+    const tired=m.fatigue>=36;
+    const cards=[['training','Train','Five drills · 1 week'],['rest','Rest, feed & care',tired?'Mara recommends rest':'Bunks & treats'],
+      ['tournament','Compete',Career.entryRank(s)+' circuit'],['shop','Shop',s.coins+' coins'],['storage','Pack','Use supplies'],['profile','Partner record',m.stage],
+      ['rival','Practice with Kit','Free spar'],['journal','Field journal','Quests, saves & settings']];
+    const buttons=cards.map(([id,label,note])=>'<button class="route-card" data-route="'+id+'"><b>'+label+'</b><small>'+esc(note)+'</small></button>').join('');
+    panel({eyebrow:Moorings.names[h.home?'cove':s.region]+' · Month '+Homesteads.month(s)+' · Week '+s.week,title:'Ranch desk',variant:'raising-card desk',
+      body:'<h3 class="raising-name">'+esc(m.name)+'</h3><p>'+esc(m.form+' · '+Career.condition(m)+' · Fatigue '+m.fatigue+'/100')+'</p>'+
+        (tired?'<p class="raising-warning">Mara feels a tremor in those legs. A rest week will ease the strain.</p>':'')+'<div class="route-list">'+buttons+'</div>',
+      actions:[A('Adventure',beginRoam,'Explore the Ranch together'),A('Save & transfer',()=>Journal.open('saves')),A('Return to title',()=>{save();title();})],back:ranchDesk});
+    World.raisingPerformance?.('idle');
+    document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{const id=el.dataset.route;GameAudio.sfx('menu');guard(()=>id==='tournament'?tournament():id==='rival'?rival():Journal.open(id));});
   }
-  function morning(){
-    const s=state,h=s.homestead,m=s.mon;if(!m)return shrine();
-    const month=Homesteads.month(s),due=h.meal<month;
-    const observation=m.fatigue>=36?'Mara watches '+m.name+' put one foot down twice. “Give those legs a week off.” Fatigue '+m.fatigue+'/100.':m.name+' is up before the kettle boils. Mara leaves the stable door open.';
-    const serve=dish=>{const msg=Homesteads.breakfast(s,dish);save();GameAudio.sfx('feed');story('The first bowl','Mara',msg);};
-    const actions=due?[A('Ladle the kelp broth',()=>serve('broth'),'Fatigue −12 · crew provisions'),A('Share the honey cakes',()=>serve('cakes'),'Stress −9 · loyalty +3')]:[];
-    actions.push(A('Bunks & rest',()=>Journal.open('rest')),A('Back to the Ranch',close));
-    panel({eyebrow:'Month '+month+' · Week '+((s.week-1)%4+1)+' of 4',title:due?'Breakfast on the Windlass':'Morning rounds',
-      body:'<p>'+esc(observation)+'</p>'+(due?'<div class="story-quote">Mara rings the little spoon against the pot. Every bowl on deck is different. She turns yours toward your partner.</div><p>Choose this month’s breakfast. The crew covers the meal and the week stays open.</p>':'<p>The breakfast bowls are drying on the rail. Weekly treats are available at the bunks.</p>'),actions});
+  function activityResult(kind,stat,heading,msg){
+    if(!state.mon)return Journal.open('album');
+    const next=()=>Homesteads.mealDue(state)&&!state.debug?morning():ranchDesk();
+    panel({eyebrow:'Ranch log · Week '+state.week,title:heading,variant:'raising-card activity-result',body:'<p class="jn-result" role="status">'+esc(msg)+'</p>',
+      actions:[A('Begin week '+state.week,next,Homesteads.mealDue(state)?'Monthly breakfast':'Ranch desk')],back:next});
+    World.raisingPerformance?.(kind,stat);
+  }
+  function morning(introduction=''){
+    const s=state,m=s.mon;if(!m)return shrine();
+    const month=Homesteads.month(s),due=Homesteads.mealDue(s);
+    const serve=dish=>{
+      const msg=Homesteads.breakfast(s,dish);save();GameAudio.sfx('feed');
+      panel({eyebrow:m.name+' · Month '+month,title:'The first bowl',variant:'raising-card activity-result',body:'<p>'+esc(msg)+'</p>',
+        actions:[A('Begin the week',()=>structuredRanch()?ranchDesk():close(),'Calendar unchanged')],back:close});
+      World.raisingPerformance?.('meal');
+    };
+    const actions=due?Object.entries(Homesteads.meals).map(([id,d])=>{
+      const effects=[d.fatigue&&'Fatigue −'+d.fatigue,d.stress&&'stress −'+d.stress,d.loyalty&&'loyalty +'+d.loyalty].filter(Boolean);
+      const note=[d.price?d.price+' coins':'Crew provisions',...effects,m.temperament===d.favorite?'favorite · extra loyalty':''].filter(Boolean).join(' · ');
+      return {...A(d.label,()=>serve(id),note),disabled:s.coins<d.price};
+    }):[A('Bunks & rest',()=>Journal.open('rest')),A('Back to the Ranch',close)];
+    panel({eyebrow:'Month '+month+' · Week '+((s.week-1)%4+1)+' of 4 · '+s.coins+' coins',title:due?'Breakfast on the Windlass':'Morning rounds',variant:'raising-card'+(due?' required-meal':''),
+      body:(introduction?'<p>'+esc(introduction)+'</p>':'')+'<p>'+esc(due?'Mara rings a spoon against the pot. '+m.name+' finds its place beside you. Choose a bowl for the month.':m.fatigue>=36?'Mara recommends rest. Fatigue '+m.fatigue+'/100.':'This month’s bowls are drying on the rail. Honey pears are a supplementary treat.')+'</p>',actions,back:due?()=>{}:close});
+    World.raisingPerformance?.('idle');
   }
   function localPractice(onTrail=false){
     const s=state,t=Homesteads.schools[s.region];if(!t||s.homestead[s.region]!==3)return;
     panel({eyebrow:t.keeper+' · '+t.name,title:t.drill,body:'<p>'+esc(s.mon.name)+' has a place at the local practice. Gain up to '+t.gain+' '+t.stat+', take '+t.cost+' fatigue. '+(onTrail?'Return after practice. The outing adds 7 fatigue and uses one week in total.':'The drill uses one week.')+'</p>',
-      actions:[A('Train with '+t.keeper,()=>{const msg=Career.localDrill(s,onTrail);save();if(onTrail)scene('ranch');story(t.drill,t.keeper,msg);},'1 week'),A(onTrail?'Keep exploring':'Leave the week open',close)]});
+      actions:[A('Train with '+t.keeper,()=>{const msg=Career.localDrill(s,onTrail);save();if(onTrail)scene('ranch');activityResult('train',t.stat,t.drill,msg);},'1 week'),A(onTrail?'Keep exploring':'Leave the week open',close)]});
   }
   function basket(){
     const s=state,m=s.mon;if(!m)return shrine();
@@ -5020,12 +5311,12 @@ const TouchTravel = (() => {
     panel({eyebrow:t.keeper,title:'Your place on the rail',body:'<p>'+esc(t.drill+' is yours. Join today’s practice here, or train from the Ranch desk while we are moored in this region.'+(s.region==='basin'?' Beyond the Amber Aqueduct, follow the blue shells northwest. Kit’s brother kept a second set of mooring ropes there.':''))+'</p>',actions:[A('Join local practice',()=>localPractice(true)),A('Keep exploring',close)]});
   }
   function routeBook(walk=false){
-    if(mode==='ranch'&&walk!==true)return ranchDesk();
+    if(structuredRanch())return ranchDesk();
 
     const points=World.stations().filter(p=>!p.secret), target=objective()[1];
     const cards=points.map(p=>'<button class="route-card" data-route="'+esc(p.id)+'"><b>'+(p.id===target?'◇ ':'')+esc(p.name)+'</b><small>'+esc(hints[p.id]||(p.id==='scout'?'Read the signal and take a dispatch':p.id.startsWith('post')?'Outer trail beacon':'Visit station'))+'</small></button>').join('');
     const routeHint=device==='touch'?'Tap a place to walk there and visit. Tap other ground to change course.':'Select a place to walk there with your partner. Move manually to leave the path.';
-    panel({eyebrow:locations[mode]+' · wayfinding',title:'Route book',wide:true,body:'<p>'+esc(objective()[0])+' '+routeHint+'</p><div class="route-list">'+cards+'</div>',actions:[A('Back to the trail',close),...(state.trip?[A('Signal for pickup',pickup,'Finish outing · 1 week')]:[])]});
+    panel({eyebrow:locations[mode]+' · wayfinding',title:'Route book',wide:true,body:'<p>'+esc(objective()[0])+' '+routeHint+'</p><div class="route-list">'+cards+'</div>',actions:[A('Back to the trail',close),...(mode==='ranch'?[A('Return to raising',endRoam,'No week cost')]:[]),...(state.trip?[A('Signal for pickup',pickup,'Finish outing · 1 week')]:[])]});
     document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{const id=el.dataset.route;close();aimId=id;
       const site=points.find(p=>p.id===id);
       if(device==='touch')visit(site);else {World.guide(id);toast('Walking to '+site.name);}
@@ -5106,21 +5397,56 @@ const TouchTravel = (() => {
   function storyToCharter(){
     panel({eyebrow:'Bellmarket · Public hearing',title:'The second signature',body:'<p>Nera lays her forefinger on the date. “The tower said the canal was safe to close. I signed it. Ask the people who hauled the water.” A pilot in the gallery takes off his cap. Vale sets down the bell key.</p>',actions:[A('Set the terms of the charter',fieldClue),A('Take a moment outside',close)]});
   }
+  function atGangway(){
+    const p=World.position(),ship=World.stations().find(s=>s.id==='ship');
+    return mode==='ranch'&&(state.roaming||state.debug)&&ship&&Math.hypot(ship.x-p.x,ship.z-p.z)<=2.1;
+  }
   function map(){
-    const destination=locations[state.region];
-    const actions=[A('Set out for '+destination,()=>{Career.beginTrip(state);save();scene(state.region);toast('The expedition advances one week when you return.');},'1 week on return')];
-    for(const dest of Object.keys(Career.regions)){
-      if(dest!==state.region&&Career.accessible(state,dest))actions.push(A('Sail to '+locations[dest],()=>sail(dest),Career.regions[dest].water));
+    if(!atGangway()){
+      const ship=World.stations().find(s=>s.id==='ship');
+      return panel({eyebrow:'Pip · Departure chart',title:'Meet me at the gangway',body:'<p>The red sail is flying at the north edge of the yard. Pip is holding the plank for you.</p>',
+        actions:[A('Walk to the Windlass',()=>{close();visit(ship);}),A('Stay here',close)]});
     }
+    const actions=Object.keys(Career.regions).filter(dest=>Career.accessible(state,dest)).map(dest=>
+      A('Set out for '+locations[dest],()=>sail(dest),Career.regions[dest].water));
     if(state.homestead.cove)actions.push(A(state.homestead.home?'Return to the regional Ranch':'Moor at Stillwater Beach',()=>{
-      state.homestead.home=!state.homestead.home;save();scene('ranch');toast('The crew has moored at '+Moorings.names[state.homestead.home?'cove':state.region]+'.');
-    },'Free time · same outing chart'));
-    actions.push(A('Stay aboard',close));
-    panel({eyebrow:'Windlass · Tide chart',title:'Outings & passage',body:'<p>'+esc(Frontiers.sites[state.region]?'Three far beacons mark the outer trail. The signal keeper has a reading and a freight dispatch for your crew.':state.region==='coast'?'A blue pennant marks the path to the bell slip. The narrow step trail forks up to the overlook.':'Beyond the ferry bridge, the reed beds have gone quiet. Pip wants to find the cause.')+'</p><p>Visit a local school to earn its field practice. Come back safely at the landing whenever you like. Each outing, including an early return or a wild loss, costs one week in total.</p>',actions});
+      state.homestead.home=!state.homestead.home;save();scene('ranch');toast('Moored at '+Moorings.names[state.homestead.home?'cove':state.region]+'.');
+    },'Move the Ranch · no week cost'));
+    actions.push(A('Step off the gangway',close));
+    panel({eyebrow:'Windlass · Tide chart',title:'Choose a crossing',body:'<p>Pip lays the cleared charts across the hatch. Your partner puts one foot on the plank.</p><p>Bring trail supplies. LIFE carries through every fight and crossing until you come home. The whole outing costs one week on return.</p>',actions});
   }
   function sail(dest){
-    const msg=Career.travel(state,dest);state.homestead.home=false;save();scene('ranch');GameAudio.sfx('victory');
-    panel({eyebrow:'Ferry passage · '+locations[dest],title:Frontiers.sites[dest]?locations[dest]:dest==='forest'?'The green crossing':'Back to the salt air',body:'<p>'+esc(msg)+'</p><p>'+esc(Frontiers.sites[dest]?passages[dest]:dest==='forest'?'Pip leans over the rail as the red roofs disappear. Green trunks rise out of the tide. The Windlass carries your bunks, your crew and your partner into the reeds.':'Kit’s brother waves from the bell slip. The shellback basks under the silent horn.')+'</p>',actions:[A('Explore the Ranch',close),...(dest==='forest'&&!state.homestead.letter?[A('Read the letter with Kit',letter)]:[])]});
+    const crossing=!!state.trip;
+    if(!crossing&&!atGangway())return map();
+    if(crossing&&World.near()?.id!=='return')return toast('Meet Pip at the landing to change course.');
+    const previous=state.region;
+    if(crossing)Career.sail(state,dest);
+    else{Career.travel(state,dest);Career.beginTrip(state);}
+    if(previous!==dest)state.homestead.home=false;
+    save();scene(dest);GameAudio.sfx('discovery');
+    const arrival=passages[dest]||(dest==='forest'?'Tall alder crowns close over the water. Pip trails a hand in the green wake and listens for the reeds.':flag('boss')?'Kit’s brother waves from the bell slip. The shellback basks under the silent horn.':'A second note follows the harbor bell. Kit coils the line twice before she will let go.');
+    panel({eyebrow:'Windlass · '+locations[dest],title:'Landfall at '+locations[dest],body:'<p>'+esc(arrival)+'</p><p>'+esc(state.mon.name)+' is first down the plank.</p>',actions:[A('Step ashore',close),...(dest==='forest'&&!state.homestead.letter?[A('Read the letter with Kit',letter)]:[])]});
+  }
+  function landing(){
+    const others=Object.keys(Career.regions).filter(d=>d!==state.region&&Career.accessible(state,d));
+    panel({eyebrow:'Expedition · Landing',title:'Where to, Rancher?',body:'<p>The Windlass can bring you home or carry you onward. Your partner keeps its current LIFE between landings. Returning home closes the expedition and spends one week.</p>'+((state.trip?.dispatch===1||state.trip?.convoy)?'<p>Leaving this region closes the unfinished local assignment.</p>':''),
+      actions:[A('Finish expedition',()=>returnTrip(),'1 week'),...others.map(d=>A('Sail on to '+locations[d],()=>sail(d),'Same outing')),A('Keep exploring',close)]});
+  }
+  function companion(){
+    const m=state.mon;if(!m)return;
+    const name=m.name,condition=Career.condition(m);
+    const pet=m.temperament==='Bold'?'braces for one firm scratch, then shuffles closer for another.':m.temperament==='Curious'?'sniffs your fingertips, bumps your palm and bounces back.':'rests against your hand until you move first.';
+    const site=World.position();
+    const nearby=World.stations().filter(s=>!['return','wild','rival','boss'].includes(s.id))
+      .map(s=>({s,d:Math.hypot(s.x-site.x,s.z-site.z)})).filter(({s,d})=>d<=(s.secret?4:14)).sort((a,b)=>a.d-b.d)[0]?.s;
+    const reply=()=>{const f=Career.families.find(f=>f.name===m.family);story('A word between friends',name,
+      (m.fatigue>=55?name+' leans close and shuts both eyes while you speak. A quiet week sounds good.':(f?.description||name+' turns toward you.')+' At the sound of its name, it comes back to your side.')+(state.trip?' The landing is still behind you.':''));};
+    panel({eyebrow:'Trail companions · '+m.temperament,title:name,body:'<p>'+esc(m.form+' · '+condition)+'</p>',actions:[
+      A('Pet '+name,()=>{close();World.pet();GameAudio.sfx('menu');toast(name+' '+pet);}),
+      A('Talk to '+name,reply),
+      ...(World.canRide()?[A(World.mounted()?'Dismount':'Ride together',()=>{close();toast(World.toggleRide()?'You settle onto '+name+'’s back.':'You slide down beside '+name+'.');})]:[]),
+      ...(nearby?[A('Investigate nearby',()=>{close();World.investigate(nearby);aimId=nearby.id;toast(name+' noses toward '+nearby.name+'. Follow along and interact there.');},nearby.name)]:[]),
+      A('Open trail pack',()=>Journal.open(state.trip?'trailPack':'storage'),'Treats and supplies'),A('Keep walking',close)]});
   }
   function pickup(){
     const trip=state.trip;if(!trip)return;
@@ -5129,7 +5455,7 @@ const TouchTravel = (() => {
   }
   function returnTrip(loss=false){
     const text=Career.endTrip(state);save();scene('ranch');
-    panel({eyebrow:'Ranch log · Week '+state.week,title:loss?'Home by the short trail':'Back aboard',body:'<p>'+esc(text)+'</p><p>'+esc(state.mon?(state.mon.name+' settles in beside the feed rail.'):'Mara saves the page in the Ranch album.')+'</p>',actions:[A('Back to the Ranch',close)]});
+    activityResult('idle',null,loss?'Home by the short trail':'Back aboard',text);
   }
   function rival(){
     const rematch=flag('echo')&&!flag('rematch');
@@ -5160,7 +5486,8 @@ const TouchTravel = (() => {
   function scoutCard(kind){
     const o=Battle.opponent(kind,Career.entryRank(state)),stats=o.stats;
     const total=Object.values(stats).reduce((a,b)=>a+b,0),own=Object.values(state.mon.stats).reduce((a,b)=>a+b,0);
-    return '<div class="scout-line"><b>'+esc(o.name)+' · '+o.hp+' HP</b><span>'+Object.entries(stats).map(([k,v])=>k+' '+v).join(' · ')+'</span><small>Five-stat total '+total+' · '+esc(state.mon.name)+' '+own+'</small></div>';
+    const trail=state.trip?'<p>'+esc(state.mon.name)+' enters with '+state.trip.life+' / '+Career.maxLife(state.mon)+' LIFE. '+(state.trip.wildPrize?'The crew already collected this outing’s wild purse.':'The first wild victory this outing earns 8 coins.')+'</p>':'';
+    return trail+'<div class="scout-line"><b>'+esc(o.name)+' · '+o.hp+' HP</b><span>'+Object.entries(stats).map(([k,v])=>k+' '+v).join(' · ')+'</span><small>Five-stat total '+total+' · '+esc(state.mon.name)+' '+own+'</small></div>';
   }
   function tournament(){
     const rank=Career.entryRank(state),cup=Career.cups[rank];
@@ -5216,7 +5543,9 @@ const TouchTravel = (() => {
   }
   function interact(id=World.near()?.id){
     if(!exploration()||modal())return;
-    if(!id)return toast('Walk to a station, or choose one in the route book.');
+    if(id==='companion')return companion();
+    if(!id)return toast('Move beside your partner or a landmark to interact.');
+    if(id==='ship')return map();
     if(['school','witness','seam'].includes(id))return fieldLesson(id);
     if(id==='basket')return basket();
     if(id==='kettle')return panel({eyebrow:'Stillwater Beach · Free time',title:'Two cups and a kettle',body:'<p>Kit sets the chipped cup on the driftwood and the little green one beside it. “He taught me the crossing here. Kept making the tea too strong.”</p>',actions:[
@@ -5225,7 +5554,7 @@ const TouchTravel = (() => {
     if(homePages[id])return Journal.open(homePages[id]);
     if(['works','pool','net','nursery','wick','silk','roost','loft'].includes(id))return commissionStation(id);
     if(/^post[0-2]$/.test(id))return fieldPost(Number(id.slice(4)));
-    const handlers={crew,map,rival,boss,clue,scout,tournament,return:()=>panel({eyebrow:'Expedition · Landing',title:'Return aboard?',body:'<p>Finish this outing and record one week at the Ranch. Your discoveries travel with you.</p>',actions:[A('Finish expedition',()=>returnTrip(),'1 week'),A('Keep exploring',close)]}),shrine:()=>state.mon?panel({eyebrow:'Sealer’s Shrine',title:'The inscription rail',body:'<p>'+esc(state.mon.name)+' recognizes the light here. The field guide records the families you can summon.</p>',actions:[A('Read the Encyclopedia',()=>Journal.open('archive')),A('Visit the album',()=>Journal.open('album'))]}):shrine(),wild:()=>panel({eyebrow:'Trail encounter',title:Battle.opponent(mode==='coast'?'wild':mode).name+' on the path',body:scoutCard(mode==='coast'?'wild':mode)+'<p>'+esc(({coast:'Pebblekip scratches a patch of bare sand, then digs in for a close fight.',forest:'Mosswake circles the reed bed, keeping open water between you.',basin:'Cinderhide leans its weight into the next charge. Watch the feet.',ridge:'Frostwing glides backward along the shelf. Expect a gust from range.',market:'Pennant stamps twice. Kit recognizes that tell from the practice rail.'})[mode])+' There is room to walk around. An ordinary wild bout allows escape. A loss ends the outing and returns you safely to the Ranch.</p>',actions:[A('Accept the challenge',()=>startBattle(mode==='coast'?'wild':mode)),A('Walk around',close)]})};
+    const handlers={crew,map,rival,boss,clue,scout,tournament,return:landing,shrine:()=>state.mon?panel({eyebrow:'Sealer’s Shrine',title:'The inscription rail',body:'<p>'+esc(state.mon.name)+' recognizes the light here. The field guide records the families you can summon.</p>',actions:[A('Read the Encyclopedia',()=>Journal.open('archive')),A('Visit the album',()=>Journal.open('album'))]}):shrine(),wild:()=>panel({eyebrow:'Trail encounter',title:Battle.opponent(mode==='coast'?'wild':mode).name+' on the path',body:scoutCard(mode==='coast'?'wild':mode)+'<p>'+esc(({coast:'Pebblekip scratches a patch of bare sand, then digs in for a close fight.',forest:'Mosswake circles the reed bed, keeping open water between you.',basin:'Cinderhide leans its weight into the next charge. Watch the feet.',ridge:'Frostwing glides backward along the shelf. Expect a gust from range.',market:'Pennant stamps twice. Kit recognizes that tell from the practice rail.'})[mode])+' There is room to walk around. An ordinary wild bout allows escape. A loss ends the outing and returns you safely to the Ranch.</p>',actions:[A('Accept the challenge',()=>startBattle(mode==='coast'?'wild':mode)),A('Walk around',close)]})};
     handlers[id]?.();
   }
   function startBattle(kind,sandboxRank=null){
@@ -5233,23 +5562,31 @@ const TouchTravel = (() => {
     const receipt=state.mon.id+'-'+Date.now().toString(36);
     const ordinary=['wild','forest','basin','ridge','market','escort','nightWatch'].includes(kind);
     const encounter=kind==='exhibition'?'tournament':kind==='escort'?state.region:['nightWatch','loftSpar'].includes(kind)?'watchwing':kind;
-    Battle.start({kind:encounter,exhibition:kind==='exhibition',rank:state.debug&&sandboxRank?sandboxRank:Career.entryRank(state),mon:state.mon,host:$('#battle-host'),onEnd:out=>{
+    const trailFight=!!state.trip&&(ordinary||kind==='boss'||kind==='warden');
+    const outing=trailFight?state.trip:null;
+    const saveDamage=outing?life=>{
+      outing.life=life;
+      save();
+    }:null;
+    Battle.start({kind:encounter,initialLife:outing?.life,onDamage:saveDamage,exhibition:kind==='exhibition',rank:state.debug&&sandboxRank?sandboxRank:Career.entryRank(state),mon:state.mon,host:$('#battle-host'),onEnd:out=>{
       const result=out.outcome==='draw'?'tie':out.outcome;
       if(kind==='exhibition'){
         scene('ranch',pose);
         return panel({eyebrow:'Cup pavilion · Free exhibition',title:'Scouting notes',body:'<p>'+esc(out.summary)+'</p><p>'+esc(Career.cups[Career.entryRank(state)].scout)+'</p>',actions:[A('Review cup entry',tournament),A('Back to the Ranch',close)]});
       }
       const resultText=Career.battleResult(state,kind==='loftSpar'?'fieldwork':ordinary?'wild':kind,result,receipt);
-      const sentHome=!out.win&&result==='loss'&&ordinary&&state.trip;
+      if(trailFight)state.trip.life=out.life;
+      const sentHome=trailFight&&result==='loss';
       if(kind==='escort'&&out.win&&state.trip)state.trip.courierWin=true;
       const roost=kind==='nightWatch'&&out.win?Commissions.act(state,'watchBout'):'';
       const extra=sentHome?Career.endTrip(state):'';
       save();scene(sentHome?'ranch':battleFrom,sentHome?null:pose);GameAudio.sfx(out.win?'victory':'loss');
       let body='<p>'+esc(resultText)+'</p><p>'+esc(out.summary)+'</p>';
+      if(trailFight&&!sentHome)body+='<p>Trail LIFE '+state.trip.life+' / '+Career.maxLife(state.mon)+'. Tideleaf wraps restore LIFE between encounters.</p>';
       if(roost)body+='<p>'+esc(roost)+' Return to the shipyard to build the Lantern Loft.</p>';
       if(extra)body+='<p>'+esc(extra)+'</p>';
       let heading=out.win?'Victory on the deck':out.outcome==='escape'?'Called back safely':out.outcome==='draw'?'An even match':'Time to regroup';
-      let actions=[A('Back to the trail',close)];
+      let actions=[A(sentHome?'Back to the Ranch':'Back to the trail',close)];
       if(kind==='boss'&&out.win){
         heading='The ferry bell rings true';
         body+='<p>Kit lifts the brass sleeve free. The second note dies. Tollback eases into the shallows, and the first ferry slips past its shoulder.</p><div class="story-quote">“My brother always rang once to say hello. They taught it to be afraid of the answer.” — Kit</div><p>The sleeve carries an Office of Tides seal. Pip spots the same mark on cargo bound for Fernwake. Passage is open at the outing chart.</p>';
@@ -5306,7 +5643,7 @@ const TouchTravel = (() => {
     save();
   }
   function pauseExplore(){
-    panel({eyebrow:'Windlass · Travel desk',title:'Journey menu',body:'<p>Week '+state.week+' · '+esc(locations[mode])+'</p>',actions:[A('Resume walking',close),A('Open field journal',()=>Journal.open('journal')),A('Save & transfer',()=>Journal.open('saves')),A('Controls & sound',()=>Journal.open('settings')),...(state.debug?[A('Sandbox bench',sandbox)]:[]),A('Return to title',()=>{save();title();})]});
+    panel({eyebrow:'Windlass · Travel desk',title:'Journey menu',body:'<p>Week '+state.week+' · '+esc(locations[mode])+'</p>',actions:[A('Resume walking',close),...(mode==='ranch'?[A('Return to raising',endRoam,'No week cost')]:[]),A('Open field journal',()=>Journal.open('journal')),A('Save & transfer',()=>Journal.open('saves')),A('Controls & sound',()=>Journal.open('settings')),...(state.debug?[A('Sandbox bench',sandbox)]:[]),A('Return to title',()=>{save();title();})]});
   }
   function focusMove(amount){
     const root=modal()?$('#pane'):$('#title-host');
@@ -5413,6 +5750,7 @@ const TouchTravel = (() => {
   function frame(time){
     raf=0;if(document.hidden)return;
     raf=requestAnimationFrame(frame);
+    if(structuredRanch()&&!modal())ranchDesk();
     const on=!modal(),size=canvas.clientWidth+'x'+canvas.clientHeight;
     const interval=touch?(on||mode==='shrine'?1000/30:1000/12):0;
     if(size===lastViewport&&lastPaint&&time-lastPaint+.8<interval)return;
@@ -5449,7 +5787,7 @@ const TouchTravel = (() => {
   $('#objective').onclick=$('#route').onclick=routeBook;$('#openJournal').onclick=$('#menu').onclick=()=>Journal.open('journal');
   $('#jump-touch').onclick=()=>{jump=true;};$('#center-touch').onclick=()=>{recenter=true;};
   $('#travel-menu').onclick=pauseExplore;$('#morning').onclick=morning;
-  window.App={prepareUpdate,get state(){return state;},get mode(){return mode;},get inTitle(){return mode==='title';},settings,applySettings,save,scene,panel,title,toast,close,morning,localPractice,prompt,pauseBattle,replaceState,adopt:shrine};
+  window.App={prepareUpdate,get state(){return state;},get mode(){return mode;},get inTitle(){return mode==='title';},settings,applySettings,save,scene,panel,title,toast,close,morning,beginRoam,ranchDesk,activityResult,localPractice,prompt,pauseBattle,replaceState,adopt:shrine};
   try{World.init(canvas);applySettings();title();wake();}
   catch(error){panel({eyebrow:'Startup',title:'The game could not start',body:'<p>'+esc(error.message)+'</p>',actions:[A('Retry',()=>location.reload())]});console.error(error);}
 })();

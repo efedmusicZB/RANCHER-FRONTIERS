@@ -98,17 +98,16 @@ def run():
             wait("return document.querySelector('#inscription')")
             if not js("return document.documentElement.classList.contains('touch-ui')"):
                 touch=False;js("window.dispatchEvent(new PointerEvent('pointerdown',{pointerType:'touch'}))")
-            tap(label='Adopt partner');tap(label='Step onto the Ranch')
-            visit('rest');tap(label='Offer a meal');back()
-            visit('training');tap(label='Capstan pull');tap(label='Train · 1 week');back()
+            tap(label='Adopt partner');tap(label='Ladle the kelp broth');tap(label='Begin the week')
+            tap('[data-route="training"]');tap(label='Capstan pull');tap(label='Train · 1 week');tap(label='Begin week 2')
             assert js('return App.state.week')==2
-            visit('map');tap(label='Set out for Brinewake')
+            tap(label='Adventure');visit('ship');tap(label='Set out for Brinewake');tap(label='Step ashore')
             visit('clue');tap(label='Dampen the brass reed');back()
             visit('wild');tap(label='Accept the challenge')
             tap('[data-slot="2"]');wait('return Battle.view()?.player.attackCount===1')
             tap('.bt-menu');assert js('return Battle.view().paused')
             tap(label='Call partner back');tap(label='Back to the trail')
-            visit('return');tap(label='Finish expedition');back()
+            visit('return');tap(label='Finish expedition');tap(label='Begin week 3')
             before=js('return JSON.parse(JSON.stringify(App.state))')
             assert before['flags']['echo'] and before['week']==3
             js('location.reload();return true')
@@ -119,7 +118,7 @@ def run():
                   'viewport':[390,664],'input':'WebDriver touch' if touch else 'WebDriver mouse with emulated touch layout',
                   'journey':['adopt Jell','feed','train','visit coast','discover Echo','use Salt Bolt','pause and return','resume week three'],
                   'resumed_state_equal':True,'hosted_sha256':hashlib.sha256((ROOT/'mobile/index.html').read_bytes()).hexdigest()}
-            (EVIDENCE/'mobile-webkit.json').write_text(json.dumps(data,indent=2)+'\n');print(data,flush=True)
+            (EVIDENCE/'ranch-life-webkit.json').write_text(json.dumps(data,indent=2)+'\n');print(data,flush=True)
             call('DELETE',path.rstrip('/'))
         finally:
             process.terminate();process.wait(timeout=5);server.shutdown();server.server_close()

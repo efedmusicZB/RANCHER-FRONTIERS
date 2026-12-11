@@ -96,6 +96,7 @@ window.World = (() => {
       if(sceneName==='ranch'){
         const layout=Moorings.plans[moor()]||Moorings.plans.coast;
         layout.forEach(([x,z],i)=>Object.assign(siteList[i],{x,z}));
+        siteList.push({id:'ship',name:'Windlass gangway',x:2,z:-19});
         siteList.push({id:'basket',name:'Partner’s basket',x:-4,z:5});
         if(moor()==='cove')siteList.push({id:'kettle',name:'Kit’s kettle',x:-12,z:-15});
       }
@@ -110,7 +111,17 @@ window.World = (() => {
   }
   let sceneName='title',sceneState={},staticMesh,staticCount=0,sceneKey='',gl,prog,skyProg,canvas,cam,eye;
   let anim=0,gait=0,look=0,pitch=.02,px=0,pz=7,py=0,velY=0,grounded=true,partnerX=1,partnerZ=8,partnerAngle=0,facing=0,nearItem=null,nearCallback=null;
-  let waypoints=[],rayView=null;
+  let waypoints=[],rayView=null,mounted=false,affectionUntil=0,inspection=null;
+  const saddleFamilies=['Tiger','Centaur','Dino','Zuum','Dragon','Niton','Beaclon','Baku','Lapras'];
+  const saddleForms=['Blastoise','Venusaur','Charizard','Meganium','Feraligatr','Swampert','Flygon','Salamence','Metagross'];
+  const canRide=()=>saddleFamilies.includes(sceneState.partner?.family)||saddleForms.includes(sceneState.partner?.form);
+  function investigate(site){
+    mounted=false;
+    const path=TrailNavigation.route({x:partnerX,z:partnerZ},site,obstacles,bounds());
+    inspection={site,path,until:anim+16};
+    return path.length>0;
+  }
+  function companionSite(){return {id:'companion',name:sceneState.partner?.name||'Partner',x:partnerX,z:partnerZ};}
   const bounds=()=>fieldChart?[-78,78,-69,42]:sceneName==='ranch'?[-28,28,-20,22]:[-21,21,-15,19];
   function walkTo(point){
     waypoints=point?TrailNavigation.route({x:px,z:pz},point,obstacles,bounds()):[];
@@ -415,7 +426,8 @@ window.World = (() => {
   const demo={family:'Hare',rig:'runner',color:'#ebbc79',accent:'#3e756c',temperament:'Curious',form:'Hare'};
   const guardian={rig:'shell',family:'Tollback',form:'Tollback',color:'#528f87',accent:'#edbb70'};
   function scene(name,state={}){
-    sceneName=name;sceneState=state;region=name==='title'?'coast':state.region||'coast';theme=Frontiers.styles[region];forest=region==='forest';waypoints=[];nearItem=null;siteSignature='';rayView=null;
+    raising=null;
+    mounted=false;inspection=null;affectionUntil=0;sceneName=name;sceneState=state;region=name==='title'?'coast':state.region||'coast';theme=Frontiers.styles[region];forest=region==='forest';waypoints=[];nearItem=null;siteSignature='';rayView=null;
     fieldChart=Frontiers.chart(name,state.atlasSeed||0);
     const projects=state.projects;const projectKey=projects?[projects.nursery,projects.loft,projects.float].join('.'):'base';
     const key=name+'/'+moor()+'/'+projectKey+'/'+region+'/'+(fieldChart?state.atlasSeed:0)+'/'+(state.surveys?.[region]||'')+(name==='battle'?'/'+(state.battle?.kind==='boss'?'bell':'ring'):'');
@@ -469,14 +481,35 @@ window.World = (() => {
     gl.uniform1f(uniform.flash,flash);gl.uniform1f(uniform.staticMesh,buf===buffers.land?1:0);triangles(buf,count,buf===buffers.land);
   }
   function cacheMesh(m){const buf=gl.createBuffer();return {buf,count:uploadGeometry(m,buf)};}
-  const modelCache=new Map();
+  const modelCache=new Map(), raisingProps=new Map();
+  let raising=null;
+  function raisingPerformance(kind='idle', stat='POW'){
+    if(sceneName!=='ranch')return;
+    // The common foregreen has a clear view across every regional ranch layout.
+    raising={kind,stat:String(stat).toUpperCase(),time:0,x:0,z:15.5};
+    waypoints=[];
+  }
+  function raisingActors(mon,stage){
+    const {x,z,kind,stat,time}=stage,p=RaisingArt.pose(kind,stat,time,mon.temperament);
+    const propX=kind==='train'?x-.48:kind==='meal'?x+.18:x+.70;
+    const propZ=kind==='train'?z+.56:kind==='meal'?z+.60:z;
+    if(kind!=='idle'){
+      const key=kind+(kind==='train'?stat:'');
+      let prop=raisingProps.get(key);
+      if(!prop){const m=new Mesh();RaisingArt.props(m,kind,stat);prop=cacheMesh(m);raisingProps.set(key,prop);}
+      draw(prop.buf,prop.count,propX,height(propX,propZ),propZ,0,1,0,{pitch:0,roll:p.impact*.19,scaleX:1,scaleY:1,scaleZ:1});
+    }
+    const mx=x+.7+p.x,mz=z;
+    model('mon',mon,mx,height(mx,mz)+p.y+(kind==='rest'?.16:0),mz,p.yaw,1.06,p.stride,p.moving,0,p.mon,p.gesture);
+    model('human',human,x-.92,height(x-.92,z-.15),z-.15,.90,1.03,time,false,0,p.coach,{clip:'encourage',frame:Math.round(p.cheer*8)});
+  }
   function model(type,p,x,y,z,a,s,phase,moving,hit=0,transform=null,gesture=null){
     const frame=Math.floor(((phase%TAU+TAU)%TAU)/TAU*(moving?12:6));
     const key=[type,p.form,p.rig,p.color,p.accent,moving,frame,gesture?.clip,gesture?.frame].join('/');
     let entry=modelCache.get(key);
     if(!entry){
       const mesh=new Mesh(),angle=TAU*frame/(moving?12:6);
-      if(type==='human')person(mesh,0,0,0,0,1,p.color||palette.teal,angle,moving);
+      if(type==='human'||type==='rider')person(mesh,0,0,0,0,1,p.color||palette.teal,angle,moving,type==='rider',gesture);
       else creature(mesh,0,0,0,0,1,p,angle,moving,0,gesture);
       entry=cacheMesh(mesh);modelCache.set(key,entry);
       if(modelCache.size>(sceneState.touch?108:260)){const first=modelCache.keys().next().value;release(modelCache.get(first).buf);modelCache.delete(first);}
@@ -487,16 +520,29 @@ window.World = (() => {
   function actor(p,x,z,angle,scale,cycle,moving,type='mon',heightOverride=null,hit=0){
     const ground=heightOverride??height(x,z);model(type,p,x,ground,z,angle,scale,cycle,moving,hit);
   }
+  function drawTravellers(mon,walk){
+    const floor=height(px,pz)+py;
+    if(mounted){
+      const bob=walk?.045*Math.abs(Math.sin(stepPhase)):0;
+      actor(mon,px,pz,facing,1.4,stepPhase,walk,'mon',floor);
+      actor(human,px,pz,facing,1.03,anim,false,'rider',floor+.56+bob);
+      return;
+    }
+    actor(human,px,pz,facing,1.03,walk?stepPhase:anim,walk,'human',floor);
+    if(!sceneState.partner)return;
+    const happy=clamp((affectionUntil-anim)/1.5,0,1),hop=.27*happy*Math.abs(Math.sin(happy*Math.PI*3));
+    actor(mon,partnerX,partnerZ,partnerAngle+.22*happy*Math.sin(happy*14),1.03,companionStride,companionSpeed>.65,'mon',height(partnerX,partnerZ)+hop);
+  }
   function movement(dt,i){
     look+=(i.lookX||0);pitch=clamp(pitch+(i.lookY||0),-.29,.75);if(i.recenter){look=0;pitch=.09;}
     let dx=i.x||0,dz=i.z||0;
     if(Math.abs(dx)+Math.abs(dz)>.12)waypoints=[];
     while(waypoints.length&&hypot(waypoints[0].x-px,waypoints[0].z-pz)<.20)waypoints.shift();
-    const target=waypoints[0];
-    if(target){const divisor=Math.max(dt*(i.sprint?7:4.7),hypot(target.x-px,target.z-pz));
+    const target=waypoints[0],v=mounted?(i.sprint?10:7.5):(i.sprint?7:4.7);
+    if(target){const divisor=Math.max(dt*v,hypot(target.x-px,target.z-pz));
       dx=(target.x-px)/divisor;dz=(target.z-pz)/divisor;}
     if(!target){const sx=dx,cz=dz;dx=sx*Math.cos(look)-cz*Math.sin(look);dz=-cz*Math.cos(look)-sx*Math.sin(look);}
-    const n=hypot(dx,dz),v=(i.sprint?7:4.7);
+    const n=hypot(dx,dz);
     if(n>.08){const amount=dt*v/Math.max(n,1);let nx=px+dx*amount,nz=pz+dz*amount;
       for(const o of obstacles){const delta=hypot(nx-o.x,nz-o.z);if(delta<o.r+.27&&delta>.0001){nx=o.x+(nx-o.x)*(o.r+.27)/delta;nz=o.z+(nz-o.z)*(o.r+.27)/delta;}}
       const [xmin,xmax,zmin,zmax]=bounds();px=clamp(nx,xmin,xmax);pz=clamp(nz,zmin,zmax);facing=Math.atan2(dx,dz);stepPhase+=dt*v*2.3;
@@ -506,14 +552,23 @@ window.World = (() => {
     const temp=sceneState.partner?.temperament;
     const ox=temp==='Curious'?1.32:temp==='Bold'?1.16:.78;
     const tz=temp==='Bold'?-1.0:temp==='Curious'?.38:.92;
-    const tx=px+Math.cos(look)*ox+Math.sin(look)*tz,tz2=pz-Math.sin(look)*ox+Math.cos(look)*tz;
+    let tx=px+Math.cos(look)*ox+Math.sin(look)*tz,tz2=pz-Math.sin(look)*ox+Math.cos(look)*tz;
+    if(inspection){
+      if(anim>=inspection.until||hypot(px-inspection.site.x,pz-inspection.site.z)>19)inspection=null;
+      else{
+        while(inspection.path.length&&hypot(inspection.path[0].x-partnerX,inspection.path[0].z-partnerZ)<.24)inspection.path.shift();
+        const goal=inspection.path[0]||inspection.site;tx=goal.x;tz2=goal.z;
+      }
+    }
     const gap=hypot(tx-partnerX,tz2-partnerZ),speed=Math.min(8,gap*(temp==='Watchful'?5:3.8));
     if(gap>.10){const f=Math.min(1,dt*speed/gap);partnerX=lerp(partnerX,tx,f);partnerZ=lerp(partnerZ,tz2,f);partnerAngle=Math.atan2(tx-partnerX,tz2-partnerZ);}
     else if(temp==='Bold'&&nearItem?.id==='rival'){partnerAngle=Math.atan2(nearItem.x-partnerX,nearItem.z-partnerZ);}
     else if(temp==='Watchful')partnerAngle=Math.atan2(px-partnerX,pz-partnerZ);
     companionSpeed=speed;companionStride+=dt*(speed>.25?Math.max(4,speed*2):1.5);
+    if(mounted){partnerX=px;partnerZ=pz;partnerAngle=facing;companionSpeed=n*v;companionStride=stepPhase;}
     let next=null,best=2.0;
     for(const site of stations()){const dist=hypot(site.x-px,site.z-pz);if(dist<=best){next=site;best=dist;}}
+    if(!next&&sceneState.partner&&hypot(partnerX-px,partnerZ-pz)<2.9)next=companionSite();
     const was=nearItem?.id;nearItem=next;if(was!==nearItem?.id)nearCallback?.(nearItem);
     return n>.08;
   }
@@ -532,7 +587,8 @@ window.World = (() => {
     const factor=resolution(dt,state.quality);const w=Math.max(2,Math.round(canvas.clientWidth*factor)),h=Math.max(2,Math.round(canvas.clientHeight*factor));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     anim+=dt;epoch+=dt;sceneState=state;detail=state.quality==='high';
-    const free=!!sceneSites(sceneName),walk=free&&movement(dt,i);
+    const free=!!sceneSites(sceneName),walk=free&&!raising&&movement(dt,i);
+    if(raising)raising.time+=dt;
     const b=state.battle;let at,fov=.88;const poses=b?['player','enemy'].map(side=>DuelArt.pose(b,b[side],side,anim)):null;
     if(sceneName==='title'){eye=[2.25,3.8,16.5];at=[.1,2.9,-8];fov=.94;}
     else if(sceneName==='shrine'){eye=[1.4,2.85,6.35];at=[-2.05,1.67,-.2];fov=.86;}
@@ -542,6 +598,15 @@ window.World = (() => {
       const shot=b?DuelArt.shotCamera(b,poses):null;
       if(shot){eye=shot.eye;at=shot.at;fov=shot.fov;}
       else{eye=[mid+.96+beat.shakeX,2.62+gap*.073+beat.shakeY,distance];at=[mid+beat.shakeX*.6,1.06+beat.shakeY*.6,0];fov=.754;}
+    }else if(raising){
+      // Compose in the uncovered panel area without moving the playable rancher.
+      const portrait=w<h,ground=height(raising.x,raising.z),aspect=w/h;
+      fov=.76;
+      const distance=portrait?Math.max(6.9,3.45/(2*Math.tan(fov/2)*aspect)):Math.max(4.1,3.55/aspect);
+      const half=distance*Math.tan(fov/2);
+      const cx=raising.x-(portrait?0:.47*half*aspect);
+      const cy=ground+1.18-(portrait?.56*half:0);
+      at=[cx,cy,raising.z];eye=[cx,cy+distance*.16,raising.z+distance];
     }else {
       const narrow=state.touch&&w<h;
       const targetY=height(px,pz)+1.37+py*.38;let len=narrow?5.45:4.8;const si=Math.sin(look),co=Math.cos(look);
@@ -565,6 +630,7 @@ window.World = (() => {
     gl.uniform1i(uniform.shadeMap,0);gl.uniform1f(uniform.detail,detail?1:0);
     let groundA=[px,height(px,pz),pz,1.02],groundB=[partnerX,height(partnerX,partnerZ),partnerZ,1.08];
     if(sceneName==='battle'&&poses){groundA=[poses[0].x,.09,poses[0].z,1.7];groundB=[poses[1].x,.09,poses[1].z,b.kind==='boss'?2.25:1.63];}
+    if(raising){groundA=[raising.x-.92,height(raising.x-.92,raising.z),raising.z-.15,1];groundB=[raising.x+.7,height(raising.x+.7,raising.z),raising.z,1.08];}
     if(sceneName==='title'){groundA=[4,height(4,8.55),8.55,1.35];groundB=[5.45,height(5.45,8.7),8.7,1.52];}
     if(sceneName==='shrine')groundA=groundB=[0,sealHeight*shrineScale,0,1.02];
     gl.uniform4fv(uniform.groundA,groundA);gl.uniform4fv(uniform.groundB,groundB);
@@ -598,6 +664,8 @@ window.World = (() => {
       }
       const effects=new Mesh();effects.material=7;DuelArt.effects(effects,b,anim,detail);
       if(effects.v.length)draw(buffers.fx,upload(effects,buffers.fx,gl.DYNAMIC_DRAW));
+    }else if(raising){
+      raisingActors(mon,raising);
     }else if(free){
       Shipyard.actors(sceneName,state.projects,anim,epoch,{height,actor});
       if(sceneName!=='ranch'){
@@ -609,8 +677,8 @@ window.World = (() => {
         if(sceneName==='coast'){const calm=state.cleared;actor(guardian,calm?11.8:9.5,calm?-15:-11.7,calm?-1.3:Math.sin(anim*.4)*.3,1.7,anim*(calm?.65:2.1),!calm);
           if(calm&&waterBoat)draw(waterBoat.buf,waterBoat.count,13+Math.sin(anim*.18)*3,-2.53,-22,.5,1);}
       }
-      actor(human,px,pz,facing,1.03,walk?stepPhase:anim,walk,'human',height(px,pz)+py);
-      if(state.partner)actor(mon,partnerX,partnerZ,partnerAngle,1.03,companionStride,companionSpeed>.65);
+      drawTravellers(mon,walk);
+
     }
     for(const a of ['pos','normal','col','mat'])gl.disableVertexAttribArray(uniform[a]);
     gl.depthFunc(gl.LEQUAL);gl.useProgram(skyProg);gl.uniform1i(skyUniform.clouds,1);
@@ -637,7 +705,7 @@ window.World = (() => {
   }
   function siteAt(x,y){
     let pick=null,nearest=25;
-    for(const site of stations()){
+    for(const site of [...stations(),...(sceneState.partner?[companionSite()]:[])]){
       const d=hypot(site.x-px,site.z-pz);if(d>nearest||site.secret&&d>4)continue;
       const ground=height(site.x,site.z),foot=project(site.x,ground,site.z),head=project(site.x,ground+1.9,site.z);
       if(!head||!foot||y<head.y-4||y>foot.y+3)continue;
@@ -653,8 +721,9 @@ window.World = (() => {
     modelCache.clear();waterBoat=rotorMesh=bellBody=null;sceneKey='';buffers={};
     init(canvas,nearCallback);scene(name,state);restore(here);
   }
-  return {Mesh,init,scene,tick:render,tide:()=>Shipyard.tide(anim),near:()=>nearItem,stations,markers,project,
+  return {Mesh,init,scene,raisingPerformance,endRaisingPerformance:()=>{raising=null;},tick:render,tide:()=>Shipyard.tide(anim),near:()=>nearItem,stations,markers,project,
     guide:id=>walkTo(stations().find(s=>s.id===id)),walkTo,groundAt,siteAt,stopWalking:()=>{waypoints=[];},
     destination:()=>waypoints.at(-1),floorPoint:(x,z)=>project(x,height(x,z)+.12,z),
-    position:()=>({x:px,z:pz,yaw:look}),restore,recover,setQuality:q=>{detail=q==='high';}};
+    canRide,mounted:()=>mounted,toggleRide:()=>{inspection=null;mounted=canRide()&&!mounted;return mounted;},
+    investigate,pet:()=>{inspection=null;affectionUntil=anim+1.5;},position:()=>({x:px,z:pz,yaw:look}),restore,recover,setQuality:q=>{detail=q==='high';}};
 })();

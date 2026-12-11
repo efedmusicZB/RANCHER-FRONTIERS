@@ -1,5 +1,12 @@
 # Release history
 
+## Ranch Life · RF-0.6.0
+
+- Each month starts with a choice at Mara’s table. One meal is always free. The Ranch desk keeps the calendar, condition and weekly actions together.
+- Adventure starts with your partner at your current home. Board the Windlass at the gangway to reach ports opened by the story.
+- Field opponents can wear your partner down across several bouts. Tideleaf wraps restore up to 45 LIFE per use. Returning ends the expedition for one week.
+- Older outings continue with full LIFE on their first load in this version. The same career, partner, receipts and unlocks carry forward. [Player guide and physical checks](RANCH-LIFE.md)
+
 ## Pocket Ranch · RF-0.5.0
 
 - The phone Ranch desk puts four routine actions first with week costs and partner fatigue. Long menus scroll above a 44-pixel Back control.

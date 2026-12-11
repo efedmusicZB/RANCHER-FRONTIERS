@@ -13,19 +13,25 @@ window.Models = (() => {
     m.tri(tip,l,spine,color);m.tri(l,base,spine,color);
     m.tri(base,l,tip,color);m.tri(base,tip,r,lining);
   }
-  function person(m,x,y,z,angle,scale,coat='#388b85',gait=0,moving=false) {
+  function person(m,x,y,z,angle,scale,coat='#388b85',gait=0,moving=false,riding=false,gesture=null) {
     const previous=m.pose,material=m.material,stride=moving ? .21*wave(gait):0;
     m.material=4;
     m.at(x,y+(moving?.038*Math.abs(wave(gait)):0),z,angle,scale);
     // Cuffed trousers, hiking boots, canvas jacket, belt and brass buckle.
     for(const j of [-1,1]){
       const foot=j*stride, lift=moving?Math.max(0,-j*Math.cos(gait))*.07:0;
-      m.pole([j*.135,.7,0],[j*.14,.20+lift,foot],.105,'#435568',6,.09);
-      m.blob(j*.14,.13+lift,foot+.048,.117,.13,.178,sole,7,3);
-      m.blob(j*.14,.053+lift,foot+.058,.121,.042,.178,'#342f34',7,2);
-      m.pole([j*.235,1.16,0],[j*.29,.90,-foot*.74],.094,coat,6,.086);
-      m.pole([j*.29,.9,-foot*.74],[j*.28,.76,-foot*.95+.055],.067,skin,6,.06);
-      m.blob(j*.28,.757,-foot*.95+.055,.071,.079,.069,skin,6,3);
+      if(riding){
+        m.pole([j*.135,.70,0],[j*.37,.55,.16],.109,'#435568',7);
+        m.pole([j*.37,.55,.16],[j*.43,.22,.09],.095,'#435568',7);
+      }else m.pole([j*.135,.7,0],[j*.14,.20+lift,foot],.105,'#435568',6,.09);
+      m.blob(j*(riding?.43:.14),.13+lift,foot+(riding?.14:.048),.117,.13,.178,sole,7,3);
+      m.blob(j*(riding?.43:.14),.053+lift,foot+(riding?.15:.058),.121,.042,.178,'#342f34',7,2);
+      const cue=(gesture?.frame||0)/8;
+      const elbow=[j*(.29+.10*cue),.90+.19*cue,-foot*.74+.14*cue];
+      const hand=[j*(.28+.065*cue),.757+.52*cue,-foot*.95+.055+.23*cue];
+      m.pole([j*.235,1.16,0],elbow,.094,coat,6,.086);
+      m.pole(elbow,hand,.067,skin,6,.06);
+      m.blob(...hand,.071,.079,.069,skin,6,3);
     }
     m.tube(0,.63,0,.22,.25,.55,coat,7,.15);
     m.tube(0,.67,0,.225,.226,.075,sole,7,.15);

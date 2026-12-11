@@ -85,7 +85,7 @@ class Browser:
 
     def click(self, text=None, *, selector=None):
         element = (f"document.querySelector({json.dumps(selector)})" if selector else
-                   f"[...document.querySelectorAll('button')].find(e => e.offsetWidth && e.innerText.includes({json.dumps(text)}))")
+                   f"[...(document.querySelector('#pane-wrap:not([hidden])') || document).querySelectorAll('button')].find(e => e.offsetWidth && e.innerText.includes({json.dumps(text)}))")
         x, y = self.wait("""(() => {const el = """ + element + """;
           if (!el || !el.offsetWidth) return false; el.scrollIntoView({block:'nearest'});
           const r=el.getBoundingClientRect();
@@ -165,27 +165,30 @@ def launch(executable, temp):
 def trip(player):
     player.click("Begin journey")
     player.click("Adopt partner")
-    player.click("Step onto the Ranch")
+    player.click("Ladle the kelp broth")
+    player.click("Begin the week")
     fresh = player.js("App.state")
+    before = player.js("World.position()")
+    player.press("w", hold=350)
+    after = player.js("World.position()")
+    assert (before["x"], before["z"]) == (after["x"], after["z"])
+    player.click(selector='button[data-route="training"]')
+    player.click("Capstan pull")
+    player.click("Train · 1 week")
+    player.click("Begin week 2")
+    assert player.js("App.state.week") == fresh["week"] + 1
+    assert player.js("App.state.mon.stats.POW") > fresh["mon"]["stats"]["POW"]
+    player.click("Adventure")
     before = player.js("World.position()")
     player.press("w", hold=400)
     after = player.js("World.position()")
     assert (after["x"], after["z"]) != (before["x"], before["z"])
-    player.guide("rest")
-    player.click("Offer a meal")
-    assert player.js("App.state.inventory.meal") == fresh["inventory"]["meal"] - 1
-    player.close_menus()
-    player.guide("training")
-    player.click("Capstan pull")
-    player.click("Train · 1 week")
-    assert player.js("App.state.week") == fresh["week"] + 1
-    assert player.js("App.state.mon.stats.POW") > fresh["mon"]["stats"]["POW"]
-    player.close_menus()
     player.guide("works")
     player.click("Take the pool-pup rescue")
     player.close_menus()
-    player.guide("map")
+    player.guide("ship")
     player.click("Set out for")
+    player.click("Step ashore")
     player.guide("net")
     player.click("Borrow the cork sling")
     player.close_menus()
@@ -207,13 +210,17 @@ def trip(player):
     player.click("Back to the trail")
     player.guide("return")
     player.click("Finish expedition")
-    player.close_menus()
+    player.press(ESCAPE)
+    player.click("Adventure")
     player.guide("works")
     player.click("Build the Tidepool Nursery")
     player.close_menus()
     assert player.js("World.stations().some(p=>p.id==='nursery')")
+    player.press("m")
+    player.click("Return to raising")
     state = player.js("App.state")
     assert state["week"] == fresh["week"] + 2 and state["flags"]["echo"] and state["trip"] is None
+    assert state["roaming"] is False and state["projects"]["nursery"] == 3
     return state
 
 
@@ -236,12 +243,12 @@ def main():
             second = player.check_requests()
     assert hashlib.sha256(GAME.read_bytes()).hexdigest() == digest, "Bundle changed during validation. Rerun."
     result.update(artifact=GAME.name, sha256=digest, url_scheme="file", navigator_onLine=False,
-                  journey=["adopt", "walk", "meal", "POW training", "shore expedition", "Echo discovery",
+                  journey=["adopt", "monthly meal", "POW training", "ranch walk", "board Windlass", "shore expedition", "Echo discovery",
                            "wild duel", "use Echo", "call partner back", "return to Ranch", "sling rescue", "build Tidepool Nursery"],
                   browser_processes=2, partner=state["mon"]["name"], week=state["week"],
                   full_state_equal_after_browser_restart=True, document_navigations=[first, second],
                   external_requests=0, companion_file_requests=0, console_errors=0)
-    out = ROOT / "evidence" / "firefox-file.json"
+    out = ROOT / "evidence" / "ranch-life-firefox.json"
     out.write_text(json.dumps(result, indent=2) + "\n")
     print(out.read_text(), end="")
 
