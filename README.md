@@ -4,6 +4,10 @@
 
 **[Play on GitHub Pages](https://efedmusiczb.github.io/RANCHER-FRONTIERS/)** · [Design and roadmap](DESIGN.md) · [Release history](CHANGELOG.md)
 
+## World of Mischara · RF-0.8.0
+
+Cast off from the Windlass and steer across the globe. All 15 biome ports are open to visitors. Earn ranch berths, book adventures and travel to scheduled cups. [First voyage, birthdays and test notes](WORLD.md)
+
 ## Mischara field guide · RF-0.7.0
 
 Summon an original partner from 25 breeds and eight regional forms. Follow Napybara tracks into the Amberwilds to earn Maplewind Ranch and befriend Button. [Inscription guide, world progression and phone checks](MISCHARA.md)

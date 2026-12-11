@@ -10,7 +10,7 @@ function fresh(code='NAPYBARA01'){
   return career;
 }
 
-test('Napybara and Snoball share a breed and learn the same signature on their own Growth Day',()=>{
+test('Napybara and Snoball share a breed and learn the same signature on their own birthday',()=>{
   const base=fresh(),snow=fresh('SNOBALL001');
   assert.equal(base.mon.family,snow.mon.family);
   assert.equal(base.mon.body,snow.mon.body);
@@ -19,8 +19,8 @@ test('Napybara and Snoball share a breed and learn the same signature on their o
   assert.equal(snow.mon.coat,'snow');
   assert.throws(()=>Career.equip(snow,3,'bankrise'));
   const stats={...snow.mon.stats},id=snow.mon.id;
-  for(let i=0;i<5;i++)Career.rest(snow);
-  assert.equal(snow.mon.form,'Driftbank Snoball');
+  for(let i=0;i<Career.birthdayWeeks;i++)Career.rest(snow);
+  assert.equal(snow.mon.form,'Snoball');
   assert.equal(snow.mon.id,id);assert.deepEqual(snow.mon.stats,stats);
   Career.equip(snow,3,'bankrise');
   assert.equal(Career.parse(Career.serialize(snow)).mon.loadout[3],'bankrise');

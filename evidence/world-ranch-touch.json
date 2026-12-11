@@ -1,0 +1,20 @@
+{
+  "physical_boarding_distance": 1.44,
+  "field_life": [
+    152,
+    122,
+    152
+  ],
+  "reload_during_bout": "Resumed ashore with the damage already taken",
+  "week": 5,
+  "months_fed": 2,
+  "discovery": "Echo",
+  "partner": "Mallow",
+  "browser": "156.0.8078.79",
+  "viewport": {
+    "width": 390,
+    "height": 664
+  },
+  "method": "Touch input in offline Chromium phone emulation",
+  "sha256": "294a04b5781559795ae59ea56edf7cb18eb86781f75470974cbd6ce60d6ab870"
+}

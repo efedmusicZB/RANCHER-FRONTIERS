@@ -1,0 +1,16 @@
+{
+  "regional_cup": "completed during expedition, one week total",
+  "charter": "Aurora Shelf",
+  "planet_frame_intervals_ms": {
+    "median": 16.699999999999818,
+    "p95": 100
+  },
+  "viewport": {
+    "width": 390,
+    "height": 664
+  },
+  "pelagic_reload": true,
+  "full_heal_slots_used": 1,
+  "artifact_sha256": "294a04b5781559795ae59ea56edf7cb18eb86781f75470974cbd6ce60d6ab870",
+  "environment": "Chromium 156.0.8078.79 touch emulation, cloud Linux with SwiftShader"
+}

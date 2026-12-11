@@ -133,7 +133,7 @@ window.Journal = (() => {
       ...(s.trip?[nav("Trail pack","trailPack",s.trip.life+" / "+Career.maxLife(m)+" LIFE")]:[]),
       ...(m?[nav("Partner record","profile",m.stage),nav("Techniques","equipment","Four equipped slots")]:[]),
       nav("Encyclopedia","archive",Career.families.filter(f=>s.discovered.includes(f.name)).length+" breeds met"),
-      nav("Mischara atlas","atlas"),nav("Critter companions","critters"),nav("Ranch album","album"),
+      nav("Mischara atlas","atlas"),nav("Calendar","calendar"),nav("Critter companions","critters"),nav("Ranch album","album"),
       nav("Ranch commissions","projects"),nav("Save & transfer","saves"),nav("Controls & sound","settings")
     ],close);
     drawPortrait(m);
@@ -143,6 +143,8 @@ window.Journal = (() => {
     let body='<div class="jn-id">'+portraitBox()+'<div>'+badge(m.stage)+'<h3>'+esc(m.name)+'</h3><p>'+esc(m.form+" · "+m.temperament)+'</p><p>'+esc(m.variant)+' · '+esc(m.code)+'</p></div></div>';
     body+='<div class="jn-stats">'+stats.map(k=>'<div><small>'+k+'</small><b>'+esc(m.stats[k])+'</b></div>').join("")+'</div>';
     body+='<div class="jn-ledger">'+line("Condition",Career.condition(m))+line("Age / expected lifespan",m.age+" / "+m.lifespan+" weeks")+line("Fatigue · stress · loyalty",[m.fatigue,m.stress,m.loyalty].join(" · "))+line("Personal duels",m.wins+" won · "+m.losses+" lost")+line("Rancher",s.rank+" rank · "+s.coins+" coins")+'</div>';
+    body+='<div class="jn-ledger">'+line("Next birthday","Age "+(Math.floor(m.age/Career.birthdayWeeks)+1)*Career.birthdayWeeks+" weeks")+
+      line("Time at this berth",s.week-m.residence.since+" weeks")+line("Recent local meals",m.residence.meals.map(v=>"Month "+v).join(" · ")||"None")+'</div>';
     if (m.history.length) body+=hint(m.history[m.history.length-1].text);
     present("Partner record","RANCH LOG · WEEK "+s.week,body,[nav("Choose Techniques","equipment"),nav("Retirement & album","album")]);
     drawPortrait(m);
@@ -191,20 +193,18 @@ window.Journal = (() => {
   function trailPack(last="") {
     const s=state(),m=partner();
     if(!s.trip||!m)return journal();
-    const max=Career.maxLife(m);
-    const supplies=["salve","meal","tonic"];
-    const body=line(m.name+" · LIFE",s.trip.life+" / "+max)+hint(last||"Your partner carries this LIFE into the next encounter. Supplies take no weeks.");
-    const actions=supplies.map(id=>{
-      const item=Career.items[id];
-      return {...action(item.name+" ×"+s.inventory[id],()=>run(()=>id==="meal"?Career.feed(s):Career.use(s,id),trailPack),item.description),
-        disabled:!s.inventory[id]||(id==="salve"&&s.trip.life>=max)||(id==="meal"&&m.fedWeek===s.week)};
-    });
-    present("Trail pack","EXPEDITION SUPPLIES",body,actions);
+    const max=Career.maxLife(m),count=s.trip.pack.length;
+    const slots=Array.from({length:Career.packSlots},(_,i)=>'<div class="'+(i<count?'packed':'')+'">'+(i<count?'Potion':'Empty')+'</div>').join("");
+    const body=line(m.name+" · LIFE",s.trip.life+" / "+max)+'<div class="pack-slots" aria-label="Five voyage slots">'+slots+'</div>'+
+      hint(last||"A Potion restores full LIFE. Repack at the gangway before your next voyage.");
+    const actions=[{...action("Drink a Potion",()=>run(()=>Career.use(s,"salve"),trailPack),"Restore full LIFE"),
+      disabled:!count||s.trip.life>=max}];
+    present("Voyage pack","EXPEDITION SUPPLIES",body,actions);
   }
   function storage(last="") {
     const s=state();
     let body=hint(last || "Select an item to use it on your current partner. Using the pack takes no time.");
-    body+='<div class="jn-stock">'+Object.entries(Career.items).map(([id,it])=>'<button class="jn-stock-row" data-j="use-'+esc(id)+'" '+(s.inventory[id]>0&&s.mon?"":"disabled")+'><span><b>'+esc(it.name)+'</b><small>'+esc(it.description)+'</small></span><strong>×'+esc(s.inventory[id]||0)+'</strong></button>').join("")+'</div>';
+    body+='<div class="jn-stock">'+Object.entries(Career.items).map(([id,it])=>'<button class="jn-stock-row" data-j="use-'+esc(id)+'" '+(s.inventory[id]>0&&s.mon&&id!=="salve"?"":"disabled")+'><span><b>'+esc(it.name)+'</b><small>'+esc(it.description)+'</small></span><strong>×'+esc(s.inventory[id]||0)+'</strong></button>').join("")+'</div>';
     present("Storage chest","WEEK "+s.week+" · "+s.coins+" COINS",body,[nav("Shop stock","shop"),nav("Bunk & mess","rest")]);
     Object.keys(Career.items).forEach(id=>handle("use-"+id,()=>run(()=>id==="meal"?Career.feed(s):Career.use(s,id),storage)));
   }
@@ -230,7 +230,7 @@ window.Journal = (() => {
     body+='<div class="jn-ledger">'+line("Breed",f.name)+line("Native biome",Wildlife.biomes[form.biome])+line("Breed home",Wildlife.biomes[f.home])+line("Sealer’s inscription",form.code)+line("Temperament",profile.temperament)+line("Growth aptitudes",fields)+line("Lifespan",profile.lifespan+" weeks")+line("GUTS recovery",profile.gutsRate+" / second")+'</div>';
     body+='<h4>Starting Techniques</h4><div class="jn-tech-list">'+profile.loadout.map(id=>'<div>'+moveInfo(id)+'</div>').join("")+'</div>';
     const signature=Wildlife.signatures[f.name];
-    if(signature)body+='<h4>First Growth Day · Age 5 weeks</h4><p>'+moveInfo(signature)+'</p><p>'+esc(move(signature).description)+'</p>';
+    if(signature)body+='<h4>First birthday · Age 12 weeks</h4><p>'+moveInfo(signature)+'</p><p>'+esc(move(signature).description)+'</p>';
     present("Encyclopedia","MISCHARA FIELD GUIDE · "+met+" / "+entries.length+" BREEDS MET",body,[
       action("Previous breed",()=>archive(entries[(index-1+entries.length)%entries.length].name)),
       action("Next breed",()=>archive(entries[(index+1)%entries.length].name)),
@@ -241,28 +241,54 @@ window.Journal = (() => {
     drawPortrait(profile);
   }
   function atlas(){
-    const s=state(),canMove=App.mode==="ranch"&&!s.roaming&&!s.trip&&s.mon;
+    const s=state(),atSea=App.mode==="sea",canMove=App.mode==="ranch"&&!s.roaming&&!s.trip&&s.mon;
     const entries=Object.entries(Mischara.ports);
     const label=id=>id==="cove"?"Stillwater Beach":Mischara.ports[id].name;
     if(s.homestead.cove)entries.push(["cove",{land:"Uncharted inlet",mark:"SB"}]);
     const cards=entries.map(([id,port])=>{
-      const privateBerth=id==="cove",current=privateBerth?s.homestead.home:!s.homestead.home&&s.region===id;
-      const permit=privateBerth||Career.canRanch(s,id),open=privateBerth||Career.accessible(s,id);
-      const status=current?"Here now":permit?"Ranch berth":open?"Passage open":"Uncharted passage";
-      const note=permit?port.land:open?port.deed:port.rumor;
+      const privateBerth=id==="cove",current=privateBerth?s.homestead.home:!s.homestead.home&&s.region===id&&!atSea;
+      const permit=privateBerth||Career.canRanch(s,id),seen=privateBerth||s.landfalls.includes(id);
+      const status=current?"Here now":permit?"Ranch berth":seen?"Landed":"Open coast";
+      const note=permit||!seen?port.land:"Visit the shore marker and keeper.";
       const contents='<span><span class="atlas-mark">'+port.mark+'</span> <b>'+esc(label(id))+'</b><small>'+esc(note)+'</small></span><strong>'+status+'</strong>';
-      return canMove&&permit&&!current?'<button class="jn-stock-row" data-j="moor-'+id+'">'+contents+'</button>':'<div class="jn-stock-row">'+contents+'</div>';
+      const actionable=atSea&&!privateBerth||canMove&&permit&&!current;
+      return actionable?'<button class="jn-stock-row" data-j="moor-'+id+'">'+contents+'</button>':'<div class="jn-stock-row">'+contents+'</div>';
     }).join("");
-    const tip=canMove?"Earn ranch berths by helping locals. Choose an earned berth to relocate without spending a week.":"Sail from the gangway or a field landing. Relocate between earned ranch berths at the Ranch desk.";
-    const body='<canvas class="atlas-globe" width="440" height="245" aria-label="Globe chart of six known Mischara ports"></canvas>'+hint(tip)+'<div class="jn-stock atlas-ports">'+cards+'</div>';
-    present("Mischara atlas","THE WINDLASS · KNOWN CROSSINGS",body);
-    Mischara.drawAtlas(document.querySelector(".atlas-globe"),id=>Career.accessible(s,id),s.region);
-    if(canMove)entries.forEach(([id])=>handle("moor-"+id,()=>{
+    const tip=atSea?"Drag to turn the globe. Choose a port to plot a course.":canMove?"Drag to turn the globe. Choose an earned berth to move the Ranch.":"Drag to turn the globe. Open coasts are accessible by sea.";
+    const body='<canvas class="atlas-globe" width="360" height="222" tabindex="0" aria-label="Rotatable chart of 15 Mischara ports"></canvas>'+
+      '<div class="atlas-rotate">'+btn("atlas-west","←")+btn("atlas-east","→")+btn("atlas-north","↑")+btn("atlas-south","↓")+'</div>'+
+      hint(tip)+'<div class="jn-stock atlas-ports">'+cards+'</div>';
+    present("Mischara atlas","THE WINDLASS · OCEAN CHART",body,[],atSea?close:goBack);
+    const choose=id=>{
+      if(atSea&&id!=="cove"){Voyage.plot(id);App.close();return;}
+      if(!canMove)return;
       if(id==="cove")s.homestead.home=true;
       else Career.relocate(s,id);
       App.save();App.scene("ranch");App.ranchDesk();
       App.toast("Moored at "+label(id)+".");
-    }));
+    };
+    const rotate=Voyage.chart(document.querySelector(".atlas-globe"),
+      {current:s.region,unlocked:s.landfalls,onChoose:id=>{if(atSea||canMove&&Career.canRanch(s,id))choose(id);}});
+    handle("atlas-west",()=>rotate(-20,0));handle("atlas-east",()=>rotate(20,0));
+    handle("atlas-north",()=>rotate(0,15));handle("atlas-south",()=>rotate(0,-15));
+    entries.forEach(([id])=>handle("moor-"+id,()=>choose(id)));
+  }
+  function calendar(chosen=state().week){
+    const s=state(),canBook=App.mode==="ranch"&&!s.trip&&s.mon,current=chosen===s.week;
+    const schedule=Array.from({length:13},(_,i)=>{
+      const week=s.week+i,events=Career.calendarEvents(week);
+      const label=events.map(event=>event.kind==="mash"?"Mischara Mash · "+Mischara.ports[event.region].name:Mischara.ports[event.region].name+" cup").join(" · ");
+      return '<button class="jn-stock-row '+(chosen===week?'jn-current':'')+'" data-j="week-'+week+'"><span><b>Week '+week+'</b><small>'+esc(label)+'</small></span>'+
+        '<strong>'+(s.planned===week?'Adventure booked':i===0?'Today':'')+'</strong></button>';
+    }).join("");
+    const actions=canBook?[current?action("Begin an adventure",App.beginRoam,"Meet Pip at the gangway"):
+      action(s.planned===chosen?"Keep this booking":"Schedule adventure for week "+chosen,()=>run(()=>Career.schedule(s,chosen),()=>calendar(chosen)),
+        "A reminder appears at the Ranch desk")]:[];
+    if(canBook&&s.planned!==null)actions.push(action("Clear booking",()=>{s.planned=null;App.save();calendar();}));
+    present("Ranch calendar","WEEK "+s.week+" · VIEWING WEEK "+chosen,
+      hint("Cups require a visit to the host pavilion. The Mischara Mash rotates every 12 weeks.")+
+      '<div class="jn-stock ranch-calendar">'+schedule+'</div>',actions);
+    for(let week=s.week;week<=s.week+12;week++)handle("week-"+week,()=>calendar(week));
   }
   function critters(){
     const s=state(),atRanch=App.mode==="ranch"&&!s.trip;
@@ -356,7 +382,7 @@ window.Journal = (() => {
     body+='<label class="jn-select">Scenery detail<select id="jn-quality"><option value="high">Full effects</option><option value="balanced">Balanced</option><option value="low">Reduced effects</option></select></label>';
     const phone=document.documentElement.classList.contains('touch-ui');
     body+=hint(phone?"Tap ground to walk, drag to look, or tap a landmark to visit. Route book lists every destination. In a duel hold distance with one thumb and tap a Technique with the other.":"Walk with WASD or the left stick. Drag to orbit, or use the right stick. In a duel, approach or retreat to line up the four equipped Techniques.");
-    body+=hint('Pocket Pals · RF-0.7.0');
+    body+=hint('World of Mischara · RF-0.8.0');
     if(window.PocketInstall)body+='<section class="jn-pocket"><h4>Home Screen & offline play</h4><p id="pocket-status" role="status"></p><button id="pocket-update" class="jn-btn" hidden>Save &amp; restart into update</button><button id="pocket-check" class="jn-btn">Check for update</button><p id="pocket-guide"></p><button id="pocket-install" class="jn-btn" hidden>Add to Home Screen</button></section>';
     body+='<details class="jn-mapkeys"><summary>Keyboard bindings</summary><div class="jn-keys">'+Object.entries(cfg.bindings||{}).map(([k,v])=>btn("bind-"+k,labels[k]||k,'<kbd>'+esc(v)+'</kbd>')).join("")+'</div></details>';
     body+='<details class="jn-mapkeys"><summary>Gamepad bindings</summary><div class="jn-keys">'+Object.entries(cfg.padBindings||{}).map(([k,v])=>'<label class="jn-select">'+esc(labels[k]||k)+'<select data-pad="'+esc(k)+'">'+padNames.map((name,i)=>'<option value="'+i+'" '+(i===v?"selected":"")+'>'+name+'</option>').join("")+'</select></label>').join("")+'</div></details>';
@@ -386,7 +412,7 @@ window.Journal = (() => {
     const body=Commissions.notes(state()).map(([name,line])=>'<h3>'+esc(name)+'</h3><p>'+esc(line)+'</p>').join('');
     present("Ranch commissions","THE WINDLASS",body,[action("Back to journal",()=>open("journal"))]);
   }
-  const pages={journal,atlas,critters,trailPack,projects,training:()=>training(),rest:()=>rest(),shop:()=>shop(),storage:()=>storage(),profile,equipment:()=>equipment(),archive:()=>archive(),album:()=>album(),saves,settings,
+  const pages={journal,atlas,calendar,critters,trailPack,projects,training:()=>training(),rest:()=>rest(),shop:()=>shop(),storage:()=>storage(),profile,equipment:()=>equipment(),archive:()=>archive(),album:()=>album(),saves,settings,
     care:()=>rest(),encyclopedia:()=>archive(),food:()=>rest(),retirement:()=>album(),save:saves};
   function open(page="journal") {
     (pages[page]||journal)();

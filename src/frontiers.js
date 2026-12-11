@@ -128,8 +128,35 @@ window.Frontiers=(()=>{
     }
     m.material=6;m.blob(x,y+s*1.34,z,.12*s,.09*s,.12*s,'#e99772',6,3);m.material=0;
   }
+  function coastStyle(port){
+    if(!port?.shore)return null;
+    if(/polar/i.test(port.water))return {ground:['#b1c7d4','#e1e9df'],water:'#669aa9',sky:[.26,.50,.72],horizon:[.81,.88,.92],fog:[.75,.83,.89]};
+    return {ground:[port.palette,'#cec08b'],water:'#63a69e',sky:[.33,.59,.73],horizon:[.93,.85,.72],fog:[.87,.80,.69]};
+  }
+  function coastField(m,k,port,rand){
+    const h=k.height;
+    k.path(m,[[0,10],[-4,4],[1,-2],[10,-8]],2.2,'#dec59a');
+    k.boat(m,-1,-2.50,19,1.35,.2,'#d47f54');
+    for(let i=0;i<18;i++){
+      const x=(i%2?1:-1)*(10+rand()*11),z=-15+rand()*20,sc=.68+rand()*.88;
+      if(/polar|coast|sea/i.test(port.water)){
+        m.blob(x,h(x,z)+.28,z,sc,.67*sc,sc*.75,port.palette,7,3);
+      }else k.tree(m,x,h(x,z),z,sc,port.palette);
+    }
+    for(let i=0;i<7;i++){
+      const x=-7+i*2.6,z=-12+Math.sin(i)*2,y=h(x,z);
+      m.pole([x,y,z],[x+.15,y+.83,z],.075,'#7a624f',6);
+    }
+    k.pennant(m,3.6,h(3.6,-3.9),-3.9,2.8,port.palette);
+  }
   function panorama(m,region,k,rand,state){
-    if(region==='amber'){
+    if(Mischara.ports[region]?.shore){
+      const port=Mischara.ports[region];
+      for(let i=0;i<14;i++){
+        const a=i*TAU/14,r=54+rand()*25;
+        k.island(m,Math.cos(a)*r,Math.sin(a)*r,8+rand()*12,8,2+rand()*9,-5,port.palette,rand);
+      }
+    }else if(region==='amber'){
       for(let i=0;i<14;i++){
         const angle=i*TAU/14,r=57+rand()*15,x=Math.cos(angle)*r,z=Math.sin(angle)*r,top=rand()*7;
         k.island(m,x,z,14+rand()*8,12,top,-5,'#aa8f59',rand);
@@ -260,5 +287,5 @@ window.Frontiers=(()=>{
       m.pole(pt(.06,0,.085),pt(1.53,0,.085),.029,'#815c4c',5);
     }m.material=0;
   }
-  return {styles,sites,calls,chart,outerTrail,relief,panorama,buildField,amberField,rotor};
+  return {styles,sites,calls,chart,outerTrail,relief,panorama,buildField,amberField,coastField,coastStyle,rotor};
 })();

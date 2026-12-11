@@ -48,7 +48,7 @@ def run(page):
     heading(page, "Ranch desk")
     fresh = state(page)
     assert fresh["homestead"]["meal"] == 1 and fresh["week"] == 1
-    page.screenshot(path=EVIDENCE / "pocket-pals-desk.png", scale="css")
+    page.screenshot(path=EVIDENCE / "world-ranch-desk.png", scale="css")
     tap(page, "^Train")
     tap(page, "Capstan pull")
     tap(page, "Train · 1 week")
@@ -79,10 +79,10 @@ def run(page):
       return Math.hypot(p.x-s.x,p.z-s.z)
     }""")
     assert berth < 2.3, berth
-    assert not page.get_by_role("button", name=re.compile("Set out for Fernwake")).count()
-    tap(page, "Set out for Brinewake")
+    tap(page, "^Cast off")
+    tap(page, "^Land at Brinewake")
     tap(page, "Step ashore")
-    page.screenshot(path=EVIDENCE / "pocket-pals-brinewake.png", scale="css")
+    page.screenshot(path=EVIDENCE / "world-ranch-brinewake.png", scale="css")
     assert page.evaluate("App.mode") == "coast" and state(page)["week"] == 2
     visit(page, "clue")
     tap(page, "Dampen the brass reed")
@@ -92,7 +92,7 @@ def run(page):
     visit(page, "wild")
     tap(page, "Accept the challenge")
     initial_life = page.evaluate("Battle.view().player.hp")
-    page.screenshot(path=EVIDENCE / "pocket-pals-duel.png", scale="css")
+    page.screenshot(path=EVIDENCE / "world-ranch-duel.png", scale="css")
     # Give Pebblekip its opening attack, then simulate a cold reload during the bout.
     until(page, lambda: page.evaluate("Battle.view()?.player.hp < Battle.view()?.player.hpMax"), 90)
     remaining = page.evaluate("Battle.view().player.hp")
@@ -110,10 +110,10 @@ def run(page):
     report["reload_during_bout"] = "Resumed ashore with the damage already taken"
     page.locator("#menu").tap()
     tap(page, "Trail pack")
-    tap(page, "Tideleaf wrap")
+    tap(page, "Drink a Potion")
     healed = state(page)["trip"]["life"]
     assert remaining < healed <= initial_life
-    assert state(page)["inventory"]["salve"] == stocked["inventory"]["salve"] - 1
+    assert len(state(page)["trip"]["pack"]) == stocked["inventory"]["salve"] - 1
     report["field_life"].append(healed)
     page.locator(".close-pane").tap()
     if page.locator("#pane-wrap").is_visible():
@@ -161,7 +161,7 @@ def main():
                       sha256=hashlib.sha256(BUILD.read_bytes()).hexdigest())
         browser.close()
     print(json.dumps(result,indent=2))
-    (EVIDENCE / "pocket-pals-ranch-touch.json").write_text(json.dumps(result,indent=2)+"\n")
+    (EVIDENCE / "world-ranch-touch.json").write_text(json.dumps(result,indent=2)+"\n")
 
 
 if __name__ == "__main__":

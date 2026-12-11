@@ -2,7 +2,9 @@
 const Wildlife=(()=>{
   const biomes={
     coast:'Saltwake Isles',forest:'Fernwake Wetlands',amber:'Amberwilds',
-    basin:'Glassfire Basin',ridge:'Frostbound Highlands',market:'Bellmarket Sound'
+    basin:'Glassfire Basin',ridge:'Frostbound Highlands',market:'Bellmarket Sound',
+    mire:'Peat fen',chalk:'Chalk grassland',orchard:'Orchard terraces',mangrove:'Mangrove delta',
+    dunes:'Sand sea',steppe:'Open steppe',moor:'Heather moor',basalt:'Basalt coast',aurora:'Polar shelf'
   };
   // Breed, inscription, biome, duel plan, anatomy, silhouette details, coat, accent, natural history.
   const catalog=[
@@ -35,12 +37,16 @@ const Wildlife=(()=>{
   // Regional forms retain their breed's anatomy and play style.
   const adaptations={
     Napybara:[['Snoball','SNOBALL001','ridge','cbdce4','deeaf2','A dense, frost-pale winter coat rounds off the same stubby ears, broad nose and short feet.','snow']],
-    Brindleap:[['Driftleap','DRIFTLEAP1','ridge','a6bbc5','f4ece1','Long snowshoe toes spread its weight across fresh powder.','snow']],
+    Brindleap:[['Driftleap','DRIFTLEAP1','ridge','a6bbc5','f4ece1','Long snowshoe toes spread its weight across fresh powder.','snow'],
+      ['Chalkbounce','CHALKBNCE1','chalk','b2a58a','e8dfc9','Short pale fur hides the leaping ears among chalk banks.']],
     Siltwhisk:[['Tidewhisk','TIDEWHISK1','coast','687e86','ebc295','Dense salt-proof fur and a pale throat make it visible in tidal pools.']],
     Rillrunner:[['Cinderrail','CINDERRL01','basin','95634d','e0a271','Its crest runs low and rusty, so it can hide against the canal walls.']],
     Waxruff:[['Brinebrush','BRINEBRSH1','coast','987966','e2d8b6','A sand-colored coastal fox with a waxed, rain-shedding ruff.']],
-    Loomwing:[['Bogweaver','BOGWEAVER1','forest','697850','e2bd73','Moss-green wings hide the resting moth on wet trunks.']],
-    Cairnback:[['Reefslate','REEFSLATE1','coast','5f867f','b4d5ad','Sea algae colonize the shell in broad tide marks.']],
+    Loomwing:[['Bogweaver','BOGWEAVER1','forest','697850','e2bd73','Moss-green wings hide the resting moth on wet trunks.'],
+      ['Heathweaver','HEATHWEAV1','moor','75617f','c8b56f','The wing marks match the purple heather and its straw-colored stems.']],
+    Cairnback:[['Reefslate','REEFSLATE1','coast','5f867f','b4d5ad','Sea algae colonize the shell in broad tide marks.'],
+      ['Basaltback','BASALTBAK1','basalt','535b63','a9a49a','Gray plates hold heat on black rocks during the falling tide.']],
+    Glassjack:[['Duneglass','DUNEGLASS1','dunes','c0a46b','f2d19a','Paler ear sails shade its face when it waits in a sand hollow.']],
     Lanternseal:[['Snowlantern','SNOWLANT01','ridge','9caeba','ffe0a6','A short, pale winter coat and bright whisker pads mark this lake-dwelling seal.','snow']]
   };
   const rigs={rodent:'brute',hare:'runner',otter:'runner',crab:'shell',turtle:'shell',lizard:'drake',

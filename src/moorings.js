@@ -9,7 +9,7 @@ const Moorings=(()=>{
     market:[[4,0],[-19,6],[17,-8],[-3,-10],[-20,-12],[23,3],[5,-13],[0,10],[-12,-3]],
     cove:[[-2,3],[-18,-3],[18,-9],[6,1],[-20,-14],[21,3],[0,-15],[-7,9],[11,-17]]
   };
-  const names={amber:'Maplewind Ranch',coast:'Brinewake Green',forest:'Fernwake Canopy Yard',basin:'Kilnstep Terraces',ridge:'Whitepine Fold',market:'Bellmarket Commons',cove:'Stillwater Beach'};
+  const names={...Object.fromEntries(Object.entries(Mischara.ports).filter(([,p])=>p.shore).map(([id,p])=>[id,p.name+' Ranch'])),amber:'Maplewind Ranch',coast:'Brinewake Green',forest:'Fernwake Canopy Yard',basin:'Kilnstep Terraces',ridge:'Whitepine Fold',market:'Bellmarket Commons',cove:'Stillwater Beach'};
   function beach(m,k){
     const h=k.height;
     // Sections of exposed sandstone connect over the narrow boat channel.

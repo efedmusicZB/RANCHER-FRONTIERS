@@ -187,7 +187,8 @@ def trip(player):
     player.click("Take the pool-pup rescue")
     player.close_menus()
     player.guide("ship")
-    player.click("Set out for")
+    player.click("Cast off")
+    player.click("Land at Brinewake")
     player.click("Step ashore")
     player.guide("net")
     player.click("Borrow the cork sling")
@@ -248,7 +249,7 @@ def main():
                   browser_processes=2, partner=state["mon"]["name"], week=state["week"],
                   full_state_equal_after_browser_restart=True, document_navigations=[first, second],
                   external_requests=0, companion_file_requests=0, console_errors=0)
-    out = ROOT / "evidence" / "pocket-pals-firefox.json"
+    out = ROOT / "evidence" / "world-firefox.json"
     out.write_text(json.dumps(result, indent=2) + "\n")
     print(out.read_text(), end="")
 

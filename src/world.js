@@ -87,7 +87,8 @@ window.World = (() => {
     amber:[['return','Maple landing',0,10],['amberTracks','Otterstone shallows',-15,-8],['amberCrossing','Mira’s windbreak',11,-25],['amberCritter','Copperleaf roost',-6,-26],['wild','Napybara bank',9,-4]],
     forest:[['return','Ranch gate',0,9],['clue','Reed spring',-10,-6],['wild','Fern crossing',6,-6]]
   };
-  const sceneSites=name=>sites[name]||window.Frontiers?.sites[name];
+  const extraShore=[['return','Windlass landing',0,9],['wild','Wildlife trail',10,-8]];
+  const sceneSites=name=>sites[name]||window.Frontiers?.sites[name]||(Mischara.ports[name]?.shore?extraShore:null);
   const moor=()=>sceneState.homestead?.home?'cove':region;
   let siteList=[],siteSignature='';
   function stations(){
@@ -102,6 +103,11 @@ window.World = (() => {
         if(sceneState.critter)siteList.push({id:'critter',name:sceneState.critter.family+'’s perch',x:5,z:7});
         siteList.push({id:'basket',name:'Partner’s basket',x:-4,z:5});
         if(moor()==='cove')siteList.push({id:'kettle',name:'Kit’s kettle',x:-12,z:-15});
+      }
+      if(sceneName!=='ranch'&&sceneSites(sceneName)){
+        siteList.push({id:'tournament',name:'Cup pavilion',x:5,z:14});
+        siteList.push({id:'shoreWatch',name:'Shore field marker',x:-9,z:3});
+        siteList.push({id:'shoreKeeper',name:'Harbor keeper',x:-8,z:13});
       }
       const school=Homesteads.schools[sceneName];
       if(school){
@@ -344,6 +350,13 @@ window.World = (() => {
       for(let j=0;j<5;j++){const xx=a-1+j*.42;m.pole([xx,height(xx,b),b],[xx+.2,height(xx,b)+1.2+j*.08,b],.065,'#a69353');}
       if(sceneName==='basin')for(let j=0;j<7;j++){const xx=-51-j*2.8,zz=-29-j*3.15;m.blob(xx,height(xx,zz)+.3,zz,.45,.26,.3,'#82d7cd');}
     }
+    if(sceneName!=='ranch'&&sceneSites(sceneName)){
+      path(m,[[-9,3],[-8,13],[0,10],[5,14]],1.1,'#dec69a');
+      cottage(m,6.8,height(6.8,15)-.08,15,.68,.3,'#4e7e86');
+      person(m,-7.4,height(-7.4,13),13,.35,1,'#d68d5d',0,false);
+      pennant(m,-9.5,height(-9.5,2),2,2.4,'#d5b273');
+    }
+    if(Mischara.ports[sceneName]?.shore){Frontiers.coastField(m,kit(true),Mischara.ports[sceneName],rand);return;}
     if(sceneName==='amber'){Frontiers.amberField(m,kit(true),sceneState,rand);return;}
     if(Frontiers.sites[sceneName]){const fieldKit=kit(true);Frontiers.buildField(m,sceneName,fieldKit,sceneState,rand);Frontiers.outerTrail(m,sceneName,fieldKit,rand,fieldChart);return;}
     Shipyard.staticArt(m,sceneName,sceneState.projects,kit());
@@ -431,7 +444,7 @@ window.World = (() => {
   const guardian={rig:'shell',family:'Tollback',form:'Tollback',color:'#528f87',accent:'#edbb70'};
   function scene(name,state={}){
     raising=null;
-    mounted=false;inspection=null;affectionUntil=0;sceneName=name;sceneState=state;region=name==='title'?'coast':state.region||'coast';theme=Frontiers.styles[region];forest=region==='forest';waypoints=[];nearItem=null;siteSignature='';rayView=null;
+    mounted=false;inspection=null;affectionUntil=0;sceneName=name;sceneState=state;region=name==='title'?'coast':state.region||'coast';theme=Frontiers.styles[region]||Frontiers.coastStyle(Mischara.ports[region]);forest=region==='forest';waypoints=[];nearItem=null;siteSignature='';rayView=null;
     fieldChart=name==='amber'?[]:Frontiers.chart(name,state.atlasSeed||0);
     const projects=state.projects;const projectKey=projects?[projects.nursery,projects.loft,projects.float].join('.'):'base';
     const key=name+'/'+moor()+'/'+projectKey+'/'+region+'/'+(fieldChart?state.atlasSeed:0)+'/'+(state.surveys?.[region]||'')+(name==='amber'?'/'+state.amber:'')+(name==='battle'?'/'+(state.battle?.kind==='boss'?'bell':'ring'):'');
@@ -674,7 +687,7 @@ window.World = (() => {
       Shipyard.actors(sceneName,state.projects,anim,epoch,{height,actor});
       if(sceneName!=='ranch'){
         const wild=stations().find(s=>s.id==='wild');
-        const profile=wildlife.profile(wildlife.wild[sceneName],sceneName);
+        const profile=wildlife.profile(wildlife.wild[sceneName]||Mischara.ports[sceneName].breed,sceneName);
         actor(profile,wild.x+.65,wild.z-.8,Math.sin(anim*.36),1.14,anim,false);
         if(sceneName==='amber'&&!state.buttonFriend)actor(Mischara.critters.button.art,-6.4,-26.5,anim*.41,.44,anim,false,'mon',height(-6.4,-26.5)+.55+.13*Math.sin(anim*2));
         if(sceneName==='basin'){

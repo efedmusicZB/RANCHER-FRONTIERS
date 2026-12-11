@@ -1,0 +1,19 @@
+{
+  "browser_frame_intervals_ms": {
+    "median": 16.7,
+    "p95": 16.8
+  },
+  "globe_paint_ms": {
+    "median": 3.6,
+    "p95": 3.8
+  },
+  "globe_paints": 38,
+  "target_at_end": "dunes",
+  "browser": "156.0.8078.79",
+  "viewport": {
+    "width": 390,
+    "height": 664
+  },
+  "environment": "Headless Chromium phone emulation on cloud Linux with SwiftShader",
+  "artifact_sha256": "294a04b5781559795ae59ea56edf7cb18eb86781f75470974cbd6ce60d6ab870"
+}

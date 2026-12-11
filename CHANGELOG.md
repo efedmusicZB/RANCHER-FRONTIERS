@@ -1,5 +1,13 @@
 # Release history
 
+## World of Mischara · RF-0.8.0
+
+- The Windlass sails a sphere with 15 dockable biome ports, shore collision, manual steering and plotted courses. Explore any port on the first outing and earn fast travel through local work.
+- The rotating globe shares the voyage geography. Outer shores add optional Wildlife, local stewardship and cup venues.
+- Monthly local meals and consecutive residency can change a Mon’s form on its birthday. Four regional forms join the guide.
+- The Ranch calendar shows and books upcoming weeks. Regional cups and the rotating Mischara Mash require venue visits. A cup during an outing spends one total week.
+- A five-slot voyage pack holds full-heal Potions. Earlier wraps and compatible careers migrate from previous releases. [First voyage and testing](WORLD.md)
+
 ## Mischara field guide · RF-0.7.0
 
 - Pocket Pals introduces Mischara and 25 original breeds with 33 summonable forms. The guide lists each breed’s native habitat, field portrait and inscription. Napybara and Snoball gain a grown form and learn Bankrise at age five weeks.

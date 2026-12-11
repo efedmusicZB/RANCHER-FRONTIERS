@@ -63,10 +63,14 @@
     kite:[-13,5,10,-13],breaker:[9,-15,-14,4],captain:[2,4,0,-8],
     bell:[9,-12,-15,4],brawler:[5,-12,-4,-8],watch:[-6,5,4,-8]};
   function opponent(kind,rank='E'){
-    const cup=kind==='tournament'?globalThis.Career?.cups?.[rank]:null;
-    const [name,title,habit,rig,color,accent,hp,strength,rate]=cup
-      ? [cup.name,rank+' · '+cup.title,cup.habit,cup.rig,cup.color,cup.accent,cup.hp,cup.strength,cup.rate]
-      : opponents[kind]||opponents.practice;
+    const cup=kind==='tournament'||kind==='mash'?globalThis.Career?.cups?.[rank]:null;
+    const world=typeof Mischara==='undefined'?require('./mischara.js'):Mischara;
+    const port=world.ports[kind],shore=port?.shore;
+    const tier=shore?world.circuit.indexOf(kind):0;
+    const [name,title,habit,rig,color,accent,hp,strength,rate]=cup&&kind==='mash'
+      ? ['Meridian','MISCHARA MASH · '+rank,'captain','drake','#547a8d','#f8bf77',cup.hp+17,cup.strength+9,cup.rate+.45]
+      : cup? [cup.name,rank+' · '+cup.title,cup.habit,cup.rig,cup.color,cup.accent,cup.hp,cup.strength,cup.rate]
+      : opponents[kind]||(shore?[port.breed,port.name,'breaker','brute',port.palette,'#dcc18f',118+tier*8,78+tier*5,8+tier*.2]:opponents.practice);
     const [pow,int,spd,def]=builds[habit];
     const stats={LIF:Math.round((hp-70)/.85),POW:strength+pow,INT:strength+int,SPD:strength+spd,DEF:strength+def};
     return {name,title,habit,rig,color,accent,hp,rate,stats};
@@ -80,7 +84,8 @@
     player.guts=clamp(61-(mon.fatigue || 0)*.26,35,75);
     const wildlife=typeof Wildlife==='undefined'?require('./wildlife.js'):Wildlife;
     const habitat=kind==='wild'?'coast':kind;
-    const species=wildlife.wild[habitat];
+    const world=typeof Mischara==='undefined'?require('./mischara.js'):Mischara;
+    const species=wildlife.wild[habitat]||world.ports[habitat]?.breed;
     const anatomy=species?wildlife.profile(species,habitat):{};
     const opponentProfile={name,rig,color,accent,form:name,family:name,...anatomy,temperament:habit==='ranged'?'Watchful':'Bold'};
     const enemy = fighter(name,opponentProfile,enemyStats,hp,rate,2.4,[]);
@@ -470,7 +475,7 @@
   }
   function pause(value){if(current){current.paused=!!value;releaseMovement();paint();}}
   function escape(){
-    if(!current || current.done || !current.exhibition&&!['practice','forest','basin','ridge','market','amber','wild','watchwing'].includes(current.kind))return false;
+    if(!current || current.done || !current.exhibition&&!['practice','forest','basin','ridge','market','amber','wild','watchwing'].includes(current.kind)&&!globalThis.Career?.regions[current.kind]?.shore)return false;
     finish(current,'escape');endBout();return true;
   }
   const api={start,tick,attack,pause,escape,view:()=>current,isActive:()=>!!current,moves,

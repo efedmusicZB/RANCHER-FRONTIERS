@@ -43,7 +43,7 @@ test('every original breed and regional form can be summoned, drawn, trained, fi
     assert(bout.enemy.hp<bout.enemy.hpMax,'Legal hit in wild bout: '+form.name);
     Career.endTrip(s);assert.equal(s.mon.id,m.id);roundTrip(s);
   }
-  assert.equal(Career.families.length,25);assert.equal(codes.size,33);assert.equal(meshes.size,codes.size);
+  assert.equal(Career.families.length,25);assert.equal(codes.size,37);assert.equal(meshes.size,codes.size);
 });
 test('ten-character normalization is stable, newborns are reproducible, duplicate adoptions are independent',()=>{
   assert.deepEqual(Career.generate(' stevEStone '),Career.generate('STEVESTONE'));
@@ -79,7 +79,7 @@ test('an expedition survives reload, grants each reward once and closes just onc
   assert.throws(()=>Career.train(s,'SPD'));
   Career.endTrip(s);assert.equal(s.week,w+1);assert.throws(()=>Career.endTrip(s));roundTrip(s);
 });
-test('chapter, promotion, evolution, later aging and successor preserve career history',()=>{
+test('chapter, promotion, birthdays, later aging and successor preserve career history',()=>{
   let s=adopted('SNOBALL001',true);const id=s.mon.id;
   assert.throws(()=>Career.travel(s,'forest'));
   Career.battleResult(s,'practice','loss','a');assert(s.flags.practice);
@@ -90,11 +90,10 @@ test('chapter, promotion, evolution, later aging and successor preserve career h
   assert.equal(s.rank,'D');assert.equal(s.week,before+1);
   const balance=s.coins;Career.battleResult(s,'tournament','win','t');assert.equal(s.week,before+1);assert.equal(s.coins,balance);
   const loadout=[...s.mon.loadout],trained={...s.mon.stats};
-  Career.advanceDebug(s,5-s.mon.age);assert.equal(s.mon.id,id);assert.equal(s.mon.form,'Driftbank Snoball');
+  assert.match(Career.advanceDebug(s,Career.birthdayWeeks-s.mon.age),/celebrates birthday/);assert.equal(s.mon.id,id);assert.equal(s.mon.form,'Snoball');
   assert(s.mon.knownMoves.includes('bankrise'));
   assert.deepEqual(s.mon.loadout,loadout);assert.deepEqual(s.mon.stats,trained);
-  Career.advanceDebug(s,7);assert.equal(s.mon.form,'Driftbank Snoball');
-  assert(s.mon.history.some(h=>h.text.includes('Driftbank Snoball')));
+  Career.advanceDebug(s,7);assert.equal(s.mon.form,'Snoball');
   assert.match(Career.advanceDebug(s,s.mon.lifespan-8-s.mon.age),/8 weeks remain/);
   s=roundTrip(s);Career.advanceDebug(s,8);assert.equal(s.mon,null);
   assert.equal(s.album[0].id,id);assert.equal(s.album[0].reason,'lifespan');

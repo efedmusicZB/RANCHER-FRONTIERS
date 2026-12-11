@@ -6,11 +6,12 @@ const Battle=require('../src/battle.js');
 function departed(){
   const s=Career.newGame();
   Career.adopt(s,'STEVESTONE','Jet');
+  Career.buy(s,'salve');
   Career.beginTrip(s);
   return s;
 }
 
-test('trail damage, bought wraps and the week survive reboarding and reloading',()=>{
+test('trail damage, packed Potions and the week survive reboarding and reloading',()=>{
   const s=departed(),max=Career.maxLife(s.mon),week=s.week,trip=s.trip.id;
   const bout=Battle.rules.create('wild',s.mon,()=>.5,'E',max-7);
   assert.equal(bout.player.hp,max-7);assert.equal(bout.player.hpMax,max);
@@ -25,13 +26,12 @@ test('trail damage, bought wraps and the week survive reboarding and reloading',
   assert.equal(s.trip.life,max-55);assert.equal(s.trip.id,trip);
   Career.battleResult(s,'wild','win','second-bout');
   assert.equal(s.coins,purse);assert.equal(s.week,week);
-  Career.buy(s,'salve');
-  Career.use(s,'salve');assert.equal(s.trip.life,max-10);
+  assert.throws(()=>Career.buy(s,'salve'));
+  Career.use(s,'salve');assert.equal(s.trip.life,max);
   const resumed=Career.parse(Career.serialize(s));
   const second=Battle.rules.create('forest',resumed.mon,()=>.5,'E',resumed.trip.life);
-  assert.equal(second.player.hp,max-10);
-  Career.use(resumed,'salve');assert.equal(resumed.trip.life,max);
-  Career.buy(resumed,'salve');assert.throws(()=>Career.use(resumed,'salve'));assert.equal(resumed.inventory.salve,1);
+  assert.equal(second.player.hp,max);
+  assert.throws(()=>Career.use(resumed,'salve'));assert.equal(resumed.trip.pack.length,1);
   Career.endTrip(resumed);assert.equal(resumed.week,week+1);assert.equal(resumed.trip,null);
   assert.throws(()=>Career.endTrip(resumed));assert.throws(()=>Career.use(resumed,'salve'));
   Career.beginTrip(resumed);assert.equal(resumed.trip.life,max);assert.equal(resumed.trip.id,trip+1);

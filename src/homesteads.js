@@ -32,15 +32,28 @@ const Homesteads=(()=>{
     hash:{label:'Serve the capstan hash',price:7,fatigue:8,stress:6,loyalty:2,favorite:'Bold',
       reaction:'braces the bowl with one foot and scrapes up every crisp edge.'}
   };
+  const localDishes={
+    coast:'Saltwake kelp stew',forest:'Fernwake reed rice',amber:'Amberwilds maple roots',
+    basin:'Kilnstep ember squash',ridge:'Rimeglass snowgrain',market:'Bellmarket oat chowder',
+    mire:'Tallowfen rush dumplings',chalk:'Chalkbeam barley mash',orchard:'Plumglass stewed plums',
+    mangrove:'Tideroot coconut rice',dunes:'Sundial fig porridge',steppe:'Longgrass seed cakes',
+    moor:'Woolcloud heather oats',basalt:'Blackcap smoked roots',aurora:'Aurora winter peas'
+  };
+  function monthlyMenu(s){
+    const dish=localDishes[s.region];
+    return {...meals,regional:{label:'Serve '+dish,price:3,fatigue:7,stress:5,loyalty:2,
+      reaction:'sniffs the local dish and nudges the bowl closer.'}};
+  }
   const mealDue=s=>!!s?.mon&&!s.trip&&s.homestead.meal<month(s);
   function breakfast(s,dish){
-    const m=s.mon,meal=Object.hasOwn(meals,dish)&&meals[dish];
+    const m=s.mon,menu=monthlyMenu(s),meal=Object.hasOwn(menu,dish)&&menu[dish];
     if(!mealDue(s)||!meal)throw Error('The monthly table is closed.');
     if(s.coins<meal.price)throw Error('The crew always has kelp broth on the stove.');
     const favorite=m.temperament===meal.favorite;
     const fatigue=Math.min(m.fatigue,meal.fatigue),stress=Math.min(m.stress,meal.stress);
     const trust=Math.min(100-m.loyalty,meal.loyalty+(favorite?1:0));
     s.coins-=meal.price;s.homestead.meal=month(s);
+    if(dish==='regional'&&m.residence?.region===s.region)m.residence.meals=[...m.residence.meals,s.homestead.meal].slice(-2);
     m.fatigue-=fatigue;m.stress-=stress;m.loyalty+=trust;
     const change=[fatigue&&'Fatigue −'+fatigue,stress&&'stress −'+stress,trust&&'loyalty +'+trust].filter(Boolean).join(' · ');
     return m.name+' '+meal.reaction+(favorite?' It holds the empty bowl up for seconds.':'')+' '+(change||'Well fed for the month')+'.';
@@ -56,6 +69,6 @@ const Homesteads=(()=>{
     }
     throw Error('That field lesson is already recorded.');
   }
-  return {schools,blank,month,read,meals,mealDue,breakfast,lesson};
+  return {schools,blank,month,read,meals,monthlyMenu,mealDue,breakfast,lesson};
 })();
 if(typeof module==='object'&&module.exports)module.exports=Homesteads;

@@ -60,12 +60,16 @@ def run():
           Object.assign(App.state.flags,{echo:true,rematch:true,boss:true});
         }""")
         player.guide("ship")
-        player.click("Set out for Brinewake")
+        player.click("Cast off")
+        player.click("Land at Brinewake")
         player.click("Step ashore")
         page.evaluate("App.state.trip.life -= 13")
         departure = player.state()
         player.guide("return")
-        player.click("Sail on to Fernwake")
+        player.click("Cast off again")
+        page.select_option("#sea-course","forest")
+        page.wait_for_function("Voyage.closest()?.id==='forest'",timeout=80000)
+        player.click("Land at Fernwake")
         player.click("Step ashore")
         arrival = player.state()
         assert arrival["region"] == "forest"

@@ -49,3 +49,8 @@
 .atlas-globe{display:block;width:100%;height:auto;max-height:220px;object-fit:contain;background:#d6ddc3;border:1px solid #a4ae94;border-radius:3px}
 .atlas-ports .jn-stock-row{min-height:48px}
 .atlas-mark{font:800 10px var(--sans);border:1px solid #879a84;color:#48685d;padding:1px 4px;border-radius:2px}
+
+.pack-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:12px 0}
+.pack-slots div{min-height:44px;display:grid;place-items:center;border:1px solid #bdc1a2;background:#f5ecd2;color:#596c64;font-weight:700;font-size:11px}
+.pack-slots .packed{background:#e0eac9;border-color:#7c997d;color:#265453}
+.ranch-calendar{max-height:265px;overflow-y:auto}

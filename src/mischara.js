@@ -14,6 +14,25 @@ const Mischara=(()=>{
     market:{name:'Bellmarket Sound',land:'Lantern Keys',water:'Tournament port',lon:-11,lat:30,mark:'BS',
       open:s=>!!s.surveys.ridge,home:s=>!!s.surveys.market,rumor:'Reopen the Rimeglass convoy line.',deed:'Settle the charter hearing.'}
   };
+  // Port positions sit on the continuous sea lanes. Each extra shore pairs a local
+  // stewardship task with a venue; their details are provisional.
+  const additions={
+    mire:['Tallowfen','Brambleward','Peat fen','TF',63,0,'Siltwhisk','#587d69','Mend the reed screen so the herons can nest.','Peg the screen above the high-water mark'],
+    chalk:['Chalkbeam Downs','Larkward','Chalk grassland','CD',83,1,'Brindleap','#b1ad70','Leave space for the burrows beside the road.','Move the chalk cairns off the warren'],
+    orchard:['Plumglass Terraces','Larkward','Orchard terraces','PT',112,0,'Waxruff','#957d65','The fruit carts keep crossing the dusk fox trail.','Mark a quiet lane for the foxes'],
+    mangrove:['Tideroot Delta','Tangle Coast','Mangrove delta','TD',136,0,'Shoreknuckle','#587f74','The young crabs need one clear channel through the roots.','Lift the abandoned crab pots'],
+    dunes:['Sundial Dunes','Tangle Coast','Sand sea','SD',172,0,'Glassjack','#bd9060','The old shadecloth has torn over the glassjack run.','Knot the canvas between the windposts'],
+    steppe:['Longgrass Steppe','Windward Reach','Open steppe','LS',-157,0,'Hushhart','#a5a968','The herd uses this low gap to dodge the crosswind.','Lay the fence flat at the crossing'],
+    moor:['Woolcloud Moor','Windward Reach','Heather moor','WM',-132,1,'Wooldrift','#8e7f92','The peat pools look solid from a distance.','Set the rescued wool flags along the dry ridge'],
+    basalt:['Blackcap Strand','Saltwake Isles','Basalt coast','BC',-77,0,'Cairnback','#7b8071','Loose stones trap seawater out of the high pools.','Clear the runnel beneath the basalt lip'],
+    aurora:['Aurora Shelf','Winterfold','Polar shelf','AS',-44,1,'Overlook','#859fac','The lamps confuse owls over the ice.','Hood the shore lamps to point them down']
+  };
+  for(const [id,[name,land,water,mark,lon,lane,breed,palette,deed,work]] of Object.entries(additions)){
+    ports[id]={name,land,water,mark,chart:[lon,lane],breed,palette,deed,work,shore:true,
+      open:()=>true,home:s=>s.charters.includes(id),rumor:'Ask the shore keeper how you can help.'};
+  }
+  Object.entries({coast:[-50,0],forest:[-17,0],amber:[8,0],basin:[42,0],ridge:[52,1],market:[-9,1]}).forEach(([id,chart])=>ports[id].chart=chart);
+  const circuit=['coast','forest','amber','basin','ridge','market','mire','chalk','orchard','mangrove','dunes','steppe','moor','basalt','aurora'];
   const crossings=[['coast','forest'],['forest','amber'],['forest','basin'],['basin','ridge'],['ridge','market']];
   const critters={
     minnow:{name:'Minnow',kind:'Wrack pup',biome:'Saltwake Isles',look:'Tide pool',favorite:'She rolls over and offers a salt-spotted flipper.',ready:s=>s.projects.nursery===3,
@@ -23,51 +42,6 @@ const Mischara=(()=>{
     button:{name:'Button',kind:'Lamploom',biome:'Amberwilds',look:'Copperleaf',favorite:'He walks around your thumb three times, then settles in the warmest crease.',ready:s=>s.buttonFriend,
       art:{family:'Button',form:'Copperleaf Lamploom',body:'moth',feature:'eyespot',color:'#a25f43',accent:'#e5aa5c',rig:'wing'}}
   };
-  function drawAtlas(canvas,hasPassage,current){
-    const ctx=canvas.getContext('2d');if(!ctx)return;
-    const {width:w,height:h}=canvas,r=h*.443,cx=w/2,cy=h/2,rad=Math.PI/180;
-    const project=(lon,lat)=>{
-      const a=(lon-4)*rad,b=lat*rad;
-      return [cx+r*Math.sin(a)*Math.cos(b),cy-r*Math.sin(b)];
-    };
-    const trace=points=>{ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));};
-    const disk=(x,y,radius)=>{ctx.beginPath();ctx.arc(x,y,radius,0,2*Math.PI);};
-    const land=[
-      [[-56,-2],[-47,6],[-29,3],[-23,-1],[-22,-18],[-33,-22],[-45,-16],[-50,-9]],
-      [[-20,-5],[-6,3],[11,10],[35,6],[49,-4],[53,-14],[36,-20],[32,-31],[13,-40],[-3,-38],[-13,-25]],
-      [[23,16],[26,28],[38,42],[61,45],[73,38],[65,20],[52,14],[39,15]],
-      [[-35,26],[-25,35],[-18,44],[-7,42],[4,33],[-3,25],[-17,22]],
-      [[-28,49],[-23,57],[-5,60],[4,52],[-10,46]]
-    ];
-    ctx.clearRect(0,0,w,h);
-    ctx.fillStyle='#213e46';disk(cx,cy,r+4);ctx.fill();
-    ctx.fillStyle='#386675';disk(cx,cy,r);ctx.fill();
-    ctx.save();ctx.clip();
-    ctx.strokeStyle='#d4dfc33b';ctx.lineWidth=1;
-    for(const lat of [-60,-40,-20,0,20,40,60]){
-      trace(Array.from({length:31},(_,i)=>project(-86+i*6,lat)));ctx.stroke();
-    }
-    for(const lon of [-60,-40,-20,0,20,40,60]){
-      trace(Array.from({length:31},(_,i)=>project(lon,-90+i*6)));ctx.stroke();
-    }
-    land.forEach((outline,i)=>{
-      trace(outline.map(([lon,lat])=>project(lon,lat)));ctx.closePath();
-      ctx.fillStyle=['#a0b482','#c6a875','#bdcfca','#b2b68a','#9daa86'][i];ctx.fill();
-      ctx.strokeStyle='#233d4566';ctx.lineWidth=2;ctx.stroke();
-    });
-    for(const [start,end] of crossings){
-      const a=ports[start],b=ports[end],open=hasPassage(end);
-      trace([project(a.lon,a.lat),project(b.lon,b.lat)]);
-      ctx.strokeStyle=open?'#fff1bc':'#536856';ctx.lineWidth=open?2:1.5;ctx.setLineDash([4,4]);ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    for(const [id,port] of Object.entries(ports)){
-      const [x,y]=project(port.lon,port.lat);
-      disk(x,y,id===current?7:4);ctx.fillStyle=id===current?'#ffc274':hasPassage(id)?'#fff3cb':'#607162';ctx.fill();
-      ctx.fillStyle='#22393c';ctx.font='bold 12px system-ui';ctx.fillText(port.mark,x+8,y+4);
-    }
-    ctx.restore();
-  }
-  return {ports,crossings,critters,drawAtlas};
+  return {ports,circuit,crossings,critters};
 })();
 if(typeof module==='object'&&module.exports)module.exports=Mischara;
