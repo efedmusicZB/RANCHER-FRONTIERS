@@ -60,11 +60,11 @@ def play(page):
     picture=page.locator(".atlas-globe").evaluate("e=>e.toDataURL()")
     page.locator('[data-j="atlas-east"]').tap()
     assert page.locator(".atlas-globe").evaluate("e=>e.toDataURL()")!=picture
-    page.screenshot(path=EVIDENCE/"world-globe.png",scale="css")
+    page.screenshot(path=EVIDENCE/"voyage-cup-globe.png",scale="css")
     tap(page,"Aurora Shelf")
     until(page,lambda: state(page)["trip"]["voyage"]["target"]=="aurora")
     page.wait_for_timeout(400)
-    page.screenshot(path=EVIDENCE/"world-helm.png",scale="css")
+    page.screenshot(path=EVIDENCE/"voyage-cup-helm.png",scale="css")
     page.reload()
     tap(page,"Continue journey")
     assert page.evaluate("App.mode")=="sea" and state(page)["trip"]["pack"]==["potion"]
@@ -88,7 +88,7 @@ def play(page):
     tap(page,"Hood the shore lamps")
     tap(page,"Continue")
     assert page.evaluate("Career.canRanch(App.state,'aurora')")
-    page.screenshot(path=EVIDENCE/"world-aurora.png",scale="css")
+    page.screenshot(path=EVIDENCE/"voyage-aurora.png",scale="css")
     visit(page,"wild")
     tap(page,"Accept the challenge")
     until(page,lambda: page.evaluate("Battle.view()?.player.hp < Battle.view()?.player.hpMax"),90)
@@ -118,9 +118,8 @@ def play(page):
     final=state(page)
     assert final["week"]==2 and final["trip"] is None and final["planned"]==2
     assert final["mon"]["id"]==fresh["mon"]["id"]
-    tap(page,"Mischara atlas")
-    tap(page,"Aurora Shelf")
-    assert state(page)["week"]==2 and state(page)["region"]=="aurora"
+    assert state(page)["week"]==2 and state(page)["region"]=="coast"
+    assert page.evaluate("Career.canBerth(App.state,'aurora')")
     return {"regional_cup":"completed during expedition, one week total","charter":"Aurora Shelf",
             "planet_frame_intervals_ms":cadence,"viewport":page.viewport_size,
             "pelagic_reload":True,"full_heal_slots_used":1,
@@ -142,5 +141,5 @@ if __name__=="__main__":
         assert not errors,errors
         report["environment"]="Chromium "+browser.version+" touch emulation, cloud Linux with SwiftShader"
         print(json.dumps(report,indent=2))
-        (EVIDENCE/"world-touch.json").write_text(json.dumps(report,indent=2)+"\n")
+        (EVIDENCE/"voyage-cup.json").write_text(json.dumps(report,indent=2)+"\n")
         browser.close()

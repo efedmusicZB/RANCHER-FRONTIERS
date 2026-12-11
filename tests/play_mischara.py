@@ -29,12 +29,12 @@ def play(page):
     tap(page, "Encyclopedia")
     page.locator("#jn-form").select_option("SNOBALL001")
     expect(page.locator("#pane")).to_contain_text("Frostbound Highlands")
-    page.screenshot(path=EVIDENCE / "world-snoball.png", scale="css")
+    page.screenshot(path=EVIDENCE / "voyage-snoball.png", scale="css")
     page.locator(".close-pane").tap()
     tap(page, "Mischara atlas")
-    expect(page.locator(".atlas-ports")).to_contain_text("Open coast")
+    expect(page.locator(".atlas-ports")).to_contain_text("Public dock")
     assert not page.locator('[data-j="moor-amber"]').count()
-    page.screenshot(path=EVIDENCE / "world-field-atlas.png", scale="css")
+    page.screenshot(path=EVIDENCE / "voyage-field-atlas.png", scale="css")
 
     # Stage the already-shipped chapter rewards through Career in this disposable context.
     # Every action involving the new region uses the actual UI.
@@ -50,7 +50,7 @@ def play(page):
     tap(page, "^Cast off")
     land(page,voyage(page,"amber"))
     assert state(page)["region"] == "amber"
-    page.screenshot(path=EVIDENCE / "world-amberwilds.png", scale="css")
+    page.screenshot(path=EVIDENCE / "voyage-amberwilds.png", scale="css")
     trip = state(page)["trip"]
     visit(page, "amberTracks")
     tap(page, "Trace the prints")
@@ -64,18 +64,13 @@ def play(page):
     tap(page, "Welcome Button aboard")
     tap(page, "Continue")
     assert state(page)["activeCritter"] == "button"
-    page.locator("#route").tap()
-    tap(page, "Signal for pickup")
-    tap(page, "Finish expedition")
+    visit(page,"return")
+    tap(page, "Make this the home ranch")
+    tap(page, "Relocate ranch here")
     tap(page, "Begin week 4")
     assert page.evaluate("App.mode") == "ranch"
     assert state(page)["region"] == "amber"
-    tap(page, "Mischara atlas")
-    tap(page, "Brinewake Quay")
-    assert state(page)["region"] == "coast"
-    tap(page, "Mischara atlas")
-    tap(page, "Amberwilds")
-    assert state(page)["region"] == "amber" and state(page)["week"] == 4
+    assert state(page)["week"] == 4
     tap(page, "Field journal")
     tap(page, "Critter companions")
     tap(page, "Button")
@@ -105,7 +100,7 @@ def play(page):
     tap(page, "Practice with Kit")
     page.locator('[data-slot="3"]').tap()
     until(page, lambda: page.evaluate("Battle.view()?.shot?.id === 'bankrise' && Battle.view().shot.t > .46"))
-    page.screenshot(path=EVIDENCE / "world-bankrise.png", scale="css")
+    page.screenshot(path=EVIDENCE / "voyage-bankrise.png", scale="css")
     until(page, lambda: page.evaluate("Battle.view()?.shot?.id === 'bankrise' && Battle.view().shot.resolved"))
     assert state(page)["mon"]["loadout"][3] == "bankrise"
     return {
@@ -134,4 +129,4 @@ if __name__ == "__main__":
         result["browser"] = browser.version
         browser.close()
     print(json.dumps(result, indent=2))
-    (EVIDENCE / "world-amber-touch.json").write_text(json.dumps(result, indent=2) + "\n")
+    (EVIDENCE / "voyage-amber-touch.json").write_text(json.dumps(result, indent=2) + "\n")

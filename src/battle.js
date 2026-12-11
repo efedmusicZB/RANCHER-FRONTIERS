@@ -41,6 +41,7 @@
     basin:      ['Cinderhide','Volcanic encounter','breaker','brute','#bc6854','#eec47b',144,108,8.7],
     ridge:      ['Frostwing','Alpine encounter','kite','wing','#88b9c7','#e9e2b0',153,115,9.2],
     market:     ['Pennant','Dockside exhibition','rival','runner','#957197','#efd3a2',164,119,9.3],
+    arch:       ['Old Watch','Tern Arch encounter','kite','wing','#8694ad','#e5daad',208,142,10],
     amber:      ['Drowsybank','Amberwilds meadow','breaker','brute','#b08055','#dba350',142,108,7.4],
     forest:     ['Mosswake','Forest encounter','ranged','drake','#446b59','#d2dc87',127,96,8.5]
   };
@@ -85,7 +86,7 @@
     const wildlife=typeof Wildlife==='undefined'?require('./wildlife.js'):Wildlife;
     const habitat=kind==='wild'?'coast':kind;
     const world=typeof Mischara==='undefined'?require('./mischara.js'):Mischara;
-    const species=wildlife.wild[habitat]||world.ports[habitat]?.breed;
+    const species=wildlife.wild[habitat]||world.docks[habitat]?.breed;
     const anatomy=species?wildlife.profile(species,habitat):{};
     const opponentProfile={name,rig,color,accent,form:name,family:name,...anatomy,temperament:habit==='ranged'?'Watchful':'Bold'};
     const enemy = fighter(name,opponentProfile,enemyStats,hp,rate,2.4,[]);
@@ -475,7 +476,7 @@
   }
   function pause(value){if(current){current.paused=!!value;releaseMovement();paint();}}
   function escape(){
-    if(!current || current.done || !current.exhibition&&!['practice','forest','basin','ridge','market','amber','wild','watchwing'].includes(current.kind)&&!globalThis.Career?.regions[current.kind]?.shore)return false;
+    if(!current || current.done || !current.exhibition&&!['practice','forest','basin','ridge','market','amber','wild','watchwing','arch'].includes(current.kind)&&!globalThis.Career?.regions[current.kind]?.shore)return false;
     finish(current,'escape');endBout();return true;
   }
   const api={start,tick,attack,pause,escape,view:()=>current,isActive:()=>!!current,moves,

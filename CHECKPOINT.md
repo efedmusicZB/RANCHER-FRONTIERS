@@ -36,6 +36,12 @@ RF-0.8.0 introduces shared sphere geography in `src/planet.js`, helm and chart i
 
 Next, use the physical phone checklist to tune steering and expand the variety of shore jobs without increasing the time needed to reach a berth. Keep ship collision and atlas geography on the same surface if introducing larger shore scenes.
 
+## The Mischaran Voyage checkpoint
+
+RF-0.9.0 connects the helm in `src/sea-view.js` and `src/voyage.js` to `src/planet.js`. Geography and dock records live in `src/mischara.js`. The voyage ledger in `src/career.js` distinguishes temporary visits, fast travel, settling at the expedition origin and explicit relocation. Build with `node tools/build.mjs`. Run the rules suite, touch journey, physical cup journey, PWA update test and isolated profile listed in [VOYAGE.md](VOYAGE.md).
+
+Start the next pass by checking manual sailing, touch suspension and Home Screen updates on hardware. Use those results to tune helm response and frame pacing. Then build out two settlements on the same landmass using separate dock records and shared biome progression. Keep the globe, collision and dock list on the same geometry.
+
 ## Resume earlier chapters
 
 See [CROSSINGS.md](CROSSINGS.md) for the Crossings chapter and its test commands. See [STILLWATER.md](STILLWATER.md) for this chapter and its test commands. The current touch controls, browser records and phone instructions are in [MOBILE.md](MOBILE.md). Build both editions with `node tools/build.mjs`. Open `mobile/index.html` through HTTPS for the installable edition, or `RANCHER_FRONTIERS.html` directly for the standalone. To replay the two starter attacks, run `python3 tests/play_starters.py`. To reproduce the shipyard journey, run `python3 tests/play_commissions.py`. To visit it yourself, open the route book on the Ranch, choose **Windlass shipyard**, then interact with Pip.

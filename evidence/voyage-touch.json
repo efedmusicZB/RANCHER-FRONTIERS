@@ -1,0 +1,14 @@
+{
+  "mode": "3D WebGL helm in touch emulation",
+  "island_task": "Gannet Skerry signal",
+  "home": "Aurora Shelf",
+  "visit_fast_travel_and_return_verified": true,
+  "remaining_life_preserved": 115,
+  "week": 3,
+  "viewport": {
+    "width": 390,
+    "height": 664
+  },
+  "sha256": "80feedb13c924594f8813685d3a629662608a50cded9d5388986424694583d66",
+  "browser": "156.0.8078.79"
+}

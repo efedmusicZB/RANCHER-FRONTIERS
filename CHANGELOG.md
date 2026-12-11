@@ -1,5 +1,12 @@
 # Release history
 
+## The Mischaran Voyage · RF-0.9.0
+
+- The Windlass has a directly steerable 3D helm, a captain at the wheel, a companion with breed-dependent shipboard behavior, and automatic mooring. The globe and ship collision share the new geography at about 48% land and 52% water.
+- Four public stops add shoreline jobs and an optional encounter. The open atlas shows discovered landings, home and earned ranch docks. Visiting a ranch and fast travel preserve the outing. Returning to its origin or explicitly making an earned ranch the permanent home settles it for one week.
+- The calendar groups weeks by month, shows the next rotating Mischara Mash and can plot a course to cup hosts. Registration stays at the venue.
+- The helm streams nearby coastline with bounded caches and simplifies distant terrain. Version 4 migrates earlier careers and saves the active shore or course. [Voyage guide and verification](VOYAGE.md)
+
 ## World of Mischara · RF-0.8.0
 
 - The Windlass sails a sphere with 15 dockable biome ports, shore collision, manual steering and plotted courses. Explore any port on the first outing and earn fast travel through local work.

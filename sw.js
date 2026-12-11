@@ -1,8 +1,8 @@
 // The compiler pins the bytes of this deployment before the worker can activate.
 const root=new URL(self.registration.scope);
 const prefix='windlass-pocket:'+root.pathname+':';
-const name=prefix+'149826f59b73ed87';
-const assets={"index.html":"76ed16adbcff76acdb7d2fac4ff54e2861fbc7b7a06cd834317a34dc3f0bd6e9","frontiers.webmanifest":"5b3f2d685e5c1c4d20d9bf30a5b815e1cb10402af61115525f1e1db870611087","apple-touch-icon.png":"ad8a5b429e15760ec807af9ba6c9def5cd1db55e5fe4e002668604d0ff168d0e","icon-192.png":"a23228a60922ea571c7f2935fca5515bb47276028c0d60085777f324c1bf9191","icon-512.png":"9fbf3124216f41733212d96c9a3b26bc69221c8af7fe7591577990fdf7e12999"};
+const name=prefix+'322647cb1679e04e';
+const assets={"index.html":"c27b7df2d6c57400c75283e39f27592271c351b1754f13971745eab8b3909450","frontiers.webmanifest":"5b3f2d685e5c1c4d20d9bf30a5b815e1cb10402af61115525f1e1db870611087","apple-touch-icon.png":"ad8a5b429e15760ec807af9ba6c9def5cd1db55e5fe4e002668604d0ff168d0e","icon-192.png":"a23228a60922ea571c7f2935fca5515bb47276028c0d60085777f324c1bf9191","icon-512.png":"9fbf3124216f41733212d96c9a3b26bc69221c8af7fe7591577990fdf7e12999"};
 const urls=new Map(Object.entries(assets).map(([path,digest])=>[new URL(path,root).href,digest]));
 const index=new URL('index.html',root).href;
 

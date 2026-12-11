@@ -231,6 +231,13 @@
 .pack-slots div{min-height:44px;display:grid;place-items:center;border:1px solid #bdc1a2;background:#f5ecd2;color:#596c64;font-weight:700;font-size:11px}
 .pack-slots .packed{background:#e0eac9;border-color:#7c997d;color:#265453}
 .ranch-calendar{max-height:265px;overflow-y:auto}
+.atlas-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.jn .atlas-legend{font-size:11px;color:#456054}
+.cal-feature{display:grid;gap:3px;border-left:4px solid #ca8751;background:#ebdab1;padding:9px 10px;margin:3px 0 10px}
+.cal-feature strong{font:700 16px var(--serif);color:#375153}
+.cal-feature span{font-size:12px;color:#5f5344}
+.jn .cal-month{margin:0;padding:7px 9px;background:#cedccc;color:#31585a;letter-spacing:.06em;font-size:11px;text-transform:uppercase;font-weight:850}
+.jn-stock-row .cal-mash{font-size:11px;color:#954a2b}
 
 .touch-extra,#trail-pin{display:none}
 .pane-sheet{display:contents}
@@ -381,6 +388,7 @@
 #voyage-host{position:absolute;inset:0;overflow:hidden;background:#163542;color:#fff6df}
 #voyage-host[hidden]{display:none}
 .sea-globe{width:100%;height:100%;display:block;object-fit:cover;touch-action:none}
+.sea-globe[hidden]{display:none}
 .sea-ledger{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:8px;padding:7px 9px;background:#143b43ee;border:1px solid #cee2c77d;border-radius:4px}
 .sea-ledger div{margin-right:auto}.sea-ledger small{display:block;font-size:9px;letter-spacing:.15em;color:#ffd490}.sea-ledger strong{font-size:13px}
 #voyage-host button,.sea-plot select{min-height:44px;background:#f9edcc;color:#183f45;border:1px solid #acb89b;border-radius:3px;font-weight:750;touch-action:manipulation}
@@ -398,6 +406,8 @@
 .atlas-globe{touch-action:none;cursor:grab}.atlas-globe:active{cursor:grabbing}
 .atlas-rotate{display:flex;justify-content:center;gap:6px;margin:7px 0}
 .atlas-rotate button{min-width:44px;min-height:44px}
+.sea-picture{position:absolute;inset:0}
+.sea-ledger small{font-weight:700}.sea-ledger strong{font-family:var(--serif);font-size:16px}
 </style>
 </head>
 <body>
@@ -731,7 +741,37 @@ const Mischara=(()=>{
     ports[id]={name,land,water,mark,chart:[lon,lane],breed,palette,deed,work,shore:true,
       open:()=>true,home:s=>s.charters.includes(id),rumor:'Ask the shore keeper how you can help.'};
   }
-  Object.entries({coast:[-50,0],forest:[-17,0],amber:[8,0],basin:[42,0],ridge:[52,1],market:[-9,1]}).forEach(([id,chart])=>ports[id].chart=chart);
+  const anchors={
+    coast:[-83,0,90],forest:[-1,6,90],amber:[-37,-27,180],basin:[36,-10,235],
+    ridge:[-27,51,180],market:[20,27,270],mire:[-29,-30,180],chalk:[74,32,60],
+    orchard:[68,2,180],mangrove:[113,9,340],dunes:[157,-40,180],steppe:[-164,-24,180],
+    moor:[-133,26,60],basalt:[-110,-30,180],aurora:[-63,62,290]
+  };
+  const docks={};
+  for(const [id,port] of Object.entries(ports)){
+    port.chart=anchors[id];
+    docks[id]={...port,region:id};
+  }
+  const minor={
+    skerry:{name:'Gannet Skerry',mark:'GS',chart:[-65,-4,180],region:'coast',land:'Saltwake outer islets',
+      color:'#9ca276',breed:'Scoopbill',task:'Hang the signal pennant',speaker:'Pilot Fen',
+      clue:'The signal pole has fallen. Gannets stare across the water at a packet boat searching for the skerry.',
+      result:'Fen runs the pennant up the pole. The packet answers with two short whistles.'},
+    lantern:{name:'Lantern Spit',mark:'LP',chart:[-53,38,90],region:'market',land:'Lantern Keys',
+      color:'#bb9270',breed:'Loomwing',task:'Rig the spare lantern',speaker:'Tallow',
+      clue:'A stranded lamplighter has a dry wick and a cracked hook. The evening fog is closing around the spit.',
+      result:'The new light picks out the safe channel, and three tiny sails turn toward it.'},
+    reedhaven:{name:'Reedhaven',mark:'RH',chart:[-14,-25,135],region:'forest',land:'Brambleward',
+      color:'#77a184',breed:'Siltwhisk',task:'Float the basket across',speaker:'Nell',
+      clue:'Nell needs to get a basket of river seeds past the shallows without treading on the new reed beds.',
+      result:'The empty basket comes back on the current, carrying a little paper thank-you boat.'},
+    arch:{name:'Tern Arch',mark:'TA',chart:[104,19,180],region:'mangrove',land:'Tangle Coast',
+      color:'#609992',breed:'Overlook',task:'Record the lookout call',speaker:'Surveyor Sedge',
+      clue:'A rare Overlook waits beneath the arch. The surveyor wants someone to remember the way it calls.',
+      result:'Sedge copies the call into the tide book. The great owl folds back into the mist.'}
+  };
+  Object.entries(minor).forEach(([id,dock])=>{docks[id]={...dock,minor:true};});
+  docks.cove={name:'Stillwater Beach',mark:'SB',chart:[15,-29,200],region:'basin',land:'Uncharted inlet',private:true};
   const circuit=['coast','forest','amber','basin','ridge','market','mire','chalk','orchard','mangrove','dunes','steppe','moor','basalt','aurora'];
   const crossings=[['coast','forest'],['forest','amber'],['forest','basin'],['basin','ridge'],['ridge','market']];
   const critters={
@@ -742,7 +782,7 @@ const Mischara=(()=>{
     button:{name:'Button',kind:'Lamploom',biome:'Amberwilds',look:'Copperleaf',favorite:'He walks around your thumb three times, then settles in the warmest crease.',ready:s=>s.buttonFriend,
       art:{family:'Button',form:'Copperleaf Lamploom',body:'moth',feature:'eyespot',color:'#a25f43',accent:'#e5aa5c',rig:'wing'}}
   };
-  return {ports,circuit,crossings,critters};
+  return {ports,docks,circuit,crossings,critters};
 })();
 if(typeof module==='object'&&module.exports)module.exports=Mischara;
 
@@ -757,18 +797,52 @@ const Planet=(()=>{
   const point=(lon,lat)=>[Math.cos(lat*d)*Math.cos(lon*d), Math.sin(lat*d), Math.cos(lat*d)*Math.sin(lon*d)];
   const coord=p=>[Math.atan2(p[2],p[0])/d,Math.asin(clamp(p[1],-1,1))/d];
   const distance=(a,b)=>Math.acos(clamp(dot(a,b),-1,1));
-  const lanes=[-102,32,145];
-  const tides=lon=>[-17+7*Math.sin((lon+20)*d*2),30+9*Math.sin((lon-30)*d*2)];
+  // Longitudes wrap at the date line. Semiaxes are angular degrees; small
+  // secondary lobes shape capes and peninsulas beside the open basins.
+  const masses=[
+    [-25,8,37,38],[-40,-19,23,15],[-54,13,17,18],
+    [-101,14,20,28],[-99,-18,13,18],
+    [53,11,34,36],[77,-8,19,17],[47,37,20,17],
+    [127,-16,39,33],[154,-35,20,17],[122,7,18,19],
+    [-153,6,32,38],[-171,30,16,18],
+    [-29,65,52,20],[36,62,21,14],
+    [24,-60,55,18],[70,-58,36,20],[-79,-51,28,16],[-143,-61,36,17],[162,58,35,19],
+    [-65,2,5.5,6],[-12,-42,6.3,5.1],[102,25,6.3,5.2],[89,-39,6,5.5],
+    [-120,-30,7.8,6.7],[165,32,7.5,6],[-73,36,4.6,3.9],[13,29,4.4,6]
+  ].map(([lon,lat,rx,ry])=>({lon,lat,rx:rx>10?rx*.847:rx,ry:ry>10?ry*.847:ry}));
   function height(lon,lat){
-    const wave=tides(lon),cos=Math.cos(lat*d);
-    const eastWest=Math.min(...wave.map(n=>Math.abs(lat-n)))-6.4;
-    const northSouth=Math.min(...lanes.map(n=>Math.abs(wrap(lon-n-6*Math.sin(lat*d*3)))))*cos-4.45;
-    // Continue the channels over both poles. Shore scallops stay smaller than the navigable channels.
-    const noise=Math.sin(lon*d*9+lat*d*4)*.83+Math.sin(lat*d*13-lon*d*7)*.56;
-    return Math.min(eastWest,northSouth)+noise;
+    let peak=-40;
+    for(const m of masses){
+      const dy=lat-m.lat,dx=wrap(lon-m.lon);
+      if(Math.abs(dy)>m.ry+8||Math.abs(dx)>m.rx+12)continue;
+      const e=Math.hypot(dx/m.rx,dy/m.ry);
+      peak=Math.max(peak,(1-e)*Math.min(m.rx,m.ry));
+    }
+    const shape=Math.sin(lon*d*7+lat*d*3)*1.64+Math.cos(lat*d*12-lon*d*4)*1.05+
+      Math.sin(lat*d*17+lon*d*9)*.55;
+    const bay=(x,y,width,depth)=>depth*Math.exp(-(wrap(lon-x)**2+(lat-y)**2)/(width*width));
+    return peak+shape-bay(-47,-1,10,12)-bay(44,-16,11,12)-bay(137,-24,10,11)-bay(-156,-13,12,12);
   }
   const sea=p=>height(...coord(p))<=0;
-  function dock([lon,lane]){return point(lon,tides(lon)[lane]);}
+  const berthCache=new Map();
+  function dock([lon,lat,bearing=0]){
+    const key=[lon,lat,bearing].join('/');
+    if(!berthCache.has(key)){
+      const anchor=point(lon,lat);
+      let result=anchor;
+      if(height(lon,lat)>-1.2){
+        outer: for(let radius=.5;radius<=46;radius+=.5){
+          for(let turn=0;turn<32;turn++){
+            const a=bearing*d+(turn%2?-1:1)*Math.ceil(turn/2)*Math.PI/16;
+            const p=steered(anchor,Math.sin(a),Math.cos(a),radius*d);
+            if(height(...coord(p))<-1.2){result=p;break outer;}
+          }
+        }
+      }
+      berthCache.set(key,result);
+    }
+    return berthCache.get(key);
+  }
   const tangent=(a,b)=>{const v=b.map((n,i)=>n-a[i]*dot(a,b));return Math.hypot(...v)<1e-8?basis(a).east:unit(v);};
   function move(p,v,amount){
     if(!amount)return p;
@@ -781,15 +855,19 @@ const Planet=(()=>{
     const east=Math.hypot(p[0],p[2])<.00001?[0,0,1]:unit([-p[2],0,p[0]]);
     return {east,north:cross(east,p)};
   }
-  function steer(p,x,y,amount){
+  function steered(p,x,y,amount){
     const {east,north}=basis(p),v=unit(east.map((n,i)=>n*x+north[i]*y));
-    const next=move(p,v,amount);
-    return sea(next)?next:p;
+    return move(p,v,amount);
+  }
+  function steer(p,x,y,amount){
+    if(!Math.hypot(x,y)||!amount)return p;
+    const next=steered(p,x,y,amount);
+    return clear(p,next)?next:p;
   }
   function clear(a,b){
-    const gap=distance(a,b);
-    for(let i=0;i<=Math.ceil(gap/d);i++){
-      if(!sea(toward(a,b,i*d)))return false;
+    const gap=distance(a,b),step=d*.7,segments=Math.max(1,Math.ceil(gap/step));
+    for(let i=0;i<=segments;i++){
+      if(!sea(toward(a,b,gap*i/segments)))return false;
     }
     return true;
   }
@@ -834,7 +912,9 @@ const Planet=(()=>{
   }
 
   // Precompute colors in geographic texture space. The projected disc uses the same water predicate.
-  const tw=720,th=360,texture=new Uint32Array(tw*th);
+  const tw=720,th=360;let texture;
+  function bake(){
+  texture=new Uint32Array(tw*th);
   for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
     const lat=(y+.5)/2-90,lon=(x+.5)/2-180,elevation=height(lon,lat);
     const bands=Math.sin((lon*17+lat*7)*d)+Math.cos((lat*21-lon*8)*d);
@@ -849,8 +929,10 @@ const Planet=(()=>{
     const channels=c.map(v=>clamp(Math.round(v+bands*4+grid*9),0,255));
     texture[x+y*tw]=(channels[0]<<16)|(channels[1]<<8)|channels[2];
   }
+  }
   const frames=new WeakMap();
-  function view(canvas,center,{zoom=1,ports=[],focus='',ship=null,path=[],signals=[]}={}){
+  function view(canvas,center,{zoom=1,ports=[],focus='',ship=null,path=[],signals=[],globe=false}={}){
+    if(!texture)bake();
     const ctx=canvas.getContext('2d');
     const {width:w,height:h}=canvas,cx=w*.5,cy=h*.5,r=Math.min(w,h)*.456*zoom;
     const {east,north}=basis(center);
@@ -905,8 +987,9 @@ const Planet=(()=>{
         labels.push({left,top,width});
       }
     }
-    if(ship){
-      const [x,y]=project(ship)||[cx,cy];
+    if(ship&&project(ship)){
+      const [x,y]=project(ship);
+      if(globe){ctx.fillStyle='#ffd175';ctx.strokeStyle='#153d49';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+5,y+5);ctx.lineTo(x-5,y+5);ctx.closePath();ctx.fill();ctx.stroke();return project;}
       ctx.fillStyle='#123e50';ctx.beginPath();ctx.ellipse(x,y+9,13,5,0,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#e2a365';ctx.beginPath();ctx.moveTo(x-12,y+2);ctx.lineTo(x+13,y+2);ctx.lineTo(x+6,y+10);ctx.lineTo(x-8,y+10);ctx.fill();
       ctx.fillStyle='#fff1c7';ctx.beginPath();ctx.moveTo(x,y-15);ctx.lineTo(x,y+3);ctx.lineTo(x-11,y+3);ctx.closePath();ctx.fill();
@@ -914,7 +997,7 @@ const Planet=(()=>{
     }
     return project;
   }
-  return {point,coord,wrap,tides,height,sea,dock,distance,toward,steer,course,view};
+  return {point,coord,wrap,height,sea,dock,distance,toward,steered,steer,clear,basis,course,view};
 })();
 if(typeof module==='object'&&module.exports)module.exports=Planet;
 
@@ -928,7 +1011,7 @@ if(typeof module==='object'&&module.exports)module.exports=Planet;
   const wildlife=typeof Wildlife==='undefined'?require('./wildlife.js'):Wildlife;
   const mischara=typeof Mischara==='undefined'?require('./mischara.js'):Mischara;
   const planet=typeof Planet==='undefined'?require('./planet.js'):Planet;
-  const VERSION=2, SAVE_VERSION=3, birthdayWeeks=12, packSlots=5;
+  const VERSION=2, SAVE_VERSION=4, birthdayWeeks=12, packSlots=5;
   const LEGACY=1;
   const STATS = ['LIF','POW','INT','SPD','DEF'];
   const RIGS = ['brute','runner','sprite','orb','wing','drake','shell','fin','crawler','plant'];
@@ -1092,7 +1175,7 @@ if(typeof module==='object'&&module.exports)module.exports=Planet;
   };
   const ranks=Object.keys(cups);
   function entryRank(s){return s.mon?.cupRank || 'E';}
-  const regions=mischara.ports;
+  const regions=mischara.ports,docks=mischara.docks;
   const surveyChoices={basin:['spillway','kiln'],ridge:['lamps','horns'],market:['charts','crew']};
   const accessible=(s,region)=>Object.hasOwn(regions,region)&&regions[region].open(s);
   const canRanch=(s,region)=>Object.hasOwn(regions,region)&&(regions[region].home(s)||s.charters?.includes(region));
@@ -1185,7 +1268,7 @@ if(typeof module==='object'&&module.exports)module.exports=Planet;
   function newGame(debug=false){
     return {version:SAVE_VERSION,debug:debug===true,week:1,region:'coast',roaming:false,rank:'E',coins:32,mon:null,
       flags:Object.fromEntries(flags.map(k=>[k,false])),inventory:{meal:2,tonic:1,charm:0,salve:1},
-      atlasSeed:0,deliveries:0,planned:null,landfalls:['coast'],sounded:[],charters:[],flotsam:[],mashes:0,amber:0,buttonFriend:false,activeCritter:null,projects:commissions.blank(),homestead:homes.blank(),surveys:{},album:[],discovered:[],forms:[],trip:null,tripNumber:0,lastBout:null};
+      atlasSeed:0,deliveries:0,planned:null,landfalls:['coast'],sounded:[],charters:[],flotsam:[],islandJobs:[],mashes:0,amber:0,buttonFriend:false,activeCritter:null,projects:commissions.blank(),homestead:homes.blank(),surveys:{},album:[],discovered:[],forms:[],trip:null,tripNumber:0,lastBout:null};
   }
   function uniqueID(){
     if (root.crypto?.randomUUID) return root.crypto.randomUUID();
@@ -1323,13 +1406,17 @@ if(typeof module==='object'&&module.exports)module.exports=Planet;
     check(integer(count,0,packSlots)&&count<=s.inventory.salve,'Choose up to five stocked Potions.');
     s.inventory.salve-=count;
     if(s.planned===s.week)s.planned=null;
-    s.trip={id:++s.tripNumber,region:s.region,life:maxLife(s.mon),homePort,homeCove,pack:Array(count).fill('potion'),voyage:null,week:s.week,wildPrize:false,reading:false,dispatch:0,courierWin:false};
+    s.trip={id:++s.tripNumber,region:s.region,landing:homeCove?'cove':s.region,guest:false,visits:{},life:maxLife(s.mon),homePort,homeCove,pack:Array(count).fill('potion'),voyage:null,week:s.week,wildPrize:false,reading:false,dispatch:0,courierWin:false};
     return 'Outing opened. Return safely whenever you like; the entire trip costs one week on return.';
   }
-  function endTrip(s){
-    check(s.trip,'You are already home.');const m=partner(s);
-    const {homePort,homeCove}=s.trip;
-    if(homePort&&!canRanch(s,s.region)){s.region=homePort;s.homestead.home=homeCove;}
+  function endTrip(s,destination=null){
+    check(s.trip,'You are already home.');const m=partner(s),trip=s.trip;
+    if(destination!==null){
+      check(!trip.voyage&&trip.landing===destination&&canBerth(s,destination),'Make landfall at an earned ranch berth before relocating.');
+      s.region=docks[destination].region;s.homestead.home=destination==='cove';
+    }else if(trip.homePort){
+      s.region=trip.homePort;s.homestead.home=trip.homeCove;
+    }
     s.inventory.salve+=s.trip.pack.length;
     s.trip=null;settle(s);s.roaming=false;m.fatigue=cap(m.fatigue+7);m.loyalty=cap(m.loyalty+1);
     m.event={kind:'effort',text:'Your partner waits by the gate until the whole crew is home.'};
@@ -1353,35 +1440,63 @@ if(typeof module==='object'&&module.exports)module.exports=Planet;
     check(Object.hasOwn(regions,region),'Unknown destination.');
     check(accessible(s,region),region==='forest'?'Calm the harbor guardian to restart the ferry.':'The crew needs a new chart for this crossing.');
   }
+  const canBerth=(s,id)=>id==='cove'?s.homestead.cove:canRanch(s,id);
+  const knownDock=(s,id)=>Object.hasOwn(docks,id)&&(!docks[id].private||canBerth(s,id));
+  function rememberLanding(s,id){
+    const trip=s.trip,region=docks[id].region;
+    if(region!==s.region){
+      trip.visits[s.region]={reading:trip.reading,dispatch:trip.dispatch===1?1:0,courierWin:trip.courierWin,
+        ...(trip.convoy?{convoy:trip.convoy}:{})};
+      const notes=trip.visits[region];
+      delete trip.visits[region];
+      trip.reading=notes?.reading||false;
+      trip.courierWin=notes?.courierWin||false;
+      if(trip.dispatch!==2)trip.dispatch=notes?.dispatch||0;
+      if(notes?.convoy)trip.convoy=notes.convoy;else delete trip.convoy;
+    }
+    trip.region=s.region=region;trip.landing=id;trip.guest=false;
+    const fresh=!s.landfalls.includes(id);
+    once(s.landfalls,id);
+    if(fresh)record(s,'Made landfall at '+docks[id].name+'.');
+    return fresh;
+  }
   function sail(s,region){
     check(s.trip,'Begin an outing before sailing on.');checkPort(s,region);
     check(s.region!==region,'You are already at this landing.');
-    // Completed freight and wild purses belong to the whole outing. Local clues are found ashore.
-    s.trip.region=s.region=region;once(s.landfalls,region);s.trip.reading=false;s.trip.courierWin=false;delete s.trip.convoy;
-    if(s.trip.dispatch===1)s.trip.dispatch=0;
-    s.homestead.home=false;
+    rememberLanding(s,region);
     return 'Landfall at '+regions[region].name+'. '+s.mon.name+' has '+s.trip.life+' / '+maxLife(s.mon)+' LIFE.';
   }
   function castOff(s){
     check(s.trip&&!s.trip.voyage,'Make landfall before casting off again.');
-    s.trip.voyage={position:planet.dock(regions[s.region].chart),target:null};
+    s.trip.guest=false;
+    s.trip.voyage={position:planet.dock(docks[s.trip.landing].chart),target:null,heading:0};
   }
-  function dockable(s,region){
-    return !!(s.trip?.voyage&&Object.hasOwn(regions,region)&&
-      planet.distance(s.trip.voyage.position,planet.dock(regions[region].chart))<.067);
+  function dockable(s,id){
+    return !!(s.trip?.voyage&&knownDock(s,id)&&planet.distance(s.trip.voyage.position,planet.dock(docks[id].chart))<.063);
   }
-  function land(s,region){
-    check(dockable(s,region),'Bring the Windlass close to the landing.');
-    const previous=s.region; s.trip.voyage=null;
-    if(previous!==region){
-      s.trip.region=s.region=region;s.trip.reading=false;s.trip.courierWin=false;delete s.trip.convoy;
-      if(s.trip.dispatch===1)s.trip.dispatch=0;
-      s.homestead.home=false;
-    }
-    const fresh=!s.landfalls.includes(region);
-    once(s.landfalls,region);
-    if(fresh)record(s,'Made landfall at '+regions[region].name+'.');
-    return fresh;
+  function land(s,id){
+    check(dockable(s,id),'Bring the Windlass close to the landing.');
+    s.trip.voyage=null;
+    return rememberLanding(s,id);
+  }
+  function fastDock(s,id){
+    check(s.trip?.voyage&&knownDock(s,id)&&canBerth(s,id),'Fast travel is available between earned ranch docks from the Windlass.');
+    s.trip.voyage.position=planet.dock(docks[id].chart);
+    s.trip.voyage.target=null;
+  }
+  function visitRanch(s){
+    check(s.trip&&!s.trip.voyage&&canBerth(s,s.trip.landing),'Earn the local ranch berth to visit.');
+    s.trip.guest=true;
+  }
+  function islandJob(s){
+    const id=s.trip?.landing;
+    const dock=docks[id];
+    check(dock?.minor&&!s.trip.voyage&&!s.islandJobs.includes(id),'This shore task has already been recorded.');
+    once(s.islandJobs,id);s.coins+=15;
+    const subject=wildlife.profile(dock.breed,s.region);
+    if(subject){once(s.discovered,subject.family);once(s.forms,subject.form);}
+    record(s,'Helped '+dock.speaker+' at '+dock.name+'.');
+    return dock.result+' +15 coins.';
   }
   function salvage(s){
     check(s.trip?.voyage&&!s.flotsam.includes(s.region),'The lost mail pouch has already been collected here.');
@@ -1588,7 +1703,7 @@ if(typeof module==='object'&&module.exports)module.exports=Planet;
     check(typeof text==='string'&&text.length<=4000000,'Choose a career JSON file smaller than 4 MB.');
     let raw;try{raw=JSON.parse(text);}catch{throw new Error('This file is not valid JSON. Your career is intact.');}
     need(object(raw));
-    check([LEGACY,VERSION,SAVE_VERSION].includes(raw.version),'Unsupported career version.');
+    check([LEGACY,VERSION,3,SAVE_VERSION].includes(raw.version),'Unsupported career version.');
     const oldCareer=raw.version!==SAVE_VERSION;
     check(raw.debug===(debug===true),'Career and sandbox files must be opened in their own mode.');
     const s=newGame(debug);
@@ -1607,9 +1722,11 @@ if(typeof module==='object'&&module.exports)module.exports=Planet;
     const shoreNames=new Set(Object.keys(regions));
     for(const key of ['landfalls','sounded','charters','flotsam']){
       const list=raw[key]??(key==='landfalls'?[...new Set(['coast',raw.region])]:[]);
-      need(validSet(list,shoreNames));s[key]=[...list];
+      need(validSet(list,key==='landfalls'?new Set(Object.keys(docks)):shoreNames));s[key]=[...list];
     }
     need(s.charters.every(id=>s.sounded.includes(id))&&s.sounded.every(id=>s.landfalls.includes(id)||oldCareer));
+    s.islandJobs=raw.islandJobs??[];
+    need(validSet(s.islandJobs,new Set(Object.keys(docks).filter(id=>docks[id].minor)))&&s.islandJobs.every(id=>s.landfalls.includes(id)));
     s.amber=raw.amber??0;s.buttonFriend=raw.buttonFriend??false;s.activeCritter=raw.activeCritter??null;
     need(integer(s.amber,0,2)&&typeof s.buttonFriend==='boolean'&&(!s.buttonFriend||s.amber===2));
     need(s.activeCritter===null||(Object.hasOwn(mischara.critters,s.activeCritter)&&mischara.critters[s.activeCritter].ready(s)));
@@ -1651,12 +1768,31 @@ if(typeof module==='object'&&module.exports)module.exports=Planet;
       const pack=t.pack??Array(Math.min(packSlots,s.inventory.salve)).fill('potion');
       need(Array.isArray(pack)&&pack.length<=packSlots&&pack.every(item=>item==='potion'));
       if(t.pack===undefined)s.inventory.salve-=pack.length;
+      const landing=t.landing??s.region,guest=t.guest??false;
+      need(knownDock(s,landing)&&(docks[landing].region===s.region||(landing==='cove'&&homeCove)));
+      need(typeof guest==='boolean'&&(!guest||(!t.voyage&&canBerth(s,landing))));
+      const visits={};
+      const cached=t.visits??{};
+      need(object(cached));
+      for(const [id,entry] of Object.entries(cached)){
+        need(Object.hasOwn(regions,id)&&id!==s.region&&object(entry)&&typeof entry.reading==='boolean'&&
+          typeof entry.courierWin==='boolean'&&integer(entry.dispatch,0,1));
+        const record={reading:entry.reading,courierWin:entry.courierWin,dispatch:entry.dispatch};
+        if(entry.convoy!==undefined){
+          need(id==='ridge'&&entry.reading&&!s.surveys.ridge&&crossing.valid(entry.convoy)&&!(entry.convoy.mail===2&&entry.convoy.timber===2));
+          record.convoy={...entry.convoy};
+        }
+        visits[id]=record;
+      }
       const v=t.voyage??null;
       if(v)need(object(v)&&Array.isArray(v.position)&&v.position.length===3&&v.position.every(Number.isFinite)&&
-        Math.abs(Math.hypot(...v.position)-1)<.0001&&planet.sea(v.position)&&
-        (v.target===null||Object.hasOwn(regions,v.target)));
-      const voyage=v?{position:[...v.position],target:v.target}:null;
-      s.trip={id:t.id,region:t.region,life,homePort,homeCove,pack:[...pack],voyage,week:t.week,wildPrize:t.wildPrize,reading:t.reading??false,dispatch:t.dispatch??0,courierWin:t.courierWin??false};
+        Math.abs(Math.hypot(...v.position)-1)<.0001&&(oldCareer||planet.sea(v.position))&&
+        (v.target===null||knownDock(s,v.target))&&
+        (v.heading===undefined||(Number.isFinite(v.heading)&&Math.abs(v.heading)<=Math.PI*2)));
+      const voyage=v?{position:planet.sea(v.position)?[...v.position]:planet.dock(docks[landing].chart),
+        target:v.target,heading:v.heading??0}:null;
+      s.trip={id:t.id,region:t.region,landing,guest,visits,life,homePort,homeCove,pack:[...pack],voyage,week:t.week,
+        wildPrize:t.wildPrize,reading:t.reading??false,dispatch:t.dispatch??0,courierWin:t.courierWin??false};
       if(t.convoy!==undefined){
         need(t.region==='ridge'&&s.surveys.basin&&s.trip.reading&&!s.surveys.ridge&&crossing.valid(t.convoy)&&!(t.convoy.mail===2&&t.convoy.timber===2));
         const {signal,mail,timber,pocket}=t.convoy;s.trip.convoy={signal,mail,timber,pocket};
@@ -1678,7 +1814,7 @@ if(typeof module==='object'&&module.exports)module.exports=Planet;
     catch{throw new Error('Browser storage unavailable. Use manual JSON export this session.');}
     return data===null?null:parse(data,debug);
   }
-  const api={VERSION:SAVE_VERSION,birthdayWeeks,packSlots,calendarEvents,schedule,completeCup,castOff,dockable,land,chartShore,charterShore,salvage,maxLife,sail,canRanch,relocate,amberTrail,sightWildlife,chooseCritter,legacyFamilies,familyForms,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,convoySignal,witnessCase,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
+  const api={VERSION:SAVE_VERSION,birthdayWeeks,packSlots,calendarEvents,schedule,completeCup,castOff,dockable,land,fastDock,knownDock,canBerth,visitRanch,islandJob,chartShore,charterShore,salvage,maxLife,sail,canRanch,relocate,amberTrail,sightWildlife,chooseCritter,legacyFamilies,familyForms,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,convoySignal,witnessCase,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
   root.Career=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
@@ -1686,45 +1822,72 @@ if(typeof module==='object'&&module.exports)module.exports=Planet;
 ;
 // Helm UI for the same planet shown in the journal's chart.
 const Voyage=(()=>{
-  const ports=Object.entries(Mischara.ports).map(([id,p])=>({id,label:p.mark,position:Planet.dock(p.chart)}));
-  const byId=Object.fromEntries(ports.map(port=>[port.id,port]));
-  let host,canvas,trip,callbacks,select,helm,dockButton,salvageButton,breaker,life;
-  let legs=[],angle=[0,0],finger=null,lastDraw=0,lastSaved=0,time=0;
+  const entries=Object.entries(Mischara.docks).map(([id,d])=>({id,label:d.mark,position:Planet.dock(d.chart)}));
+  const byId=Object.fromEntries(entries.map(port=>[port.id,port]));
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  let host,canvas,deckCanvas,state,trip,callbacks,select,helm,dockButton,salvageButton,breaker,life,mate,fix;
+  let legs=[],angle=[0,0],finger=null,lastDraw=0,lastSaved=0,time=0,speed=0,flow=0,moored=null,departing=null;
+  let view3D=false,readout=0,available=[],steering=false;
   const awake=()=>!!host&&!host.hidden;
-  function signpost(region){
-    const p=Mischara.ports[region].chart;
-    return Planet.dock([Planet.wrap(p[0]+6),p[1]]);
+  function signpost(id){
+    const p=byId[id].position;
+    const [lon,lat]=Planet.coord(p);
+    return Planet.dock([Planet.wrap(lon+6),lat,90]);
   }
   function reset(){finger=null;angle=[0,0];}
   function plot(id){
     const berth=byId[id];
-    if(!trip||!berth)return;
+    if(!trip||!berth||!Career.knownDock(state,id))return;
+    if(Planet.distance(trip.voyage.position,berth.position)<.036){moor(berth);paint();return;}
     const route=Planet.course(trip.voyage.position,berth.position);
-    if(!route.length)return callbacks.note('The tide chart could not find open water from here. Steer back into the channel.');
+    if(!route.length)return callbacks.note('The tide chart could not find a sea lane. Try steering farther offshore.');
+    departing=closest()?.id||null;moored=null;
     legs=route;trip.voyage.target=id;select.value=id;lastDraw=0;callbacks.save();
   }
-  function manual(x,y){reset();angle=[x,y];stopCourse();}
   function stopCourse(){
+    legs=[];
     if(!trip?.voyage.target)return;
-    trip.voyage.target=null;legs=[];select.value='';callbacks.save();
+    trip.voyage.target=null;select.value='';callbacks.save();
+  }
+  function manual(x,y){reset();angle=[x,y];takeHelm();}
+  function takeHelm(){
+    if(moored){departing=moored;moored=null;}
+    stopCourse();
+  }
+  function fastTravel(id){
+    if(!trip)return;
+    Career.fastDock(state,id);legs=[];select.value='';speed=0;
+    moored=id;departing=null;paint();callbacks.save();
   }
   function show(s,handlers){
-    host=document.querySelector('#voyage-host');
-    host.hidden=false;trip=s.trip;callbacks=handlers;lastDraw=lastSaved=time=0;legs=[];reset();
-    host.innerHTML='<canvas class="sea-globe" width="400" height="280" aria-label="Navigable ocean and moving Windlass"></canvas>'+
-      '<header class="sea-ledger"><div><small>THE WINDLASS</small><strong id="sea-fix"></strong></div><span id="sea-life"></span>'+
+    host=document.querySelector('#voyage-host');host.hidden=false;
+    state=s;trip=s.trip;callbacks=handlers;lastDraw=lastSaved=readout=time=speed=flow=0;legs=[];moored=null;
+    reset();available=entries.filter(entry=>Career.knownDock(s,entry.id));
+    steering=false;
+    host.innerHTML='<div class="sea-picture"></div>'+
+      '<header class="sea-ledger"><div><small id="sea-fix"></small><strong id="sea-course-state"></strong></div><span id="sea-life"></span>'+
       '<button type="button" data-sea="chart">Globe</button><button type="button" data-sea="menu">Menu</button></header>'+
-      '<div class="sea-plot"><label for="sea-course">Plot course</label><select id="sea-course"><option value="">Choose a landing</option></select></div>'+
+      '<div class="sea-plot"><label for="sea-course">Course</label><select id="sea-course"><option value="">Manual helm</option></select></div>'+
       '<div class="sea-helm" aria-label="Manual helm"><button type="button" data-x="0" data-y="1" aria-label="Steer north">↑</button>'+
       '<button type="button" data-x="-1" data-y="0" aria-label="Steer west">←</button>'+
       '<button type="button" data-x="0" data-y="-1" aria-label="Steer south">↓</button>'+
       '<button type="button" data-x="1" data-y="0" aria-label="Steer east">→</button></div>'+
-      '<div class="sea-dock"><button type="button" data-sea="salvage" hidden>Recover lost mail</button><button type="button" data-sea="land" disabled>Approach a landing</button></div>'+
+      '<div class="sea-dock"><button type="button" data-sea="salvage" hidden>Recover lost mail</button><button type="button" data-sea="land" disabled>Approach a dock</button></div>'+
       '<p class="sea-tip" role="status"></p>';
-    canvas=host.querySelector('canvas');helm=host.querySelector('.sea-helm');select=host.querySelector('select');
+    const picture=host.querySelector('.sea-picture');
+    if(!deckCanvas)deckCanvas=document.createElement('canvas');
+    deckCanvas.className='sea-globe';
+    deckCanvas.setAttribute('aria-label','The Windlass sailing in three dimensions');
+    canvas=document.createElement('canvas');canvas.className='sea-globe';canvas.width=360;canvas.height=280;
+    canvas.setAttribute('aria-label','Navigable ocean chart');
+    picture.append(deckCanvas,canvas);SeaView.init(deckCanvas);chooseView();
+    helm=host.querySelector('.sea-helm');select=host.querySelector('select');
     dockButton=host.querySelector('[data-sea="land"]');salvageButton=host.querySelector('[data-sea="salvage"]');
-    breaker=host.querySelector('.sea-tip');life=host.querySelector('#sea-life');
-    for(const p of ports){const option=document.createElement('option');option.value=p.id;option.textContent=Mischara.ports[p.id].name;select.append(option);}
+    breaker=host.querySelector('.sea-tip');life=host.querySelector('#sea-life');mate=host.querySelector('#sea-course-state');
+    fix=host.querySelector('#sea-fix');
+    for(const p of available){
+      const option=document.createElement('option');option.value=p.id;option.textContent=Mischara.docks[p.id].name;select.append(option);
+    }
     select.onchange=()=>select.value?plot(select.value):stopCourse();
     host.querySelector('[data-sea="chart"]').onclick=callbacks.atlas;
     host.querySelector('[data-sea="menu"]').onclick=callbacks.menu;
@@ -1736,66 +1899,114 @@ const Voyage=(()=>{
       button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{if(e.pointerId===finger)reset();};
       button.onclick=e=>{if(e.detail===0&&!finger){manual(x,y);setTimeout(reset,150);}};
     }
+    departing=closest()?.id||null;
     if(trip.voyage.target)plot(trip.voyage.target);
     paint();
   }
   function closest(){
     if(!trip?.voyage)return null;
-    return ports.find(port=>Planet.distance(trip.voyage.position,port.position)<.067)||null;
+    let near=null,best=.063;
+    for(const berth of available){
+      const gap=Planet.distance(trip.voyage.position,berth.position);
+      if(gap<best){near=berth;best=gap;}
+    }
+    return near;
   }
   function mailInReach(){
-    return !callbacks?.hasMail()&&Planet.distance(trip.voyage.position,signpost(trip.region))<.053;
+    return !callbacks?.hasMail()&&Planet.distance(trip.voyage.position,signpost(trip.landing))<.035;
   }
+  function chooseView(){
+    view3D=SeaView.available();host.dataset.renderer=view3D?'webgl':'chart';
+    deckCanvas.hidden=!view3D;canvas.hidden=view3D;
+  }
+  function traffic(position){
+    const [lon,lat]=Planet.coord(position),anchor=byId[trip.landing].position;
+    const approach=available.filter(p=>Planet.distance(position,p.position)<.30);
+    const boat=Planet.steered(anchor,Math.cos(time*.23),Math.sin(time*.23),.10);
+    const mail=callbacks.hasMail()?null:signpost(trip.landing);
+    return {port:approach.sort((a,b)=>Planet.distance(a.position,position)-Planet.distance(b.position,position))[0],
+      flotsam:mail&&Planet.distance(position,mail)<.29?mail:null,
+      visitors:Planet.sea(boat)?[{position:boat,yaw:lon*.1+lat*.1+time*.19}]:[]};
+  }
+  function say(element,text){if(element.textContent!==text)element.textContent=text;}
   function paint(){
     if(!awake()||!trip?.voyage)return;
-    const {position,target}=trip.voyage;
-    const scale=Math.min(1,390/Math.max(host.clientWidth,host.clientHeight,1));
-    const width=Math.max(180,Math.round(host.clientWidth*scale)),height=Math.max(140,Math.round(host.clientHeight*scale));
-    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
-    const [lon,lat]=Planet.coord(position),here=closest();
-    host.querySelector('#sea-fix').textContent=Math.abs(Math.round(lat))+'° '+(lat<0?'S':'N')+' · '+Math.abs(Math.round(lon))+'° '+(lon<0?'W':'E');
-    life.textContent=trip.life+' LIFE';
-    dockButton.disabled=!here;
-    dockButton.textContent=here?'Land at '+Mischara.ports[here.id].name:'Approach a landing';
-    salvageButton.hidden=!mailInReach();
-    breaker.textContent=target?'Following plotted course · steer to take over':'Steer with arrows or plot a course. Land when the ship is close.';
-    const signal=callbacks.hasMail()?[]:[{position:signpost(trip.region),label:'Lost mail',color:'#ffd78f'}];
-    const ships=[{position:Planet.dock([Planet.wrap(lon+13+Math.sin(time*.32)*6),Mischara.ports[trip.region].chart[1]]),label:'Packet boat',color:'#efaf83'}];
-    const pod={position:Planet.dock([Planet.wrap(lon-12+Math.sin(time*.45)*3),Mischara.ports[trip.region].chart[1]]),
-      label:'Seal pod',color:'#c1e5d6'};
-    Planet.view(canvas,position,{zoom:3.15,ports,focus:target,ship:position,path:legs,signals:[...signal,...ships,pod]});
+    const {position,target,heading}=trip.voyage;
+    const [lon,lat]=Planet.coord(position),here=closest(),local=traffic(position);
+    let mood;
+    if(view3D!==SeaView.available())chooseView();
+    if(view3D){
+      mood=SeaView.render({position,heading,partner:state.mon,time,speed,flow,quality:callbacks.quality(),...local});
+    }else{
+      Planet.view(canvas,position,{zoom:3.15,ports:available,focus:target,ship:position,path:legs,
+        signals:local.flotsam?[{position:local.flotsam,label:'Mail'}]:[]});
+    }
+    if(time-readout>.095||readout===0){
+      readout=time;
+      say(fix,Math.abs(Math.round(lat))+'° '+(lat<0?'S':'N')+' · '+Math.abs(Math.round(lon))+'° '+(lon<0?'W':'E'));
+      say(life,trip.life+' LIFE');
+      dockButton.disabled=!here;say(dockButton,here?'Land at '+Mischara.docks[here.id].name:'Approach a dock');
+      salvageButton.hidden=!mailInReach();
+      say(mate,moored?'Moored at '+Mischara.docks[moored].name:target?'Course to '+Mischara.docks[target].name:'The Windlass');
+      const note=moored?'Gangway ready. Steer to cast off again.':target?'Steer to take over.':'Hold a direction to steer, or plot a course.';
+      say(breaker,(mood?state.mon.name+' is '+mood+'. ':'')+note);
+    }
+  }
+  function moor(berth){
+    trip.voyage.position=berth.position;trip.voyage.target=null;legs=[];select.value='';
+    moored=berth.id;departing=null;speed=0;readout=0;callbacks.save();
+  }
+  function headToward(from,to){
+    const {east,north}=Planet.basis(from);
+    return Math.atan2(dot(to,east),dot(to,north));
   }
   function tick(dt,{x=0,z=0,now,active}){
     if(!awake()||!trip?.voyage||!active)return;
     time+=dt;
     x+=angle[0];z+=angle[1];
-    let p=trip.voyage.position,next=p;
-    if(x||z){
+    if(moored&&!steering&&(x||z))takeHelm();
+    steering=!!(x||z);
+    const {voyage}=trip,p=voyage.position;
+    let next=p,heading=voyage.heading;
+    if((x||z)&&!moored){
       stopCourse();
-      next=Planet.steer(p,x,z,dt*.48);
-      if(next===p)next=x&&z?Planet.steer(p,x,0,dt*.48):p;
-    }else if(legs.length){
-      next=Planet.toward(p,legs[0],dt*.60);
-      if(next===legs[0]){
-        legs.shift();
-        if(!legs.length)stopCourse();
+      const requested=Math.atan2(x,z);
+      const angleDelta=Math.atan2(Math.sin(requested-heading),Math.cos(requested-heading));
+      heading+=angleDelta*Math.min(1,dt*9);
+      speed=Math.min(.37,speed+dt*1.25);
+      next=Planet.steer(p,Math.sin(heading),Math.cos(heading),dt*speed);
+      if(next===p){
+        heading=requested;next=Planet.steer(p,x,z,dt*speed*.65);
+        if(next===p)speed=0;
       }
-    }
-    trip.voyage.position=next;
-    if(now-lastDraw>65||!lastDraw){paint();lastDraw=now;}
+    }else if(legs.length){
+      speed=.55;
+      heading=headToward(p,legs[0]);
+      next=Planet.toward(p,legs[0],dt*speed);
+      if(next===legs[0])legs.shift();
+    }else speed=0;
+    voyage.heading=Math.atan2(Math.sin(heading),Math.cos(heading));voyage.position=next;
+    if(next!==p)flow=(flow+Planet.distance(p,next)*68)%1600;
+    if(departing&&Planet.distance(next,byId[departing].position)>.085)departing=null;
+    const here=closest();
+    if(here&&here.id!==departing&&(!voyage.target||voyage.target===here.id)&&!moored&&
+        (Planet.distance(next,here.position)<.036||voyage.target===here.id&&!legs.length))moor(here);
+    const interval=view3D?(callbacks.quality()==='low'?44:31):68;
+    if(now-lastDraw>interval||!lastDraw){paint();lastDraw=now;}
     if(next!==p&&now-lastSaved>1400){callbacks.save();lastSaved=now;}
   }
   function hide(){
     if(host){host.hidden=true;host.replaceChildren();}
     reset();trip=null;legs=[];
   }
-  function chart(canvas,{current,unlocked=[],onChoose}={}){
-    const position=byId[current]?.position||byId.coast.position;
+  function chart(canvas,{current,unlocked=[],berths=[],ship=null,home,privateOpen=false,onChoose}={}){
+    const position=ship||byId[current]?.position||byId.coast.position;
+    const ports=entries.filter(entry=>!Mischara.docks[entry.id].private||privateOpen);
     let [lon,lat]=Planet.coord(position);
     let hit,drag;
     function draw(){
       hit=Planet.view(canvas,Planet.point(lon,lat),{ports:ports.map(port=>({...port,
-        color:unlocked.includes(port.id)?'#ffd890':'#f7f5d1'})),focus:current});
+        color:port.id===home?'#ffd175':berths.includes(port.id)?'#a9efd2':unlocked.includes(port.id)?'#fff2c7':'#c0c8bd'})),focus:current,ship,globe:true});
     }
     function rotate(dx,dy){lon=Planet.wrap(lon+dx);lat=Math.max(-85,Math.min(85,lat+dy));draw();}
     canvas.addEventListener('pointerdown',e=>{
@@ -1824,7 +2035,7 @@ const Voyage=(()=>{
     });
     draw();return rotate;
   }
-  return {show,hide,tick,reset,chart,plot,closest,mailInReach};
+  return {show,hide,tick,reset,chart,plot,fastTravel,closest,mailInReach};
 })();
 
 ;
@@ -4006,7 +4217,9 @@ window.World = (() => {
     forest:[['return','Ranch gate',0,9],['clue','Reed spring',-10,-6],['wild','Fern crossing',6,-6]]
   };
   const extraShore=[['return','Windlass landing',0,9],['wild','Wildlife trail',10,-8]];
-  const sceneSites=name=>sites[name]||window.Frontiers?.sites[name]||(Mischara.ports[name]?.shore?extraShore:null);
+  const sideDock=name=>Mischara.docks[name]&&!Mischara.ports[name];
+  const islandShore=[['return','Windlass dock',0,9],['islandVisit','Shore station',-6,0],['wild','Headland lookout',9,-9]];
+  const sceneSites=name=>sites[name]||window.Frontiers?.sites[name]||(Mischara.ports[name]?.shore?extraShore:sideDock(name)?islandShore:null);
   const moor=()=>sceneState.homestead?.home?'cove':region;
   let siteList=[],siteSignature='';
   function stations(){
@@ -4022,7 +4235,7 @@ window.World = (() => {
         siteList.push({id:'basket',name:'Partner’s basket',x:-4,z:5});
         if(moor()==='cove')siteList.push({id:'kettle',name:'Kit’s kettle',x:-12,z:-15});
       }
-      if(sceneName!=='ranch'&&sceneSites(sceneName)){
+      if(sceneName!=='ranch'&&sceneSites(sceneName)&&!sideDock(sceneName)){
         siteList.push({id:'tournament',name:'Cup pavilion',x:5,z:14});
         siteList.push({id:'shoreWatch',name:'Shore field marker',x:-9,z:3});
         siteList.push({id:'shoreKeeper',name:'Harbor keeper',x:-8,z:13});
@@ -4260,6 +4473,29 @@ window.World = (() => {
     if(sceneName==='battle'){
       Arena.build(m,{person,cottage,pennant,bunting,bell,boat,dock,tree,fir,palette,rng,lighthouse,barrel},sceneState);return;
     }
+    if(sideDock(sceneName)){
+      const local=Mischara.docks[sceneName],col=local.color||'#8cae83';
+      path(m,[[0,12],[-4,5],[-6,0],[-1,-5],[9,-9]],1.65,'#dfc48b');
+      dock(m,1,14,-.18,5.5);boat(m,2,-2.55,19,1.04,.14,'#c77257');
+      const h=(x,z)=>height(x,z);
+      const palette=sceneName==='reedhaven'?['#57968a','#c0845e','#c7a061']:
+        sceneName==='lantern'?['#be814f','#bc6855','#7c9093']:['#688f84','#959e72','#b17251'];
+      for(let i=0;i<3;i++)cottage(m,-8-i*2,h(-8-i*2,-2-i*3),-2-i*3,.64+i*.06,.13+i*.22,palette[i]);
+      if(sceneName==='skerry'||sceneName==='lantern'){
+        const y=h(-4,-2);
+        pennant(m,-4,y,-2,4.9,sceneName==='skerry'?'#dd975b':'#e5bd75');
+        m.blob(-4,y+3.9,-1.95,.18,.21,.16,'#f7da88',6,3);
+      }else if(sceneName==='arch'){
+        for(const x of [6,12])m.tube(x,h(x,-11),-11,1.42,.88,4.1,'#8c9c92',8,.13);
+        m.pole([6,4.2+h(6,-11),-11],[12,4.2+h(12,-11),-11],1.16,'#809789',8);
+      }
+      for(const [x,z,r] of [[5,2,.9],[12,-4,1.8],[-14,8,1.28],[4,-10,1.25],[-8,-13,1.5]]){
+        m.blob(x,h(x,z)+.47,z,r,.83*r,r*.75,col,7,3);
+        m.blob(x-.42,h(x,z)+.32,z+.44,r*.62,.54*r,r*.51,'#adab89',7,3);
+      }
+      person(m,-6.7,h(-6.7,0),0,.25,1,'#b98151',0,false);
+      return;
+    }
     const school=Homesteads.schools[sceneName];
     if(school){
       const [x,z]=school.lodge,[a,b]=school.witness;
@@ -4268,7 +4504,7 @@ window.World = (() => {
       for(let j=0;j<5;j++){const xx=a-1+j*.42;m.pole([xx,height(xx,b),b],[xx+.2,height(xx,b)+1.2+j*.08,b],.065,'#a69353');}
       if(sceneName==='basin')for(let j=0;j<7;j++){const xx=-51-j*2.8,zz=-29-j*3.15;m.blob(xx,height(xx,zz)+.3,zz,.45,.26,.3,'#82d7cd');}
     }
-    if(sceneName!=='ranch'&&sceneSites(sceneName)){
+    if(sceneName!=='ranch'&&sceneSites(sceneName)&&!sideDock(sceneName)){
       path(m,[[-9,3],[-8,13],[0,10],[5,14]],1.1,'#dec69a');
       cottage(m,6.8,height(6.8,15)-.08,15,.68,.3,'#4e7e86');
       person(m,-7.4,height(-7.4,13),13,.35,1,'#d68d5d',0,false);
@@ -4605,7 +4841,7 @@ window.World = (() => {
       Shipyard.actors(sceneName,state.projects,anim,epoch,{height,actor});
       if(sceneName!=='ranch'){
         const wild=stations().find(s=>s.id==='wild');
-        const profile=wildlife.profile(wildlife.wild[sceneName]||Mischara.ports[sceneName].breed,sceneName);
+        const profile=wildlife.profile(wildlife.wild[sceneName]||Mischara.docks[sceneName]?.breed||'Scoopbill',region);
         actor(profile,wild.x+.65,wild.z-.8,Math.sin(anim*.36),1.14,anim,false);
         if(sceneName==='amber'&&!state.buttonFriend)actor(Mischara.critters.button.art,-6.4,-26.5,anim*.41,.44,anim,false,'mon',height(-6.4,-26.5)+.55+.13*Math.sin(anim*2));
         if(sceneName==='basin'){
@@ -4662,11 +4898,299 @@ window.World = (() => {
     modelCache.clear();waterBoat=rotorMesh=bellBody=null;sceneKey='';buffers={};
     init(canvas,nearCallback);scene(name,state);restore(here);
   }
-  return {Mesh,init,scene,raisingPerformance,endRaisingPerformance:()=>{raising=null;},tick:render,tide:()=>Shipyard.tide(anim),near:()=>nearItem,stations,markers,project,
+  return {Mesh,cameraMatrix,init,scene,raisingPerformance,endRaisingPerformance:()=>{raising=null;},tick:render,tide:()=>Shipyard.tide(anim),near:()=>nearItem,stations,markers,project,
     guide:id=>walkTo(stations().find(s=>s.id===id)),walkTo,groundAt,siteAt,stopWalking:()=>{waypoints=[];},
     destination:()=>waypoints.at(-1),floorPoint:(x,z)=>project(x,height(x,z)+.12,z),
     canRide,mounted:()=>mounted,toggleRide:()=>{inspection=null;mounted=canRide()&&!mounted;return mounted;},
     investigate,pet:()=>{inspection=null;affectionUntil=anim+1.5;},position:()=>({x:px,z:pz,yaw:look}),restore,recover,setQuality:q=>{detail=q==='high';}};
+})();
+
+;
+// Local WebGL deck and coastal tiles. Coordinates are projected from Planet's unit sphere.
+const SeaView=(()=>{
+  const rad=Math.PI/180,radius=68,tileSize=8,poolLimit=44;
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const mix=(a,b,t)=>a+(b-a)*t;
+  let gl,program,canvas,uniform,attributes,hull,sea,packet,wake,dockMesh,mailFloat,hat,crew=[],mon=new Map(),coast=new Map(),metrics={};
+  let ready=false,frame=0;
+  const vertex=`
+    attribute vec3 aPos,aNormal,aColor;
+    uniform mat4 uCamera;
+    uniform vec3 uRight,uUp,uForward,uShift,uScale;
+    uniform mediump float uMode,uTime;
+    uniform float uYaw,uRoll;
+    varying vec3 vColor,vPosition,vNormal;
+    void main(){
+      vec3 p=aPos*uScale,n=aNormal;
+      if(uMode==1.0){
+        p=vec3(dot(p,uRight),dot(p,uUp)-68.0,dot(p,uForward));
+        n=vec3(dot(n,uRight),dot(n,uUp),dot(n,uForward));
+      }else{
+        float cs=cos(uYaw),sn=sin(uYaw),rc=cos(uRoll),rs=sin(uRoll);
+        p.xy=mat2(rc,rs,-rs,rc)*p.xy;n.xy=mat2(rc,rs,-rs,rc)*n.xy;
+        p.xz=mat2(cs,-sn,sn,cs)*p.xz;n.xz=mat2(cs,-sn,sn,cs)*n.xz;
+        p+=uShift;
+      }
+      if(uMode==2.0)p.y+=.075*sin(p.x*.55+p.z*.34+uTime*1.6)+.055*sin(p.z*.72-uTime*1.8);
+      vPosition=p;vColor=aColor;vNormal=n;gl_Position=uCamera*vec4(p,1.0);
+    }`;
+  const fragment=`
+    precision mediump float;
+    uniform float uMode,uTime,uFlow;
+    uniform vec3 uFog;
+    varying vec3 vColor,vPosition,vNormal;
+    void main(){
+      vec3 n=normalize(vNormal);
+      float light=.73+.3*max(0.0,dot(n,normalize(vec3(-.5,.8,.45))));
+      vec3 col=vColor*light;
+      if(uMode==2.0){
+        vec2 uv=vPosition.xz;
+        float chop=sin(uv.y*1.3+sin(uv.x*.73)+uFlow*1.7)+.6*cos(uv.x*2.0+uv.y*.53+uTime*1.8);
+        float foam=smoothstep(1.36,1.60,chop)*.18;
+        col=mix(vec3(.10,.44,.52),vec3(.29,.68,.69),.48+chop*.15)+foam;
+      }
+      float fog=smoothstep(17.0,49.0,length(vec3(vPosition.x,vPosition.y,vPosition.z+4.0)));
+      gl_FragColor=vec4(mix(col,uFog,fog*.93),1.0);
+    }`;
+  function compile(type,source){
+    const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+    return shader;
+  }
+  function upload(mesh){
+    if(!mesh.v.length)return null;
+    const buffer=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.v),gl.STATIC_DRAW);
+    return {buffer,count:mesh.v.length/10};
+  }
+  function bind(mesh,mode,shift=[0,0,0],yaw=0,roll=0,scale=[1,1,1]){
+    if(!mesh)return;
+    gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
+    for(let i=0;i<attributes.length;i++)gl.vertexAttribPointer(attributes[i],3,gl.FLOAT,false,40,i*12);
+    gl.uniform1f(uniform.uMode,mode);gl.uniform3fv(uniform.uShift,shift);gl.uniform3fv(uniform.uScale,scale);
+    gl.uniform1f(uniform.uYaw,yaw);gl.uniform1f(uniform.uRoll,roll);
+    gl.drawArrays(gl.TRIANGLES,0,mesh.count);
+    metrics.draws++;metrics.triangles+=mesh.count/3;
+  }
+  function boatMesh(m,small=false){
+    const wood='#67473e',trim='#d4a15f',deck='#bd8a5b',navy='#274956';
+    const ring=[[-.19,2.85],[-1.00,1.13],[-1.17,-.94],[-.91,-2.15],[.91,-2.15],[1.17,-.94],[1.00,1.13],[.19,2.85]];
+    const edge=(i,y,s=1)=>[ring[i][0]*s,y,ring[i][1]*s];
+    for(let i=0;i<ring.length;i++){
+      const next=(i+1)%ring.length;
+      m.quad(edge(i,-.44,.7),edge(next,-.44,.7),edge(next,.43),edge(i,.43),wood);
+      m.quad(edge(i,.28),edge(next,.28),edge(next,.48),edge(i,.48),navy);
+      m.tri([0,.48,0],edge(i,.48),edge(next,.48),deck);
+      m.pole(edge(i,.49),edge(next,.49),.055,trim,5);
+      if(!small){
+        const lower=edge(i,.52),upper=edge(i,.82);
+        m.pole(lower,upper,.035,wood,5);m.pole(upper,edge(next,.82),.026,'#e8c386',5);
+      }
+    }
+    m.tube(0,.5,.45,.078,.044,3.2,wood,7);
+    m.pole([-1.02,2.84,.4],[1.02,2.84,.4],.044,trim,6);
+    const sail='#ede1af', stripe=small?'#8eb2ad':'#bd684d';
+    const left=[-.96,2.8,.4],right=[.96,2.8,.4],foot=[.58,1.17,.28],heel=[-.72,1.15,.28];
+    m.quad(left,right,[.64,2.05,.75],[-.72,2.06,.73],sail);
+    m.quad([-.72,2.06,.73],[.64,2.05,.75],[.62,1.70,.64],[-.70,1.71,.63],stripe);
+    m.quad([-.70,1.71,.63],[.62,1.70,.64],foot,heel,sail);
+    m.tri([0,3.7,.45],[.73,3.58,.53],[0,3.44,.45],stripe);
+    if(small)return;
+    for(let j=0;j<16;j++){
+      const z=-1.99+j*.27,width=z>1?Math.max(.14,.95-(z-1)*.48):.87;
+      m.box(0,.485,z,width*2,.014,.021,j%4===0?'#805540':'#a6714a');
+    }
+    m.box(0,.50,-1.20,.44,.13,.55,trim);
+    m.tube(0,.54,-.79,.095,.055,.57,wood,6);
+    const wheel=[0,1.05,-.72];
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,b=(i+1)*Math.PI/4;
+      const point=(a,r)=>[Math.cos(a)*r,wheel[1]+Math.sin(a)*r,wheel[2]];
+      m.pole(point(a,.27),point(b,.27),.03,wood,6);
+      m.pole(wheel,point(a,.32),.021,trim,5);
+    }
+    m.blob(-.67,.65,.83,.21,.20,.18,'#845438',7,4);
+    m.box(.63,.49,1.06,.29,.22,.35,'#a57248');
+  }
+  function init(target){
+    if(canvas===target)return ready;
+    canvas=target;
+    try{
+      gl=target.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});
+      if(!gl)return false;
+      program=gl.createProgram();
+      for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+        const shader=compile(type,source);gl.attachShader(program,shader);gl.deleteShader(shader);
+      }
+      gl.linkProgram(program);
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+      gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
+      uniform=Object.fromEntries(['uCamera','uRight','uUp','uForward','uShift','uScale','uMode','uYaw','uRoll','uTime','uFlow','uFog']
+        .map(n=>[n,gl.getUniformLocation(program,n)]));
+      attributes=['aPos','aNormal','aColor'].map(n=>gl.getAttribLocation(program,n));
+      attributes.forEach(i=>gl.enableVertexAttribArray(i));
+      const mesh=draw=>{const m=new World.Mesh();draw(m);return upload(m);};
+      hull=mesh(m=>boatMesh(m));packet=mesh(m=>boatMesh(m,true));
+      hat=mesh(m=>{m.tube(0,0,0,.24,.22,.05,'#17303d',9);m.tube(0,.04,0,.20,.16,.117,'#243f53',9);m.box(0,.064,.174,.12,.039,.031,'#f4be67');});
+      crew=Array.from({length:7},(_,i)=>mesh(m=>Models.person(m,0,0,0,0,.79,'#2b5769',i,
+        i<5,false,i<5?null:{frame:i===6?7:5})));
+      sea=mesh(m=>{
+        const point=(x,z)=>[x,Math.sqrt(Math.max(0,radius*radius-x*x-z*z))-radius-.18,z];
+        for(let x=-50;x<50;x+=5)for(let z=-45;z<55;z+=5)m.quad(point(x,z),point(x,z+5),point(x+5,z+5),point(x+5,z),'#509da4');
+      });
+      wake=mesh(m=>{
+        for(let i=0;i<11;i++){
+          const z=-2.4-i*.58,w=.21+i*.08;
+          for(const s of [-1,1])m.tri([s*w,.07,z],[s*(w+.10),.065,z-.46],[s*(w+.33),.063,z-.20],i%2?'#c2eee0':'#e1f3db');
+        }
+      });
+      dockMesh=mesh(m=>{
+        for(let i=0;i<10;i++)m.box(0,.10,i*.23,1.8,.20,.225,i%2?'#b7885d':'#9c7050');
+        for(const s of [-1,1])for(const z of [0,.85,1.6])m.tube(s*.81,-.45,z,.072,.076,1.15,'#6f5347',6);
+        m.pole([.79,.51,1.6],[.79,2.02,1.6],.040,'#884e41',5);
+        m.tri([.79,2.02,1.6],[1.46,1.89,1.6],[.79,1.70,1.6],'#e9a85f');
+      });
+      mailFloat=mesh(m=>{
+        m.box(0,-.04,0,.68,.23,.50,'#ad744d');
+        m.box(0,.10,0,.44,.32,.30,'#efd698');
+        m.box(0,.08,.16,.43,.09,.02,'#b76240');
+        m.pole([.22,.07,0],[.22,.84,0],.035,'#6d543d',6);
+        m.tri([.22,.84,0],[.70,.69,0],[.22,.57,0],'#f5bd63');
+      });
+      if(!target.dataset.seaContext){
+        target.dataset.seaContext='ready';
+        target.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;});
+        target.addEventListener('webglcontextrestored',()=>{
+          coast.clear();mon.clear();canvas=null;init(target);
+        });
+      }
+      ready=true;return true;
+    }catch(error){console.warn('Voyage renderer:',error.message);return false;}
+  }
+  function tileKey(lon,lat,lod){return lon+'/'+lat+'/'+lod;}
+  function tile(lon,lat,lod){
+    const mesh=new World.Mesh(),res=lod?8:4,grid=[];
+    for(let j=0;j<=res;j++)for(let i=0;i<=res;i++){
+      const x=lon+i*tileSize/res,y=Math.min(90,lat+j*tileSize/res),alt=Planet.height(x,y);
+      const p=Planet.point(x,y),elevation=Math.max(-.8,Math.min(6,alt*.37));
+      grid.push({p:p.map(v=>v*(radius+elevation)),alt,lat:y});
+    }
+    function tri(a,b,c){
+      const elev=(a.alt+b.alt+c.alt)/3;
+      if(elev<-.26||Math.max(a.alt,b.alt,c.alt)<=0)return;
+      const tone=elev<1.55?'#d6be88':elev>11?'#677c6f':Math.abs(a.lat)>49?'#a5b7a1':
+        a.lat< -15?'#a69b68':elev>6?'#778965':'#879c72';
+      mesh.tri(a.p,b.p,c.p,tone);
+    }
+    for(let j=0;j<res;j++)for(let i=0;i<res;i++){
+      const n=j*(res+1)+i;
+      tri(grid[n],grid[n+1],grid[n+res+1]);tri(grid[n+1],grid[n+res+2],grid[n+res+1]);
+    }
+    return upload(mesh);
+  }
+  function tiles(p,right,forward,detail){
+    const [lon,lat]=Planet.coord(p),baseX=Math.floor(lon/tileSize)*tileSize,baseY=Math.floor((lat+90)/tileSize)*tileSize-90;
+    const candidates=[],span=Math.min(22,Math.ceil(5/Math.max(.25,Math.cos(lat*rad))));
+    for(let dy=-5;dy<=5;dy++)for(let dx=-span;dx<=span;dx++){
+      const x=Planet.wrap(baseX+dx*tileSize),y=baseY+dy*tileSize;
+      if(y<-90||y>=90)continue;
+      const center=Planet.point(x+4,Math.min(89.9,y+4)),front=dot(center,forward);
+      if(dot(center,p)<.752||front<-.25||Math.abs(dot(center,right))>front*1.25+.39){metrics.culled++;continue;}
+      const distance=1-dot(center,p),lod=distance<(detail?.064:.043)?1:0;
+      candidates.push({x,y,distance,lod,key:tileKey(x,y,lod)});
+    }
+    candidates.sort((a,b)=>a.distance-b.distance);
+    let created=0;
+    for(const {x,y,lod,key} of candidates.slice(0,detail?36:27)){
+      let cached=coast.get(key);
+      if(!cached&&created<3){
+        cached={mesh:tile(x,y,lod),seen:frame};coast.set(key,cached);created++;
+      }
+      if(cached){
+        cached.seen=frame;
+        if(cached.mesh){bind(cached.mesh,1);metrics.visibleTiles++;}
+      }
+    }
+    if(coast.size>poolLimit){
+      const old=[...coast].sort((a,b)=>a[1].seen-b[1].seen);
+      for(const [key,data] of old.slice(0,coast.size-poolLimit)){
+        if(data.mesh)gl.deleteBuffer(data.mesh.buffer);coast.delete(key);
+      }
+    }
+    metrics.cachedTiles=coast.size;metrics.streamed=created;
+  }
+  function beast(profile,phase,walking){
+    const key=[profile.form,profile.rig,profile.color,phase,walking].join('/');
+    if(!mon.has(key)){
+      if(mon.size>=24){
+        const first=mon.keys().next().value;gl.deleteBuffer(mon.get(first).buffer);mon.delete(first);
+      }
+      const m=new World.Mesh();Models.creature(m,0,0,0,0,.66,profile,phase*Math.PI/3,walking);
+      mon.set(key,upload(m));
+    }
+    return mon.get(key);
+  }
+  function partnerMotion(profile,t){
+    const body=profile.body||profile.rig;
+    if(['bird','owl','moth','wing'].includes(body)){
+      const air=Math.max(0,Math.sin(t*.58)),a=t*.78;
+      return {pos:[.41+Math.sin(a)*1.65*air,1.54+1.18*air,-1.08+Math.cos(a)*1.5*air],yaw:a,mode:air>.1?'gliding beside you':'perched by the helm',walk:air>.1};
+    }
+    if(['fish','newt','seal','fin','otter'].includes(body)&&Math.sin(t*.34)>.01){
+      return {pos:[1.72+Math.sin(t*.8)*.32,Math.sin(t*2.3)*.12,.51+Math.cos(t)*.81],yaw:0,mode:'swimming alongside',walk:true};
+    }
+    const spare=t%15,rest=spare>11,prowl=body==='fox'||body==='cat';
+    if(prowl&&spare>5&&spare<=11){
+      const lunge=Math.max(0,Math.sin((spare-5)*1.05))**5;
+      return {pos:[.78+lunge*.29,.51-lunge*.12,.53],yaw:Math.PI/2,mode:lunge>.42?'pawing at a fish':'watching for fish',walk:lunge>.18};
+    }
+    return {pos:[rest?.64:Math.sin(t*.68)*.63,.51,rest?.72:-.02+Math.cos(t*.66)*.51],
+      yaw:rest?.45:t*.67+(prowl?.8:0),mode:rest?'dozing on deck':prowl?'watching for fish':'exploring the deck',walk:!rest};
+  }
+  function render({position,heading,partner,time,speed,flow,port,visitors,flotsam,quality}){
+    if(!ready)return null;
+    frame++;
+    metrics={draws:0,triangles:0,visibleTiles:0,culled:0,cachedTiles:0,streamed:0};
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    if(!w||!h)return null;
+    const max=quality==='high'?1160:quality==='balanced'?780:560,
+      resolution=Math.min(1,max/Math.max(w,h)),
+      dw=Math.round(w*resolution),dh=Math.round(h*resolution);
+    if(canvas.width!==dw||canvas.height!==dh){canvas.width=dw;canvas.height=dh;}
+    const {east,north}=Planet.basis(position);
+    const right=east.map((x,i)=>x*Math.cos(heading)-north[i]*Math.sin(heading)),
+      forward=east.map((x,i)=>x*Math.sin(heading)+north[i]*Math.cos(heading));
+    const fog=position[1]>.55?[.67,.79,.84]:[.59,.79,.82],bob=.078*Math.sin(time*2.7),roll=.044*Math.sin(time*1.7);
+    gl.viewport(0,0,dw,dh);gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix4fv(uniform.uCamera,false,World.cameraMatrix([0,3.15,-7.9],[0,1.33,4.5],w/h,w/h<.82?.93:.80));
+    gl.uniform3fv(uniform.uFog,fog);gl.uniform3fv(uniform.uUp,position);
+    gl.uniform3fv(uniform.uRight,right);gl.uniform3fv(uniform.uForward,forward);
+    gl.uniform1f(uniform.uTime,time);gl.uniform1f(uniform.uFlow,flow);
+    bind(sea,2);
+    tiles(position,right,forward,quality==='high');
+    if(port){
+      const x=dot(port.position,right)*radius,z=dot(port.position,forward)*radius;
+      bind(dockMesh,0,[x+(Math.abs(x)<1.65?-2:0),0,z+2.8],-.9);
+    }
+    for(const other of visitors){
+      const x=dot(other.position,right)*radius,z=dot(other.position,forward)*radius;
+      if(Math.hypot(x,z)<26&&z>-4)bind(packet,0,[x,bob*.88,z],other.yaw,roll*.7,[.51,.51,.51]);
+    }
+    if(flotsam){
+      const x=dot(flotsam,right)*radius,z=dot(flotsam,forward)*radius;
+      if(Math.hypot(x,z)<23&&z>-5)bind(mailFloat,0,[x,bob, z],time*.3,roll);
+    }
+    if(speed>.05)bind(wake,0);
+    bind(hull,0,[0,bob,0],0,roll);
+    const boarding=Math.min(1,time/1.8),captainZ=mix(-1.79,-1.24,boarding),idx=boarding<1?Math.floor(time*9)%5:speed>.09?6:5;
+    bind(crew[idx],0,[0,.51+bob,captainZ],0,roll);
+    if(boarding>.18)bind(hat,0,[0,.51+bob+mix(.88,1.86,Math.max(0,(boarding-.18)/.82))*.79,captainZ],0,roll,[.79,.79,.79]);
+    const mate=partnerMotion(partner,time),dozing=mate.mode==='dozing on deck';
+    bind(beast(partner,Math.floor(time*8)%6,mate.walk),0,
+      [mate.pos[0],mate.pos[1]+bob,mate.pos[2]],mate.yaw,roll,dozing?[1.08,.60,1.10]:[1,1,1]);
+    return mate.mode;
+  }
+  return {init,render,available:()=>ready,stats:()=>({...metrics})};
 })();
 
 ;
@@ -4985,6 +5509,7 @@ window.DuelHUD=(()=>{
     basin:      ['Cinderhide','Volcanic encounter','breaker','brute','#bc6854','#eec47b',144,108,8.7],
     ridge:      ['Frostwing','Alpine encounter','kite','wing','#88b9c7','#e9e2b0',153,115,9.2],
     market:     ['Pennant','Dockside exhibition','rival','runner','#957197','#efd3a2',164,119,9.3],
+    arch:       ['Old Watch','Tern Arch encounter','kite','wing','#8694ad','#e5daad',208,142,10],
     amber:      ['Drowsybank','Amberwilds meadow','breaker','brute','#b08055','#dba350',142,108,7.4],
     forest:     ['Mosswake','Forest encounter','ranged','drake','#446b59','#d2dc87',127,96,8.5]
   };
@@ -5029,7 +5554,7 @@ window.DuelHUD=(()=>{
     const wildlife=typeof Wildlife==='undefined'?require('./wildlife.js'):Wildlife;
     const habitat=kind==='wild'?'coast':kind;
     const world=typeof Mischara==='undefined'?require('./mischara.js'):Mischara;
-    const species=wildlife.wild[habitat]||world.ports[habitat]?.breed;
+    const species=wildlife.wild[habitat]||world.docks[habitat]?.breed;
     const anatomy=species?wildlife.profile(species,habitat):{};
     const opponentProfile={name,rig,color,accent,form:name,family:name,...anatomy,temperament:habit==='ranged'?'Watchful':'Bold'};
     const enemy = fighter(name,opponentProfile,enemyStats,hp,rate,2.4,[]);
@@ -5419,7 +5944,7 @@ window.DuelHUD=(()=>{
   }
   function pause(value){if(current){current.paused=!!value;releaseMovement();paint();}}
   function escape(){
-    if(!current || current.done || !current.exhibition&&!['practice','forest','basin','ridge','market','amber','wild','watchwing'].includes(current.kind)&&!globalThis.Career?.regions[current.kind]?.shore)return false;
+    if(!current || current.done || !current.exhibition&&!['practice','forest','basin','ridge','market','amber','wild','watchwing','arch'].includes(current.kind)&&!globalThis.Career?.regions[current.kind]?.shore)return false;
     finish(current,'escape');endBout();return true;
   }
   const api={start,tick,attack,pause,escape,view:()=>current,isActive:()=>!!current,moves,
@@ -5672,55 +6197,66 @@ window.Journal = (() => {
     if(formSelect)formSelect.onchange=e=>archive(f.name,e.target.value);
     drawPortrait(profile);
   }
-  function atlas(){
-    const s=state(),atSea=App.mode==="sea",canMove=App.mode==="ranch"&&!s.roaming&&!s.trip&&s.mon;
-    const entries=Object.entries(Mischara.ports);
-    const label=id=>id==="cove"?"Stillwater Beach":Mischara.ports[id].name;
-    if(s.homestead.cove)entries.push(["cove",{land:"Uncharted inlet",mark:"SB"}]);
-    const cards=entries.map(([id,port])=>{
-      const privateBerth=id==="cove",current=privateBerth?s.homestead.home:!s.homestead.home&&s.region===id&&!atSea;
-      const permit=privateBerth||Career.canRanch(s,id),seen=privateBerth||s.landfalls.includes(id);
-      const status=current?"Here now":permit?"Ranch berth":seen?"Landed":"Open coast";
-      const note=permit||!seen?port.land:"Visit the shore marker and keeper.";
-      const contents='<span><span class="atlas-mark">'+port.mark+'</span> <b>'+esc(label(id))+'</b><small>'+esc(note)+'</small></span><strong>'+status+'</strong>';
-      const actionable=atSea&&!privateBerth||canMove&&permit&&!current;
-      return actionable?'<button class="jn-stock-row" data-j="moor-'+id+'">'+contents+'</button>':'<div class="jn-stock-row">'+contents+'</div>';
+  function atlas(tab="world"){
+    const s=state(),atSea=App.mode==="sea",fast=tab==="ranches";
+    const current=s.trip?.landing||(s.homestead.home?"cove":s.region);
+    const home=s.trip?(s.trip.homeCove?"cove":s.trip.homePort||"coast"):current;
+    const entries=Object.entries(Mischara.docks).filter(([id])=>Career.knownDock(s,id));
+    const berths=entries.filter(([id])=>Career.canBerth(s,id)).map(([id])=>id);
+    const cards=entries.filter(([id])=>!fast||berths.includes(id)).map(([id,port])=>{
+      const permit=berths.includes(id),seen=s.landfalls.includes(id);
+      const status=id===home?"Home ranch":permit?"Ranch dock":seen?"Discovered":port.minor?"Small landing":"Public dock";
+      const note=port.land+(atSea?(fast?" · Fast travel":" · Plot course"):"");
+      const contents='<span><span class="atlas-mark">'+port.mark+'</span> <b>'+esc(port.name)+'</b><small>'+esc(note)+'</small></span><strong>'+status+'</strong>';
+      return atSea?'<button class="jn-stock-row" data-j="moor-'+id+'">'+contents+'</button>':
+        '<div class="jn-stock-row" data-atlas-dock="'+id+'">'+contents+'</div>';
     }).join("");
-    const tip=atSea?"Drag to turn the globe. Choose a port to plot a course.":canMove?"Drag to turn the globe. Choose an earned berth to move the Ranch.":"Drag to turn the globe. Open coasts are accessible by sea.";
-    const body='<canvas class="atlas-globe" width="360" height="222" tabindex="0" aria-label="Rotatable chart of 15 Mischara ports"></canvas>'+
+    const tip=atSea?(fast?"Travel to an earned ranch dock with the same expedition, LIFE and pack.":"Drag to turn the globe. Choose a dock to plot a course."):
+      "Drag to turn the globe. Board the Windlass to sail or travel between earned ranch docks.";
+    const bar='<div class="atlas-tabs">'+btn("atlas-all",fast?"All landings":"✓ All landings")+btn("atlas-ranches",fast?"✓ Ranch docks":"Ranch docks")+'</div>';
+    const body='<canvas class="atlas-globe" width="360" height="222" tabindex="0" aria-label="Rotatable Mischara globe and docks"></canvas>'+
       '<div class="atlas-rotate">'+btn("atlas-west","←")+btn("atlas-east","→")+btn("atlas-north","↑")+btn("atlas-south","↓")+'</div>'+
-      hint(tip)+'<div class="jn-stock atlas-ports">'+cards+'</div>';
+      hint(tip)+'<p class="atlas-legend">◆ Ship · Gold home · Mint ranch dock · Cream discovered</p>'+bar+'<div class="jn-stock atlas-ports">'+cards+'</div>';
     present("Mischara atlas","THE WINDLASS · OCEAN CHART",body,[],atSea?close:goBack);
     const choose=id=>{
-      if(atSea&&id!=="cove"){Voyage.plot(id);App.close();return;}
-      if(!canMove)return;
-      if(id==="cove")s.homestead.home=true;
-      else Career.relocate(s,id);
-      App.save();App.scene("ranch");App.ranchDesk();
-      App.toast("Moored at "+label(id)+".");
+      if(atSea){
+        if(fast)Voyage.fastTravel(id);
+        else Voyage.plot(id);
+        App.close();
+      }else document.querySelector('[data-atlas-dock="'+id+'"]')?.scrollIntoView({block:"nearest"});
     };
-    const rotate=Voyage.chart(document.querySelector(".atlas-globe"),
-      {current:s.region,unlocked:s.landfalls,onChoose:id=>{if(atSea||canMove&&Career.canRanch(s,id))choose(id);}});
+    const rotate=Voyage.chart(document.querySelector(".atlas-globe"),{current,home,unlocked:s.landfalls,berths,
+      ship:s.trip?.voyage?.position,privateOpen:s.homestead.cove,onChoose:id=>{if(!fast||berths.includes(id))choose(id);}});
     handle("atlas-west",()=>rotate(-20,0));handle("atlas-east",()=>rotate(20,0));
     handle("atlas-north",()=>rotate(0,15));handle("atlas-south",()=>rotate(0,-15));
+    handle("atlas-all",()=>atlas("world"));handle("atlas-ranches",()=>atlas("ranches"));
     entries.forEach(([id])=>handle("moor-"+id,()=>choose(id)));
   }
   function calendar(chosen=state().week){
     const s=state(),canBook=App.mode==="ranch"&&!s.trip&&s.mon,current=chosen===s.week;
+    const nextMash=Math.ceil(s.week/12)*12;
+    const mashHost=Career.calendarEvents(nextMash).find(e=>e.kind==="mash");
+    const selected=Career.calendarEvents(chosen);
     const schedule=Array.from({length:13},(_,i)=>{
-      const week=s.week+i,events=Career.calendarEvents(week);
-      const label=events.map(event=>event.kind==="mash"?"Mischara Mash · "+Mischara.ports[event.region].name:Mischara.ports[event.region].name+" cup").join(" · ");
-      return '<button class="jn-stock-row '+(chosen===week?'jn-current':'')+'" data-j="week-'+week+'"><span><b>Week '+week+'</b><small>'+esc(label)+'</small></span>'+
+      const week=s.week+i,events=Career.calendarEvents(week),month=Math.ceil(week/4);
+      const heading=i===0||week%4===1?'<p class="cal-month">Month '+month+'</p>':'';
+      const label=events.map(event=>event.kind==="mash"?'<b class="cal-mash">Mischara Mash · '+esc(Mischara.ports[event.region].name)+'</b>':
+        '<small>Regional cup · '+esc(Mischara.ports[event.region].name)+'</small>').join("");
+      return heading+'<button class="jn-stock-row '+(chosen===week?'jn-current':'')+'" data-j="week-'+week+'" aria-pressed="'+(chosen===week)+'"><span><b>Week '+week+'</b>'+label+'</span>'+
         '<strong>'+(s.planned===week?'Adventure booked':i===0?'Today':'')+'</strong></button>';
     }).join("");
     const actions=canBook?[current?action("Begin an adventure",App.beginRoam,"Meet Pip at the gangway"):
       action(s.planned===chosen?"Keep this booking":"Schedule adventure for week "+chosen,()=>run(()=>Career.schedule(s,chosen),()=>calendar(chosen)),
         "A reminder appears at the Ranch desk")]:[];
     if(canBook&&s.planned!==null)actions.push(action("Clear booking",()=>{s.planned=null;App.save();calendar();}));
+    if(App.mode==="sea")selected.forEach(event=>actions.push(action("Plot to "+Mischara.ports[event.region].name,
+      ()=>{Voyage.plot(event.region);App.close();},event.kind==="mash"?"Mischara Mash venue":"Regional cup venue")));
     present("Ranch calendar","WEEK "+s.week+" · VIEWING WEEK "+chosen,
-      hint("Cups require a visit to the host pavilion. The Mischara Mash rotates every 12 weeks.")+
+      '<div class="cal-feature"><strong>Next Mischara Mash</strong><span>Week '+nextMash+' · '+esc(Mischara.ports[mashHost.region].name)+'</span></div>'+
+      hint("Enter in person at the host pavilion. Regional cups run weekly. The Mash rotates every 12 weeks.")+
       '<div class="jn-stock ranch-calendar">'+schedule+'</div>',actions);
     for(let week=s.week;week<=s.week+12;week++)handle("week-"+week,()=>calendar(week));
+    document.querySelector('[data-j="week-'+chosen+'"]')?.scrollIntoView({block:"nearest"});
   }
   function critters(){
     const s=state(),atRanch=App.mode==="ranch"&&!s.trip;
@@ -5814,7 +6350,7 @@ window.Journal = (() => {
     body+='<label class="jn-select">Scenery detail<select id="jn-quality"><option value="high">Full effects</option><option value="balanced">Balanced</option><option value="low">Reduced effects</option></select></label>';
     const phone=document.documentElement.classList.contains('touch-ui');
     body+=hint(phone?"Tap ground to walk, drag to look, or tap a landmark to visit. Route book lists every destination. In a duel hold distance with one thumb and tap a Technique with the other.":"Walk with WASD or the left stick. Drag to orbit, or use the right stick. In a duel, approach or retreat to line up the four equipped Techniques.");
-    body+=hint('World of Mischara · RF-0.8.0');
+    body+=hint('The Mischaran Voyage · RF-0.9.0');
     if(window.PocketInstall)body+='<section class="jn-pocket"><h4>Home Screen & offline play</h4><p id="pocket-status" role="status"></p><button id="pocket-update" class="jn-btn" hidden>Save &amp; restart into update</button><button id="pocket-check" class="jn-btn">Check for update</button><p id="pocket-guide"></p><button id="pocket-install" class="jn-btn" hidden>Add to Home Screen</button></section>';
     body+='<details class="jn-mapkeys"><summary>Keyboard bindings</summary><div class="jn-keys">'+Object.entries(cfg.bindings||{}).map(([k,v])=>btn("bind-"+k,labels[k]||k,'<kbd>'+esc(v)+'</kbd>')).join("")+'</div></details>';
     body+='<details class="jn-mapkeys"><summary>Gamepad bindings</summary><div class="jn-keys">'+Object.entries(cfg.padBindings||{}).map(([k,v])=>'<label class="jn-select">'+esc(labels[k]||k)+'<select data-pad="'+esc(k)+'">'+padNames.map((name,i)=>'<option value="'+i+'" '+(i===v?"selected":"")+'>'+name+'</option>').join("")+'</select></label>').join("")+'</div></details>';
@@ -6062,7 +6598,7 @@ const TouchTravel = (() => {
   let visitId='',lastTrail='',trailTime=0,resetFinger=()=>{},raf=0,lastPaint=0,graphicsLost=false;
   let lastTime=0, lastHUD=0, jump=false, recenter=false, lookX=0, lookY=0, drag=null, padLast=[];
   const held = new Set();
-  const locations={ranch:'The Windlass',...Object.fromEntries(Object.entries(Career.regions).map(([id,r])=>[id,r.name]))};
+  const locations={ranch:'The Windlass',guest:'Guest ranch',...Object.fromEntries(Object.entries(Mischara.docks).map(([id,r])=>[id,r.name]))};
   const homePages={training:'training',rest:'rest',shop:'shop',archive:'archive'};
   const hints={training:'Pick a weekly drill',rest:'Food, care and bunks',shop:'Supplies and equipment',archive:'Meet the families',shrine:'Inscriptions and partners',map:'Plan an expedition',rival:'Kit and her sparring partner',tournament:'Rank trials and prize purse',crew:'Talk with the crew',return:'Close this expedition',clue:'Follow the sound',boss:'Harbor bell',wild:'Optional encounter'};
   const padNames=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','↑','↓','←','→','Guide'];
@@ -6073,6 +6609,7 @@ const TouchTravel = (() => {
   }
   const exploration=()=>Object.hasOwn(locations,mode);
   const modal=()=>!$('#pane-wrap').hidden;
+  const groundMode=()=>state.trip?.guest?'guest':state.trip?.landing||state.region;
   const flag=k=>Boolean(state?.flags?.[k]);
   function toast(text) {
     clearTimeout(noticeTimer); $('#notice').textContent=text || ''; $('#notice').classList.toggle('visible',!!text);
@@ -6083,9 +6620,9 @@ const TouchTravel = (() => {
   }
   function storageFailure() {withoutStorage=true;$('#storage').hidden=false;}
   const trailKey=()=>state?.debug?'windlass.place.sandbox.1':'windlass.place.career.1';
-  const trailStamp=()=>[state.mon.id,state.region,state.week,state.trip?.id||0].join('/')+(!state.trip&&state.homestead.home?'/cove':'');
+  const trailStamp=()=>[state.mon.id,state.region,state.week,state.trip?.id||0,state.trip?groundMode():'home'].join('/')+(!state.trip&&state.homestead.home?'/cove':'');
   function storeTrail(){
-    if(!state?.mon||!exploration()||mode!==(state.trip?state.region:'ranch'))return;
+    if(!state?.mon||!exploration()||mode!==(state.trip?groundMode():'ranch'))return;
     const p=World.position(),text=JSON.stringify({stamp:trailStamp(),x:+p.x.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(3)});
     if(lastTrail===text)return;
     try{localStorage.setItem(trailKey(),text);lastTrail=text;}catch{storageFailure();}
@@ -6148,21 +6685,21 @@ const TouchTravel = (() => {
     $('#marks').replaceChildren();
   }
   function renderState() {
-    return {partner:mode==='shrine'?preview:state?.mon,region:state?.region||'coast',cleared:flag('boss'),surveys:state?.surveys,homestead:state?.homestead,projects:state?.projects,atlasSeed:state?.atlasSeed,amber:state?.amber,buttonFriend:state?.buttonFriend,critter:Mischara.critters[state?.activeCritter]?.art,quality:settings.quality,touch,battle:mode==='battle'?Battle.view():null};
+    return {partner:mode==='shrine'?preview:state?.mon,region:state?.region||'coast',cleared:flag('boss'),surveys:state?.surveys,homestead:state?.trip?{...state.homestead,home:mode==='guest'&&state.trip.landing==='cove'}:state?.homestead,projects:state?.projects,atlasSeed:state?.atlasSeed,amber:state?.amber,buttonFriend:state?.buttonFriend,critter:Mischara.critters[state?.activeCritter]?.art,quality:settings.quality,touch,battle:mode==='battle'?Battle.view():null};
   }
   function scene(name,where=null){
     hidePanel();clearTimeout(noticeTimer);$('#notice').classList.remove('visible');Title.hide();mode=name;near=null;aimId='';sceneSeconds=0;$('#interaction').replaceChildren();$('#marks').replaceChildren();
     stopTravel();$('#game').dataset.scene=name;
     if(name==='sea')Voyage.show(state,{save,land:dest=>guard(()=>landfall(dest)),atlas:()=>Journal.open('atlas'),
-      menu:pauseExplore,note:toast,hasMail:()=>state.flotsam.includes(state.region),
+      menu:pauseExplore,note:toast,quality:()=>settings.quality,hasMail:()=>state.flotsam.includes(state.region),
       salvage:()=>{toast(Career.salvage(state));save();GameAudio.sfx('discovery');}});
-    else{Voyage.hide();World.scene(name,renderState());if(where)World.restore(where);}
-    GameAudio.scene(name==='sea'?'coast':name);$('#hud').hidden=!exploration();$('#battle-host').hidden=name!=='battle';hud();
+    else{Voyage.hide();World.scene(name==='guest'?'ranch':name,renderState());if(where)World.restore(where);}
+    GameAudio.scene(name==='sea'?'coast':name==='guest'?'ranch':name);$('#hud').hidden=!exploration();$('#battle-host').hidden=name!=='battle';hud();
   }
   function resume(next){
     state=next;
     if(!state.mon) return shrine();
-    scene(state.trip?.voyage?'sea':state.trip?state.region:'ranch',readTrail());
+    scene(state.trip?.voyage?'sea':state.trip?groundMode():'ranch',readTrail());
     if(mode==='ranch'&&Homesteads.mealDue(state)&&!state.debug){state.roaming=false;return morning();}
     if(structuredRanch())return ranchDesk();
     toast('Week '+state.week+' · '+state.mon.name+' is with you.');
@@ -6210,6 +6747,10 @@ const TouchTravel = (() => {
   }
   function objective(){
     if(!state?.mon)return ['Welcome a partner at the Shrine.','shrine'];
+    if(mode==='guest')return ['Visit the grounds or return to the Windlass.','ship'];
+    if(Mischara.docks[mode]?.minor)return state.islandJobs.includes(mode)?
+      ['Walk to the lookout or continue sailing.','wild']:['Visit '+Mischara.docks[mode].speaker+' by the shore station.','islandVisit'];
+    if(mode==='cove')return ['Visit the beach ranch or return to the Windlass.','return'];
     const school=state.trip&&Homesteads.schools[mode],lesson=state.homestead[mode];
     if(school&&state.trip.dispatch!==1&&(lesson===1||lesson===2))return lesson===1?['Watch with your partner at the '+school.place+'.','witness']:['Answer '+school.keeper+' at the marker or school.','witness'];
     if(Career.regions[mode]?.shore)return Career.canRanch(state,mode)?['Walk the wildlife trail or sail onward.','wild']:
@@ -6245,7 +6786,7 @@ const TouchTravel = (() => {
   }
   function hud(){
     if(!exploration()||!state)return;
-    $('#place-kind').textContent=(state.debug?'SANDBOX · ':'')+(mode==='ranch'?'Travelling Ranch · '+locations[state.region]:'Field expedition');
+    $('#place-kind').textContent=(state.debug?'SANDBOX · ':'')+(mode==='ranch'?'Travelling Ranch · '+locations[state.region]:mode==='guest'?'Regional ranch visit':'Field expedition');
     const home=mode==='ranch',h=state.homestead,m=state.mon;
     $('#route').textContent=home&&!state.roaming?'Ranch desk':'Route book';
     $('#morning').hidden=!home||!m;
@@ -6254,7 +6795,7 @@ const TouchTravel = (() => {
       $('#morning').classList.toggle('due',hungry||tired);
       $('#morning').textContent='Month '+Homesteads.month(state)+' · '+(tired?'Mara recommends rest':hungry?'Breakfast is served':'Morning rounds');
     }
-    $('#place').textContent=home?Moorings.names[h.home?'cove':state.region]:locations[mode];$('#week').textContent='Week '+String(state.week).padStart(2,'0');$('#coins').textContent=state.coins+' coins';
+    $('#place').textContent=mode==='guest'?Mischara.docks[state.trip.landing].name:home?Moorings.names[h.home?'cove':state.region]:locations[mode];$('#week').textContent='Week '+String(state.week).padStart(2,'0');$('#coins').textContent=state.coins+' coins';
     $('#partner-name').textContent=state.mon?.name || 'Open berth';
     $('#partner-condition').textContent=state.mon?state.mon.form+' · '+(state.trip?state.trip.life+'/'+Career.maxLife(state.mon)+' LIFE':Career.condition(state.mon)):'Visit the Shrine';
     $('#objective span').textContent=objective()[0];
@@ -6338,7 +6879,7 @@ const TouchTravel = (() => {
     if(!s.trip||!t)return;
     if(id==='seam'){
       if(s.region!=='basin'||h.forest!==3||h.basin!==3||!s.surveys.basin)return;
-      panel({eyebrow:'Beyond the shell cleft',title:'Stillwater Beach',body:'<p>The stone opens onto a sheltered inlet. Two cups sit upside down under a skiff. Kit wipes the salt off the small one. “Mine. He kept it all this time.”</p><p>Her brother left a mooring here. Bring the Ranch when this expedition ends, and keep the inlet off the public chart.</p>',actions:[A('Tie our ribbon to the mooring',()=>{h.cove=h.home=true;save();GameAudio.sfx('discover');story('A berth of our own','Kit','When we get home, I’ll bring the kettle. Look for our beach in the outing chart from now on.');}),A('Leave the cups as they are',close)]});return;
+      panel({eyebrow:'Beyond the shell cleft',title:'Stillwater Beach',body:'<p>The stone opens onto a sheltered inlet. Two cups sit upside down under a skiff. Kit wipes the salt off the small one. “Mine. He kept it all this time.”</p><p>Her brother left a mooring here. Bring the Ranch when this expedition ends, and keep the inlet off the public chart.</p>',actions:[A('Tie our ribbon to the mooring',()=>{h.cove=true;save();GameAudio.sfx('discover');story('A berth of our own','Kit','When we choose to move here, I’ll bring the kettle. Look for our beach on the globe from now on.');}),A('Leave the cups as they are',close)]});return;
     }
     function answer(){
       panel({eyebrow:t.name,title:s.region==='forest'?'At the water’s edge':'At the pressure gate',body:'<p>'+esc(t.sight)+'</p><p>'+esc(t.question)+'</p>',actions:t.choices.map((c,i)=>A(c,()=>{
@@ -6452,6 +6993,7 @@ const TouchTravel = (() => {
     return mode==='ranch'&&(state.roaming||state.debug)&&ship&&Math.hypot(ship.x-p.x,ship.z-p.z)<=2.1;
   }
   function map(){
+    if(mode==='guest')return landing();
     if(!atGangway()){
       const ship=World.stations().find(s=>s.id==='ship');
       return panel({eyebrow:'Pip · Departure chart',title:'Meet me at the gangway',
@@ -6479,13 +7021,42 @@ const TouchTravel = (() => {
       dest==='coast'?'A bell calls the ferry home.':'The harbor keeper raises a flag and waves you toward the footpath.');
     panel({eyebrow:'Windlass · '+locations[dest],title:(fresh?'Discovered ':'Landfall at ')+locations[dest],
       body:'<p>'+esc(arrival)+'</p><p>'+esc(state.mon.name)+' is first down the plank.</p>',
-      actions:[A('Step ashore',close),...(dest==='forest'&&flag('boss')&&!state.homestead.letter?[A('Read the letter with Kit',letter)]:[])]});
+      actions:[A('Step ashore',close),...(Career.canBerth(state,dest)?[A('Visit the regional ranch',visitRegionalRanch,'Keep expedition active')]:[]),...(dest==='forest'&&flag('boss')&&!state.homestead.letter?[A('Read the letter with Kit',letter)]:[])]});
+  }
+  function visitRegionalRanch(){
+    Career.visitRanch(state);save();scene('guest');
+    toast('Visiting this ranch. Your home berth and voyage remain the same.');
+  }
+  function leaveRegionalRanch(){
+    state.trip.guest=false;save();scene(state.trip.landing);
   }
   function landing(){
-    panel({eyebrow:'Expedition · Landing',title:'Where to, Rancher?',
-      body:'<p>Sail onward with the same pack and remaining LIFE, or finish the whole outing for one week.</p>'+
-        ((state.trip?.dispatch===1||state.trip?.convoy)?'<p>Making landfall elsewhere closes the unfinished local assignment.</p>':''),
-      actions:[A('Cast off again',openSea,'Same outing'),A('Finish expedition',()=>returnTrip(),'1 week'),A('Keep exploring',close)]});
+    const id=state.trip.landing,place=Mischara.docks[id],home=Mischara.docks[state.trip.homeCove?'cove':state.trip.homePort||'coast'];
+    const earned=Career.canBerth(state,id),sameHome=id===(state.trip.homeCove?'cove':state.trip.homePort);
+    const relocate=()=>panel({eyebrow:'Ranch berth · '+place.name,title:'Make this your home ranch?',
+      body:'<p>The Windlass will unload here and the expedition will end. '+esc(place.name)+' becomes your home ranch for future outings.</p>',
+      actions:[A('Relocate ranch here',()=>returnTrip(false,id),'Finish outing · 1 week'),A('Keep the current home',landing)]});
+    panel({eyebrow:'Windlass · '+place.name,title:'At the gangway',
+      body:'<p>Home berth: '+esc(home.name)+'. Sail onward with your current LIFE and supplies, or take the crew straight home.</p>',
+      actions:[A('Cast off again',openSea,'Same expedition'),
+        A('Finish expedition',()=>returnTrip(),'Return to '+home.name+' · 1 week'),
+        ...(earned&&mode!=='guest'?[A('Visit the regional ranch',visitRegionalRanch,'Keep expedition active')]:[]),
+        ...(earned&&!sameHome?[A('Make this the home ranch',relocate,'Finish outing and relocate')]:[]),
+        ...(mode==='guest'?[A('Walk back to the landing',leaveRegionalRanch)]:[]),A('Keep exploring',close)]});
+  }
+  function islandVisit(){
+    const dock=Mischara.docks[state.trip.landing];
+    if(!dock.minor)return;
+    if(state.islandJobs.includes(state.trip.landing))return story(dock.name,dock.speaker,dock.result);
+    panel({eyebrow:dock.speaker+' · '+dock.name,title:'A call from shore',body:'<p>'+esc(dock.clue)+'</p>',
+      actions:[A(dock.task,()=>{const text=Career.islandJob(state);save();GameAudio.sfx('discovery');story(dock.name,dock.speaker,text);}),A('Keep walking',close)]});
+  }
+  function islandWildlife(){
+    const dock=Mischara.docks[state.trip.landing];
+    if(dock.name!=='Tern Arch')return story('A quiet lookout',dock.name,'A '+dock.breed+' pauses beside the headland and returns to the shore.');
+    panel({eyebrow:'Tern Arch · Wildlife',title:'The Old Watch of Tern Arch',
+      body:'<p>An elder Overlook spreads pale wings across the sandstone. The surveyor can hear her call from here. There is room to leave her in peace.</p>',
+      actions:[A('Challenge the Old Watch',()=>startBattle('arch')),A('Leave her roost undisturbed',close)]});
   }
   function shoreWatch(){
     const region=state.region,port=Career.regions[region];
@@ -6551,8 +7122,8 @@ const TouchTravel = (() => {
     panel({eyebrow:'Windlass · Pickup pennant',title:'Finish this expedition?',body:'<p>Pip can bring the skiff to you. Returning spends one week and keeps your discoveries.</p>'+(trip.convoy?'<p>The sleds will reset at their gates for the next outing.</p>':'')+(trip.dispatch===1?'<p>The unfinished delivery closes without its reward.</p>':''),
       actions:[A('Finish expedition',()=>returnTrip(),'1 week'),A('Keep exploring',close)]});
   }
-  function returnTrip(loss=false){
-    const text=Career.endTrip(state);save();scene('ranch');
+  function returnTrip(loss=false,dest=null){
+    const text=Career.endTrip(state,dest);save();scene('ranch');
     activityResult('idle',null,loss?'Home by the short trail':'Back aboard',text);
   }
   function rival(){
@@ -6660,6 +7231,11 @@ const TouchTravel = (() => {
     if(id==='companion')return companion();
     if(!id)return toast('Move beside your partner or a landmark to interact.');
     if(id==='ship')return map();
+    if(id==='islandVisit')return islandVisit();
+    if(id==='wild'&&Mischara.docks[mode]?.minor)return islandWildlife();
+    if(mode==='guest'&&['training','rest','shop','rival'].includes(id))return story('A visit to the ranch',locations[state.trip.landing],
+      'The crew is still travelling. Use the gangway to sail on or end the expedition before opening the weekly ranch ledger.');
+    if(mode==='guest'&&id==='map')return landing();
     if(id==='critter')return Journal.open('critters');
     if(id==='shoreWatch')return shoreWatch();
     if(id==='shoreKeeper')return shoreKeeper();
@@ -6695,7 +7271,7 @@ const TouchTravel = (() => {
   function startBattle(kind,selectedRank=null,event=null){
     storeTrail();if(mode!=='battle')pose=World.position();battleFrom=mode==='battle'?battleFrom:mode;fightKind=kind;
     const receipt=state.mon.id+'-'+Date.now().toString(36);
-    const ordinary=['wild','forest','basin','ridge','market','amber','escort','nightWatch'].includes(kind)||Career.regions[kind]?.shore;
+    const ordinary=['wild','forest','basin','ridge','market','amber','escort','nightWatch'].includes(kind)||Career.regions[kind]?.shore||kind==='arch';
     const encounter=event?.kind==='mash'?'mash':kind==='exhibition'?'tournament':kind==='escort'?state.region:['nightWatch','loftSpar'].includes(kind)?'watchwing':kind;
     const trailFight=!!state.trip&&(ordinary||kind==='boss'||kind==='warden'||event);
     const outing=trailFight?state.trip:null;
@@ -6744,7 +7320,7 @@ const TouchTravel = (() => {
   function pauseBattle(){
     if(!Battle.isActive())return;
     const actions=[A('Resume duel',close)];
-    if(['practice','wild','forest','basin','ridge','market','amber','escort','nightWatch','loftSpar','exhibition'].includes(fightKind)||Career.regions[fightKind]?.shore)actions.push(A('Call partner back',()=>Battle.escape()));
+    if(['practice','wild','forest','basin','ridge','market','amber','escort','nightWatch','loftSpar','exhibition'].includes(fightKind)||Career.regions[fightKind]?.shore||fightKind==='arch')actions.push(A('Call partner back',()=>Battle.escape()));
     const controls=touch?'Hold a distance button with your left thumb. Tap a Technique with your right.':'Approach or retreat with W/S or the arrow keys. Use 1–4 for Techniques.';
     panel({eyebrow:'Duel paused',title:'Take a breath',body:'<p>'+controls+' During a Technique both fighters commit to the shot. SPEED helps defenders dodge or block. Answer a charge before the camera cuts. At timeout, the higher remaining HP percentage wins. Equal percentages draw.</p>',actions,back:close});
   }
@@ -6783,8 +7359,9 @@ const TouchTravel = (() => {
     save();
   }
   function pauseExplore(){
+    const origin=mode==='sea'?Mischara.docks[state.trip.homeCove?'cove':state.trip.homePort||'coast']:null;
     panel({eyebrow:'Windlass · Travel desk',title:'Journey menu',body:'<p>Week '+state.week+' · '+esc(locations[mode]||(mode==='sea'?'Under sail':''))+'</p>',
-      actions:[A(mode==='sea'?'Return to helm':'Resume walking',close),...(mode==='sea'?[A('Check the voyage pack',()=>Journal.open('trailPack')),A('Signal for pickup',pickup,'Finish outing · 1 week')]:[]),...(mode==='ranch'?[A('Return to raising',endRoam,'No week cost')]:[]),A('Open field journal',()=>Journal.open('journal')),A('Save & transfer',()=>Journal.open('saves')),A('Controls & sound',()=>Journal.open('settings')),...(state.debug?[A('Sandbox bench',sandbox)]:[]),A('Return to title',()=>{save();title();})]});
+      actions:[A(mode==='sea'?'Return to helm':'Resume walking',close),...(origin?[A('Return to '+origin.name,pickup,'Finish outing · 1 week'),A('Check the voyage pack',()=>Journal.open('trailPack'))]:[]),...(mode==='ranch'?[A('Return to raising',endRoam,'No week cost')]:[]),A('Open field journal',()=>Journal.open('journal')),A('Save & transfer',()=>Journal.open('saves')),A('Controls & sound',()=>Journal.open('settings')),...(state.debug?[A('Sandbox bench',sandbox)]:[]),A('Return to title',()=>{save();title();})]});
   }
   function focusMove(amount){
     const root=modal()?$('#pane'):$('#title-host');
@@ -6861,6 +7438,10 @@ const TouchTravel = (() => {
     }else if(mode==='battle'){
       if(edge(map.menu))pauseBattle();
       else for(let i=0;i<4;i++)if(edge(map['slot'+(i+1)]))Battle.attack(i);
+    }else if(mode==='sea'){
+      if(edge(map.back)||edge(map.menu))pauseExplore();
+      else if(edge(5))Journal.open('atlas');
+      else if(edge(map.confirm)&&Voyage.closest())guard(()=>landfall(Voyage.closest().id));
     }else if(exploration()){
       if(edge(map.confirm))guard(()=>interact());if(edge(map.back))pauseExplore();if(edge(map.menu))Journal.open('journal');
       if(edge(map.jump))jump=true;if(edge(map.recenter))recenter=true;if(edge(5))routeBook();

@@ -101,7 +101,10 @@ def run():
             tap(label='Adopt partner');tap(label='Ladle the kelp broth');tap(label='Begin the week')
             tap('[data-route="training"]');tap(label='Capstan pull');tap(label='Train · 1 week');tap(label='Begin week 2')
             assert js('return App.state.week')==2
-            tap(label='Adventure');visit('ship');tap(label='Cast off');tap(label='Land at Brinewake');tap(label='Step ashore')
+            tap(label='Adventure');visit('ship');tap(label='Cast off')
+            helm=js("return document.querySelector('#voyage-host').dataset.renderer")
+            assert helm in ('webgl','chart')
+            tap(label='Land at Brinewake');tap(label='Step ashore')
             visit('clue');tap(label='Dampen the brass reed');back()
             visit('wild');tap(label='Accept the challenge')
             tap('[data-slot="2"]');wait('return Battle.view()?.player.attackCount===1')
@@ -117,8 +120,8 @@ def run():
             data={'browser':'WebKitGTK MiniBrowser','version':session['capabilities']['browserVersion'],
                   'viewport':[390,664],'input':'WebDriver touch' if touch else 'WebDriver mouse with emulated touch layout',
                   'journey':['adopt Napybara','feed','train','visit coast','discover Echo','use Salt Bolt','pause and return','resume week three'],
-                  'resumed_state_equal':True,'hosted_sha256':hashlib.sha256((ROOT/'mobile/index.html').read_bytes()).hexdigest()}
-            (EVIDENCE/'world-webkit.json').write_text(json.dumps(data,indent=2)+'\n');print(data,flush=True)
+                  'helm':helm,'resumed_state_equal':True,'hosted_sha256':hashlib.sha256((ROOT/'mobile/index.html').read_bytes()).hexdigest()}
+            (EVIDENCE/'voyage-webkit.json').write_text(json.dumps(data,indent=2)+'\n');print(data,flush=True)
             call('DELETE',path.rstrip('/'))
         finally:
             process.terminate();process.wait(timeout=5);server.shutdown();server.server_close()

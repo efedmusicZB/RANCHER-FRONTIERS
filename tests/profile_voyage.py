@@ -1,4 +1,4 @@
-"""Measure frame scheduling and the chart paint during a real plotted voyage."""
+"""Measure frame scheduling and 3D draw submission and streaming during a real plotted voyage."""
 import hashlib
 import json
 import shutil
@@ -22,11 +22,11 @@ def measure(page):
     visit(page, "ship")
     tap(page, "Cast off")
     page.evaluate("""() => {
-      window.chartSamples=[];
-      const draw=Planet.view;
-      Planet.view=(...args)=>{
+      window.seaSamples=[];
+      const draw=SeaView.render;
+      SeaView.render=(...args)=>{
         const start=performance.now(),value=draw(...args);
-        window.chartSamples.push(performance.now()-start);
+        window.seaSamples.push({time:performance.now()-start,...SeaView.stats()});
         return value;
       };
     }""")
@@ -45,8 +45,12 @@ def measure(page):
         if(frames.length<150)requestAnimationFrame(sample);
         else resolve({
           browser_frame_intervals_ms:percentile(frames),
-          globe_paint_ms:percentile(chartSamples),
-          globe_paints:chartSamples.length,
+          sea_submit_ms:percentile(seaSamples.map(sample=>sample.time)),
+          render_frames:seaSamples.length,
+          max_cached_tiles:Math.max(...seaSamples.map(sample=>sample.cachedTiles)),
+          max_streamed_per_frame:Math.max(...seaSamples.map(sample=>sample.streamed)),
+          max_visible_tiles:Math.max(...seaSamples.map(sample=>sample.visibleTiles)),
+          max_triangles:Math.max(...seaSamples.map(sample=>sample.triangles)),
           target_at_end:App.state.trip.voyage.target
         });
       }
@@ -62,6 +66,8 @@ if __name__ == "__main__":
         page = context.new_page()
         data = measure(page)
         assert data["target_at_end"] == "dunes"
+        assert data["render_frames"] > 15 and data["max_streamed_per_frame"] <= 3
+        assert data["max_cached_tiles"] <= 44
         data.update(
             browser=browser.version,
             viewport=page.viewport_size,
@@ -70,4 +76,4 @@ if __name__ == "__main__":
         )
         browser.close()
     print(json.dumps(data, indent=2))
-    (EVIDENCE / "world-performance.json").write_text(json.dumps(data, indent=2) + "\n")
+    (EVIDENCE / "voyage-performance.json").write_text(json.dumps(data, indent=2) + "\n")

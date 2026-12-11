@@ -7,7 +7,7 @@
   const wildlife=typeof Wildlife==='undefined'?require('./wildlife.js'):Wildlife;
   const mischara=typeof Mischara==='undefined'?require('./mischara.js'):Mischara;
   const planet=typeof Planet==='undefined'?require('./planet.js'):Planet;
-  const VERSION=2, SAVE_VERSION=3, birthdayWeeks=12, packSlots=5;
+  const VERSION=2, SAVE_VERSION=4, birthdayWeeks=12, packSlots=5;
   const LEGACY=1;
   const STATS = ['LIF','POW','INT','SPD','DEF'];
   const RIGS = ['brute','runner','sprite','orb','wing','drake','shell','fin','crawler','plant'];
@@ -171,7 +171,7 @@
   };
   const ranks=Object.keys(cups);
   function entryRank(s){return s.mon?.cupRank || 'E';}
-  const regions=mischara.ports;
+  const regions=mischara.ports,docks=mischara.docks;
   const surveyChoices={basin:['spillway','kiln'],ridge:['lamps','horns'],market:['charts','crew']};
   const accessible=(s,region)=>Object.hasOwn(regions,region)&&regions[region].open(s);
   const canRanch=(s,region)=>Object.hasOwn(regions,region)&&(regions[region].home(s)||s.charters?.includes(region));
@@ -264,7 +264,7 @@
   function newGame(debug=false){
     return {version:SAVE_VERSION,debug:debug===true,week:1,region:'coast',roaming:false,rank:'E',coins:32,mon:null,
       flags:Object.fromEntries(flags.map(k=>[k,false])),inventory:{meal:2,tonic:1,charm:0,salve:1},
-      atlasSeed:0,deliveries:0,planned:null,landfalls:['coast'],sounded:[],charters:[],flotsam:[],mashes:0,amber:0,buttonFriend:false,activeCritter:null,projects:commissions.blank(),homestead:homes.blank(),surveys:{},album:[],discovered:[],forms:[],trip:null,tripNumber:0,lastBout:null};
+      atlasSeed:0,deliveries:0,planned:null,landfalls:['coast'],sounded:[],charters:[],flotsam:[],islandJobs:[],mashes:0,amber:0,buttonFriend:false,activeCritter:null,projects:commissions.blank(),homestead:homes.blank(),surveys:{},album:[],discovered:[],forms:[],trip:null,tripNumber:0,lastBout:null};
   }
   function uniqueID(){
     if (root.crypto?.randomUUID) return root.crypto.randomUUID();
@@ -402,13 +402,17 @@
     check(integer(count,0,packSlots)&&count<=s.inventory.salve,'Choose up to five stocked Potions.');
     s.inventory.salve-=count;
     if(s.planned===s.week)s.planned=null;
-    s.trip={id:++s.tripNumber,region:s.region,life:maxLife(s.mon),homePort,homeCove,pack:Array(count).fill('potion'),voyage:null,week:s.week,wildPrize:false,reading:false,dispatch:0,courierWin:false};
+    s.trip={id:++s.tripNumber,region:s.region,landing:homeCove?'cove':s.region,guest:false,visits:{},life:maxLife(s.mon),homePort,homeCove,pack:Array(count).fill('potion'),voyage:null,week:s.week,wildPrize:false,reading:false,dispatch:0,courierWin:false};
     return 'Outing opened. Return safely whenever you like; the entire trip costs one week on return.';
   }
-  function endTrip(s){
-    check(s.trip,'You are already home.');const m=partner(s);
-    const {homePort,homeCove}=s.trip;
-    if(homePort&&!canRanch(s,s.region)){s.region=homePort;s.homestead.home=homeCove;}
+  function endTrip(s,destination=null){
+    check(s.trip,'You are already home.');const m=partner(s),trip=s.trip;
+    if(destination!==null){
+      check(!trip.voyage&&trip.landing===destination&&canBerth(s,destination),'Make landfall at an earned ranch berth before relocating.');
+      s.region=docks[destination].region;s.homestead.home=destination==='cove';
+    }else if(trip.homePort){
+      s.region=trip.homePort;s.homestead.home=trip.homeCove;
+    }
     s.inventory.salve+=s.trip.pack.length;
     s.trip=null;settle(s);s.roaming=false;m.fatigue=cap(m.fatigue+7);m.loyalty=cap(m.loyalty+1);
     m.event={kind:'effort',text:'Your partner waits by the gate until the whole crew is home.'};
@@ -432,35 +436,63 @@
     check(Object.hasOwn(regions,region),'Unknown destination.');
     check(accessible(s,region),region==='forest'?'Calm the harbor guardian to restart the ferry.':'The crew needs a new chart for this crossing.');
   }
+  const canBerth=(s,id)=>id==='cove'?s.homestead.cove:canRanch(s,id);
+  const knownDock=(s,id)=>Object.hasOwn(docks,id)&&(!docks[id].private||canBerth(s,id));
+  function rememberLanding(s,id){
+    const trip=s.trip,region=docks[id].region;
+    if(region!==s.region){
+      trip.visits[s.region]={reading:trip.reading,dispatch:trip.dispatch===1?1:0,courierWin:trip.courierWin,
+        ...(trip.convoy?{convoy:trip.convoy}:{})};
+      const notes=trip.visits[region];
+      delete trip.visits[region];
+      trip.reading=notes?.reading||false;
+      trip.courierWin=notes?.courierWin||false;
+      if(trip.dispatch!==2)trip.dispatch=notes?.dispatch||0;
+      if(notes?.convoy)trip.convoy=notes.convoy;else delete trip.convoy;
+    }
+    trip.region=s.region=region;trip.landing=id;trip.guest=false;
+    const fresh=!s.landfalls.includes(id);
+    once(s.landfalls,id);
+    if(fresh)record(s,'Made landfall at '+docks[id].name+'.');
+    return fresh;
+  }
   function sail(s,region){
     check(s.trip,'Begin an outing before sailing on.');checkPort(s,region);
     check(s.region!==region,'You are already at this landing.');
-    // Completed freight and wild purses belong to the whole outing. Local clues are found ashore.
-    s.trip.region=s.region=region;once(s.landfalls,region);s.trip.reading=false;s.trip.courierWin=false;delete s.trip.convoy;
-    if(s.trip.dispatch===1)s.trip.dispatch=0;
-    s.homestead.home=false;
+    rememberLanding(s,region);
     return 'Landfall at '+regions[region].name+'. '+s.mon.name+' has '+s.trip.life+' / '+maxLife(s.mon)+' LIFE.';
   }
   function castOff(s){
     check(s.trip&&!s.trip.voyage,'Make landfall before casting off again.');
-    s.trip.voyage={position:planet.dock(regions[s.region].chart),target:null};
+    s.trip.guest=false;
+    s.trip.voyage={position:planet.dock(docks[s.trip.landing].chart),target:null,heading:0};
   }
-  function dockable(s,region){
-    return !!(s.trip?.voyage&&Object.hasOwn(regions,region)&&
-      planet.distance(s.trip.voyage.position,planet.dock(regions[region].chart))<.067);
+  function dockable(s,id){
+    return !!(s.trip?.voyage&&knownDock(s,id)&&planet.distance(s.trip.voyage.position,planet.dock(docks[id].chart))<.063);
   }
-  function land(s,region){
-    check(dockable(s,region),'Bring the Windlass close to the landing.');
-    const previous=s.region; s.trip.voyage=null;
-    if(previous!==region){
-      s.trip.region=s.region=region;s.trip.reading=false;s.trip.courierWin=false;delete s.trip.convoy;
-      if(s.trip.dispatch===1)s.trip.dispatch=0;
-      s.homestead.home=false;
-    }
-    const fresh=!s.landfalls.includes(region);
-    once(s.landfalls,region);
-    if(fresh)record(s,'Made landfall at '+regions[region].name+'.');
-    return fresh;
+  function land(s,id){
+    check(dockable(s,id),'Bring the Windlass close to the landing.');
+    s.trip.voyage=null;
+    return rememberLanding(s,id);
+  }
+  function fastDock(s,id){
+    check(s.trip?.voyage&&knownDock(s,id)&&canBerth(s,id),'Fast travel is available between earned ranch docks from the Windlass.');
+    s.trip.voyage.position=planet.dock(docks[id].chart);
+    s.trip.voyage.target=null;
+  }
+  function visitRanch(s){
+    check(s.trip&&!s.trip.voyage&&canBerth(s,s.trip.landing),'Earn the local ranch berth to visit.');
+    s.trip.guest=true;
+  }
+  function islandJob(s){
+    const id=s.trip?.landing;
+    const dock=docks[id];
+    check(dock?.minor&&!s.trip.voyage&&!s.islandJobs.includes(id),'This shore task has already been recorded.');
+    once(s.islandJobs,id);s.coins+=15;
+    const subject=wildlife.profile(dock.breed,s.region);
+    if(subject){once(s.discovered,subject.family);once(s.forms,subject.form);}
+    record(s,'Helped '+dock.speaker+' at '+dock.name+'.');
+    return dock.result+' +15 coins.';
   }
   function salvage(s){
     check(s.trip?.voyage&&!s.flotsam.includes(s.region),'The lost mail pouch has already been collected here.');
@@ -667,7 +699,7 @@
     check(typeof text==='string'&&text.length<=4000000,'Choose a career JSON file smaller than 4 MB.');
     let raw;try{raw=JSON.parse(text);}catch{throw new Error('This file is not valid JSON. Your career is intact.');}
     need(object(raw));
-    check([LEGACY,VERSION,SAVE_VERSION].includes(raw.version),'Unsupported career version.');
+    check([LEGACY,VERSION,3,SAVE_VERSION].includes(raw.version),'Unsupported career version.');
     const oldCareer=raw.version!==SAVE_VERSION;
     check(raw.debug===(debug===true),'Career and sandbox files must be opened in their own mode.');
     const s=newGame(debug);
@@ -686,9 +718,11 @@
     const shoreNames=new Set(Object.keys(regions));
     for(const key of ['landfalls','sounded','charters','flotsam']){
       const list=raw[key]??(key==='landfalls'?[...new Set(['coast',raw.region])]:[]);
-      need(validSet(list,shoreNames));s[key]=[...list];
+      need(validSet(list,key==='landfalls'?new Set(Object.keys(docks)):shoreNames));s[key]=[...list];
     }
     need(s.charters.every(id=>s.sounded.includes(id))&&s.sounded.every(id=>s.landfalls.includes(id)||oldCareer));
+    s.islandJobs=raw.islandJobs??[];
+    need(validSet(s.islandJobs,new Set(Object.keys(docks).filter(id=>docks[id].minor)))&&s.islandJobs.every(id=>s.landfalls.includes(id)));
     s.amber=raw.amber??0;s.buttonFriend=raw.buttonFriend??false;s.activeCritter=raw.activeCritter??null;
     need(integer(s.amber,0,2)&&typeof s.buttonFriend==='boolean'&&(!s.buttonFriend||s.amber===2));
     need(s.activeCritter===null||(Object.hasOwn(mischara.critters,s.activeCritter)&&mischara.critters[s.activeCritter].ready(s)));
@@ -730,12 +764,31 @@
       const pack=t.pack??Array(Math.min(packSlots,s.inventory.salve)).fill('potion');
       need(Array.isArray(pack)&&pack.length<=packSlots&&pack.every(item=>item==='potion'));
       if(t.pack===undefined)s.inventory.salve-=pack.length;
+      const landing=t.landing??s.region,guest=t.guest??false;
+      need(knownDock(s,landing)&&(docks[landing].region===s.region||(landing==='cove'&&homeCove)));
+      need(typeof guest==='boolean'&&(!guest||(!t.voyage&&canBerth(s,landing))));
+      const visits={};
+      const cached=t.visits??{};
+      need(object(cached));
+      for(const [id,entry] of Object.entries(cached)){
+        need(Object.hasOwn(regions,id)&&id!==s.region&&object(entry)&&typeof entry.reading==='boolean'&&
+          typeof entry.courierWin==='boolean'&&integer(entry.dispatch,0,1));
+        const record={reading:entry.reading,courierWin:entry.courierWin,dispatch:entry.dispatch};
+        if(entry.convoy!==undefined){
+          need(id==='ridge'&&entry.reading&&!s.surveys.ridge&&crossing.valid(entry.convoy)&&!(entry.convoy.mail===2&&entry.convoy.timber===2));
+          record.convoy={...entry.convoy};
+        }
+        visits[id]=record;
+      }
       const v=t.voyage??null;
       if(v)need(object(v)&&Array.isArray(v.position)&&v.position.length===3&&v.position.every(Number.isFinite)&&
-        Math.abs(Math.hypot(...v.position)-1)<.0001&&planet.sea(v.position)&&
-        (v.target===null||Object.hasOwn(regions,v.target)));
-      const voyage=v?{position:[...v.position],target:v.target}:null;
-      s.trip={id:t.id,region:t.region,life,homePort,homeCove,pack:[...pack],voyage,week:t.week,wildPrize:t.wildPrize,reading:t.reading??false,dispatch:t.dispatch??0,courierWin:t.courierWin??false};
+        Math.abs(Math.hypot(...v.position)-1)<.0001&&(oldCareer||planet.sea(v.position))&&
+        (v.target===null||knownDock(s,v.target))&&
+        (v.heading===undefined||(Number.isFinite(v.heading)&&Math.abs(v.heading)<=Math.PI*2)));
+      const voyage=v?{position:planet.sea(v.position)?[...v.position]:planet.dock(docks[landing].chart),
+        target:v.target,heading:v.heading??0}:null;
+      s.trip={id:t.id,region:t.region,landing,guest,visits,life,homePort,homeCove,pack:[...pack],voyage,week:t.week,
+        wildPrize:t.wildPrize,reading:t.reading??false,dispatch:t.dispatch??0,courierWin:t.courierWin??false};
       if(t.convoy!==undefined){
         need(t.region==='ridge'&&s.surveys.basin&&s.trip.reading&&!s.surveys.ridge&&crossing.valid(t.convoy)&&!(t.convoy.mail===2&&t.convoy.timber===2));
         const {signal,mail,timber,pocket}=t.convoy;s.trip.convoy={signal,mail,timber,pocket};
@@ -757,7 +810,7 @@
     catch{throw new Error('Browser storage unavailable. Use manual JSON export this session.');}
     return data===null?null:parse(data,debug);
   }
-  const api={VERSION:SAVE_VERSION,birthdayWeeks,packSlots,calendarEvents,schedule,completeCup,castOff,dockable,land,chartShore,charterShore,salvage,maxLife,sail,canRanch,relocate,amberTrail,sightWildlife,chooseCritter,legacyFamilies,familyForms,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,convoySignal,witnessCase,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
+  const api={VERSION:SAVE_VERSION,birthdayWeeks,packSlots,calendarEvents,schedule,completeCup,castOff,dockable,land,fastDock,knownDock,canBerth,visitRanch,islandJob,chartShore,charterShore,salvage,maxLife,sail,canRanch,relocate,amberTrail,sightWildlife,chooseCritter,legacyFamilies,familyForms,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,convoySignal,witnessCase,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
   root.Career=api;
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

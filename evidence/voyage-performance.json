@@ -1,0 +1,23 @@
+{
+  "browser_frame_intervals_ms": {
+    "median": 16.7,
+    "p95": 16.7
+  },
+  "sea_submit_ms": {
+    "median": 0.3,
+    "p95": 1.2
+  },
+  "render_frames": 77,
+  "max_cached_tiles": 44,
+  "max_streamed_per_frame": 3,
+  "max_visible_tiles": 23,
+  "max_triangles": 5065,
+  "target_at_end": "dunes",
+  "browser": "156.0.8078.79",
+  "viewport": {
+    "width": 390,
+    "height": 664
+  },
+  "environment": "Headless Chromium phone emulation on cloud Linux with SwiftShader",
+  "artifact_sha256": "80feedb13c924594f8813685d3a629662608a50cded9d5388986424694583d66"
+}

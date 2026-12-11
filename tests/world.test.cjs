@@ -11,7 +11,7 @@ function partner(){
   return s;
 }
 function visit(s,id){
-  const berth=Planet.dock(Mischara.ports[id].chart);
+  const berth=Planet.dock(Mischara.docks[id].chart);
   Career.castOff(s);
   const route=Planet.course(s.trip.voyage.position,berth);
   assert(route.length);
@@ -28,10 +28,10 @@ function settle(s,id){
   Career.beginTrip(s,'coast');
   visit(s,id);
   Career.chartShore(s);Career.charterShore(s);
-  Career.endTrip(s);
+  Career.endTrip(s,id);
 }
 
-test('the navigable sphere connects all fifteen ports and crosses the longitude seam',()=>{
+test('the navigable sphere connects all public docks and crosses the longitude seam',()=>{
   const origin=Planet.dock(Mischara.ports.coast.chart);
   assert.equal(Mischara.circuit.length,15);
   let total=0,water=0;
@@ -39,17 +39,18 @@ test('the navigable sphere connects all fifteen ports and crosses the longitude 
     const area=Math.cos(lat*Math.PI/180);total+=area;
     if(Planet.height(lon,lat)<=0)water+=area;
   }
-  assert(water/total>.27&&water/total<.33);
-  for(const port of Object.values(Mischara.ports)){
+  assert(water/total>.47&&water/total<.55);
+  for(const port of Object.values(Mischara.docks)){
     const dock=Planet.dock(port.chart);
     assert(Planet.sea(dock));assert(Planet.course(origin,dock).length);
   }
-  const a=Planet.dock([179,0]),b=Planet.dock([-179,0]);
+  const a=Planet.point(179,-15),b=Planet.point(-179,-15);
+  assert(Planet.clear(a,b));
   assert(Planet.distance(a,b)<.07);
   assert(Planet.coord(Planet.toward(a,b,.04))[0]<-175);
   const nearCoast=Planet.dock(Mischara.ports.forest.chart);
   let p=nearCoast;
-  for(let i=0;i<20;i++)p=Planet.steer(p,0,1,.018);
+  for(let i=0;i<20;i++)p=Planet.steer(p,-1,0,.018);
   assert(Planet.sea(p));
   assert(Planet.distance(nearCoast,p)<.19);
 });
@@ -68,7 +69,7 @@ test('remote landfall, early peaceful exploration and a charter remain distinct 
   Career.chartShore(s);Career.charterShore(s);
   Career.use(s,'salve');assert.equal(s.trip.life,Career.maxLife(s.mon));assert.equal(s.trip.pack.length,0);
   assert.throws(()=>Career.buy(s,'salve'));
-  Career.endTrip(s);Career.relocate(s,'coast');Career.relocate(s,'ridge');
+  Career.endTrip(s);assert.equal(s.region,'coast');Career.relocate(s,'ridge');
   assert.equal(s.week,2);assert.equal(s.region,'ridge');
   assert.deepEqual(Career.parse(Career.serialize(s)),s);
 });
@@ -113,7 +114,7 @@ test('cups close an expedition once, and the Mash visits every biome before repe
   assert.equal(Career.calendarEvents(192)[1].region,'coast');
 });
 
-test('one voyage can circumnavigate the warm lane without spending LIFE or calendar weeks',()=>{
+test('one voyage can circumnavigate through the public docks without spending LIFE or calendar weeks',()=>{
   const s=partner();Career.beginTrip(s,'coast');s.trip.life-=12;
   const order=['forest','amber','basin','mire','orchard','mangrove','dunes','steppe','basalt','coast'];
   const departure={id:s.trip.id,week:s.week,life:s.trip.life};
@@ -136,4 +137,47 @@ test('the voyage carries five Potions at most and returns unused stock to the Ra
   assert.equal(s.trip.pack.length,5);
   s.trip.life=1;Career.use(s,'salve');
   Career.endTrip(s);assert.equal(s.inventory.salve,8);
+});
+
+test('guest visits, dock fast travel, return home and permanent relocation have separate effects',()=>{
+  const s=partner();Career.beginTrip(s,'coast');visit(s,'ridge');
+  Career.chartShore(s);Career.charterShore(s);
+  const receipt=s.trip.id;s.trip.life-=31;
+  const life=s.trip.life,pack=[...s.trip.pack];
+  Career.visitRanch(s);assert.equal(s.trip.guest,true);
+  assert.equal(s.trip.homePort,'coast');assert.equal(s.week,1);
+  assert.deepEqual(Career.parse(Career.serialize(s)),s);
+  Career.castOff(s);assert.equal(s.trip.guest,false);
+  assert.throws(()=>Career.fastDock(s,'forest'));
+  Career.fastDock(s,'coast');assert.equal(s.region,'ridge');
+  Career.land(s,'coast');
+  Career.castOff(s);Career.fastDock(s,'ridge');Career.land(s,'ridge');
+  assert.equal(s.trip.id,receipt);assert.equal(s.trip.life,life);assert.deepEqual(s.trip.pack,pack);
+  Career.endTrip(s);assert.equal(s.region,'coast');assert.equal(s.week,2);
+  Career.beginTrip(s,'coast');Career.castOff(s);Career.fastDock(s,'ridge');Career.land(s,'ridge');
+  Career.endTrip(s,'ridge');assert.equal(s.region,'ridge');assert.equal(s.week,3);
+  assert.throws(()=>Career.endTrip(s,'ridge'));
+});
+
+test('small landings carry an optional task and no ranch deed',()=>{
+  const s=partner();Career.beginTrip(s,'coast');visit(s,'skerry');
+  assert.equal(s.region,'coast');assert.equal(s.trip.landing,'skerry');
+  assert.throws(()=>Career.visitRanch(s));assert.throws(()=>Career.endTrip(s,'skerry'));
+  const before=s.coins;
+  assert.match(Career.islandJob(s),/pennant/);assert.equal(s.coins,before+15);
+  assert.throws(()=>Career.islandJob(s));
+  const resumed=Career.parse(Career.serialize(s));
+  assert(resumed.landfalls.includes('skerry'));assert.deepEqual(resumed.islandJobs,['skerry']);
+});
+
+test('ocean chart migration moves an old inland coordinate to its current coast and keeps voyage data',()=>{
+  const s=partner();Career.beginTrip(s,'coast');Career.castOff(s);
+  s.version=3;s.trip.voyage.position=Planet.point(-25,8);s.trip.voyage.target='dunes';
+  s.trip.life-=30;
+  delete s.trip.landing;delete s.trip.guest;delete s.trip.visits;delete s.trip.voyage.heading;
+  assert(!Planet.sea(s.trip.voyage.position));
+  const migrated=Career.parse(Career.serialize(s));
+  assert.equal(migrated.version,4);assert.equal(migrated.trip.life,s.trip.life);
+  assert.deepEqual(migrated.trip.pack,s.trip.pack);assert.equal(migrated.trip.voyage.target,'dunes');
+  assert.deepEqual(migrated.trip.voyage.position,Planet.dock(Mischara.docks.coast.chart));
 });

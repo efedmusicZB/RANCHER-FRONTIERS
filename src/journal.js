@@ -240,55 +240,66 @@ window.Journal = (() => {
     if(formSelect)formSelect.onchange=e=>archive(f.name,e.target.value);
     drawPortrait(profile);
   }
-  function atlas(){
-    const s=state(),atSea=App.mode==="sea",canMove=App.mode==="ranch"&&!s.roaming&&!s.trip&&s.mon;
-    const entries=Object.entries(Mischara.ports);
-    const label=id=>id==="cove"?"Stillwater Beach":Mischara.ports[id].name;
-    if(s.homestead.cove)entries.push(["cove",{land:"Uncharted inlet",mark:"SB"}]);
-    const cards=entries.map(([id,port])=>{
-      const privateBerth=id==="cove",current=privateBerth?s.homestead.home:!s.homestead.home&&s.region===id&&!atSea;
-      const permit=privateBerth||Career.canRanch(s,id),seen=privateBerth||s.landfalls.includes(id);
-      const status=current?"Here now":permit?"Ranch berth":seen?"Landed":"Open coast";
-      const note=permit||!seen?port.land:"Visit the shore marker and keeper.";
-      const contents='<span><span class="atlas-mark">'+port.mark+'</span> <b>'+esc(label(id))+'</b><small>'+esc(note)+'</small></span><strong>'+status+'</strong>';
-      const actionable=atSea&&!privateBerth||canMove&&permit&&!current;
-      return actionable?'<button class="jn-stock-row" data-j="moor-'+id+'">'+contents+'</button>':'<div class="jn-stock-row">'+contents+'</div>';
+  function atlas(tab="world"){
+    const s=state(),atSea=App.mode==="sea",fast=tab==="ranches";
+    const current=s.trip?.landing||(s.homestead.home?"cove":s.region);
+    const home=s.trip?(s.trip.homeCove?"cove":s.trip.homePort||"coast"):current;
+    const entries=Object.entries(Mischara.docks).filter(([id])=>Career.knownDock(s,id));
+    const berths=entries.filter(([id])=>Career.canBerth(s,id)).map(([id])=>id);
+    const cards=entries.filter(([id])=>!fast||berths.includes(id)).map(([id,port])=>{
+      const permit=berths.includes(id),seen=s.landfalls.includes(id);
+      const status=id===home?"Home ranch":permit?"Ranch dock":seen?"Discovered":port.minor?"Small landing":"Public dock";
+      const note=port.land+(atSea?(fast?" · Fast travel":" · Plot course"):"");
+      const contents='<span><span class="atlas-mark">'+port.mark+'</span> <b>'+esc(port.name)+'</b><small>'+esc(note)+'</small></span><strong>'+status+'</strong>';
+      return atSea?'<button class="jn-stock-row" data-j="moor-'+id+'">'+contents+'</button>':
+        '<div class="jn-stock-row" data-atlas-dock="'+id+'">'+contents+'</div>';
     }).join("");
-    const tip=atSea?"Drag to turn the globe. Choose a port to plot a course.":canMove?"Drag to turn the globe. Choose an earned berth to move the Ranch.":"Drag to turn the globe. Open coasts are accessible by sea.";
-    const body='<canvas class="atlas-globe" width="360" height="222" tabindex="0" aria-label="Rotatable chart of 15 Mischara ports"></canvas>'+
+    const tip=atSea?(fast?"Travel to an earned ranch dock with the same expedition, LIFE and pack.":"Drag to turn the globe. Choose a dock to plot a course."):
+      "Drag to turn the globe. Board the Windlass to sail or travel between earned ranch docks.";
+    const bar='<div class="atlas-tabs">'+btn("atlas-all",fast?"All landings":"✓ All landings")+btn("atlas-ranches",fast?"✓ Ranch docks":"Ranch docks")+'</div>';
+    const body='<canvas class="atlas-globe" width="360" height="222" tabindex="0" aria-label="Rotatable Mischara globe and docks"></canvas>'+
       '<div class="atlas-rotate">'+btn("atlas-west","←")+btn("atlas-east","→")+btn("atlas-north","↑")+btn("atlas-south","↓")+'</div>'+
-      hint(tip)+'<div class="jn-stock atlas-ports">'+cards+'</div>';
+      hint(tip)+'<p class="atlas-legend">◆ Ship · Gold home · Mint ranch dock · Cream discovered</p>'+bar+'<div class="jn-stock atlas-ports">'+cards+'</div>';
     present("Mischara atlas","THE WINDLASS · OCEAN CHART",body,[],atSea?close:goBack);
     const choose=id=>{
-      if(atSea&&id!=="cove"){Voyage.plot(id);App.close();return;}
-      if(!canMove)return;
-      if(id==="cove")s.homestead.home=true;
-      else Career.relocate(s,id);
-      App.save();App.scene("ranch");App.ranchDesk();
-      App.toast("Moored at "+label(id)+".");
+      if(atSea){
+        if(fast)Voyage.fastTravel(id);
+        else Voyage.plot(id);
+        App.close();
+      }else document.querySelector('[data-atlas-dock="'+id+'"]')?.scrollIntoView({block:"nearest"});
     };
-    const rotate=Voyage.chart(document.querySelector(".atlas-globe"),
-      {current:s.region,unlocked:s.landfalls,onChoose:id=>{if(atSea||canMove&&Career.canRanch(s,id))choose(id);}});
+    const rotate=Voyage.chart(document.querySelector(".atlas-globe"),{current,home,unlocked:s.landfalls,berths,
+      ship:s.trip?.voyage?.position,privateOpen:s.homestead.cove,onChoose:id=>{if(!fast||berths.includes(id))choose(id);}});
     handle("atlas-west",()=>rotate(-20,0));handle("atlas-east",()=>rotate(20,0));
     handle("atlas-north",()=>rotate(0,15));handle("atlas-south",()=>rotate(0,-15));
+    handle("atlas-all",()=>atlas("world"));handle("atlas-ranches",()=>atlas("ranches"));
     entries.forEach(([id])=>handle("moor-"+id,()=>choose(id)));
   }
   function calendar(chosen=state().week){
     const s=state(),canBook=App.mode==="ranch"&&!s.trip&&s.mon,current=chosen===s.week;
+    const nextMash=Math.ceil(s.week/12)*12;
+    const mashHost=Career.calendarEvents(nextMash).find(e=>e.kind==="mash");
+    const selected=Career.calendarEvents(chosen);
     const schedule=Array.from({length:13},(_,i)=>{
-      const week=s.week+i,events=Career.calendarEvents(week);
-      const label=events.map(event=>event.kind==="mash"?"Mischara Mash · "+Mischara.ports[event.region].name:Mischara.ports[event.region].name+" cup").join(" · ");
-      return '<button class="jn-stock-row '+(chosen===week?'jn-current':'')+'" data-j="week-'+week+'"><span><b>Week '+week+'</b><small>'+esc(label)+'</small></span>'+
+      const week=s.week+i,events=Career.calendarEvents(week),month=Math.ceil(week/4);
+      const heading=i===0||week%4===1?'<p class="cal-month">Month '+month+'</p>':'';
+      const label=events.map(event=>event.kind==="mash"?'<b class="cal-mash">Mischara Mash · '+esc(Mischara.ports[event.region].name)+'</b>':
+        '<small>Regional cup · '+esc(Mischara.ports[event.region].name)+'</small>').join("");
+      return heading+'<button class="jn-stock-row '+(chosen===week?'jn-current':'')+'" data-j="week-'+week+'" aria-pressed="'+(chosen===week)+'"><span><b>Week '+week+'</b>'+label+'</span>'+
         '<strong>'+(s.planned===week?'Adventure booked':i===0?'Today':'')+'</strong></button>';
     }).join("");
     const actions=canBook?[current?action("Begin an adventure",App.beginRoam,"Meet Pip at the gangway"):
       action(s.planned===chosen?"Keep this booking":"Schedule adventure for week "+chosen,()=>run(()=>Career.schedule(s,chosen),()=>calendar(chosen)),
         "A reminder appears at the Ranch desk")]:[];
     if(canBook&&s.planned!==null)actions.push(action("Clear booking",()=>{s.planned=null;App.save();calendar();}));
+    if(App.mode==="sea")selected.forEach(event=>actions.push(action("Plot to "+Mischara.ports[event.region].name,
+      ()=>{Voyage.plot(event.region);App.close();},event.kind==="mash"?"Mischara Mash venue":"Regional cup venue")));
     present("Ranch calendar","WEEK "+s.week+" · VIEWING WEEK "+chosen,
-      hint("Cups require a visit to the host pavilion. The Mischara Mash rotates every 12 weeks.")+
+      '<div class="cal-feature"><strong>Next Mischara Mash</strong><span>Week '+nextMash+' · '+esc(Mischara.ports[mashHost.region].name)+'</span></div>'+
+      hint("Enter in person at the host pavilion. Regional cups run weekly. The Mash rotates every 12 weeks.")+
       '<div class="jn-stock ranch-calendar">'+schedule+'</div>',actions);
     for(let week=s.week;week<=s.week+12;week++)handle("week-"+week,()=>calendar(week));
+    document.querySelector('[data-j="week-'+chosen+'"]')?.scrollIntoView({block:"nearest"});
   }
   function critters(){
     const s=state(),atRanch=App.mode==="ranch"&&!s.trip;
@@ -382,7 +393,7 @@ window.Journal = (() => {
     body+='<label class="jn-select">Scenery detail<select id="jn-quality"><option value="high">Full effects</option><option value="balanced">Balanced</option><option value="low">Reduced effects</option></select></label>';
     const phone=document.documentElement.classList.contains('touch-ui');
     body+=hint(phone?"Tap ground to walk, drag to look, or tap a landmark to visit. Route book lists every destination. In a duel hold distance with one thumb and tap a Technique with the other.":"Walk with WASD or the left stick. Drag to orbit, or use the right stick. In a duel, approach or retreat to line up the four equipped Techniques.");
-    body+=hint('World of Mischara · RF-0.8.0');
+    body+=hint('The Mischaran Voyage · RF-0.9.0');
     if(window.PocketInstall)body+='<section class="jn-pocket"><h4>Home Screen & offline play</h4><p id="pocket-status" role="status"></p><button id="pocket-update" class="jn-btn" hidden>Save &amp; restart into update</button><button id="pocket-check" class="jn-btn">Check for update</button><p id="pocket-guide"></p><button id="pocket-install" class="jn-btn" hidden>Add to Home Screen</button></section>';
     body+='<details class="jn-mapkeys"><summary>Keyboard bindings</summary><div class="jn-keys">'+Object.entries(cfg.bindings||{}).map(([k,v])=>btn("bind-"+k,labels[k]||k,'<kbd>'+esc(v)+'</kbd>')).join("")+'</div></details>';
     body+='<details class="jn-mapkeys"><summary>Gamepad bindings</summary><div class="jn-keys">'+Object.entries(cfg.padBindings||{}).map(([k,v])=>'<label class="jn-select">'+esc(labels[k]||k)+'<select data-pad="'+esc(k)+'">'+padNames.map((name,i)=>'<option value="'+i+'" '+(i===v?"selected":"")+'>'+name+'</option>').join("")+'</select></label>').join("")+'</div></details>';

@@ -4,6 +4,10 @@
 
 **[Play on GitHub Pages](https://efedmusiczb.github.io/RANCHER-FRONTIERS/)** · [Design and roadmap](DESIGN.md) · [Release history](CHANGELOG.md)
 
+## The Mischaran Voyage · RF-0.9.0
+
+Take the Windlass helm, turn the globe to pick a shore, or sail by hand. Fifteen biome harbors and four smaller public landings are open from the first adventure. Earn ranch docks for fast travel while keeping your voyage LIFE and supplies. [Voyage guide, phone checklist and test results](VOYAGE.md)
+
 ## World of Mischara · RF-0.8.0
 
 Cast off from the Windlass and steer across the globe. All 15 biome ports are open to visitors. Earn ranch berths, book adventures and travel to scheduled cups. [First voyage, birthdays and test notes](WORLD.md)
@@ -38,7 +42,7 @@ Download **[RANCHER_FRONTIERS.html](RANCHER_FRONTIERS.html)** and double-click i
 
 1. Choose **Begin journey**. At the Shrine, preview Napybara, Rillrunner or Siltwhisk, or enter ten letters or digits of your own. Choose **Reveal inscription**, give the newborn a name and adopt.
 2. Choose your monthly breakfast. The crew always has kelp broth. Try a Capstan pull from **Train** to see your Mon’s POW change, or open **Practice with Kit** for a free spar.
-3. Choose **Adventure** to step out with your partner. Use the route book to find the Windlass gangway, board and choose Brinewake. Follow the side path when you hear the bell’s second note. Between encounters, **Field journal → Trail pack** shows your remaining LIFE and healing wraps.
+3. Choose **Adventure** to step out with your partner. Use the route book to find the Windlass gangway, board and choose Brinewake. Follow the side path when you hear the bell’s second note. Between encounters, **Field journal → Trail pack** shows your remaining LIFE and Potions.
 
 | Action | Keyboard and mouse | Standard controller |
 | --- | --- | --- |

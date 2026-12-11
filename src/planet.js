@@ -8,18 +8,52 @@ const Planet=(()=>{
   const point=(lon,lat)=>[Math.cos(lat*d)*Math.cos(lon*d), Math.sin(lat*d), Math.cos(lat*d)*Math.sin(lon*d)];
   const coord=p=>[Math.atan2(p[2],p[0])/d,Math.asin(clamp(p[1],-1,1))/d];
   const distance=(a,b)=>Math.acos(clamp(dot(a,b),-1,1));
-  const lanes=[-102,32,145];
-  const tides=lon=>[-17+7*Math.sin((lon+20)*d*2),30+9*Math.sin((lon-30)*d*2)];
+  // Longitudes wrap at the date line. Semiaxes are angular degrees; small
+  // secondary lobes shape capes and peninsulas beside the open basins.
+  const masses=[
+    [-25,8,37,38],[-40,-19,23,15],[-54,13,17,18],
+    [-101,14,20,28],[-99,-18,13,18],
+    [53,11,34,36],[77,-8,19,17],[47,37,20,17],
+    [127,-16,39,33],[154,-35,20,17],[122,7,18,19],
+    [-153,6,32,38],[-171,30,16,18],
+    [-29,65,52,20],[36,62,21,14],
+    [24,-60,55,18],[70,-58,36,20],[-79,-51,28,16],[-143,-61,36,17],[162,58,35,19],
+    [-65,2,5.5,6],[-12,-42,6.3,5.1],[102,25,6.3,5.2],[89,-39,6,5.5],
+    [-120,-30,7.8,6.7],[165,32,7.5,6],[-73,36,4.6,3.9],[13,29,4.4,6]
+  ].map(([lon,lat,rx,ry])=>({lon,lat,rx:rx>10?rx*.847:rx,ry:ry>10?ry*.847:ry}));
   function height(lon,lat){
-    const wave=tides(lon),cos=Math.cos(lat*d);
-    const eastWest=Math.min(...wave.map(n=>Math.abs(lat-n)))-6.4;
-    const northSouth=Math.min(...lanes.map(n=>Math.abs(wrap(lon-n-6*Math.sin(lat*d*3)))))*cos-4.45;
-    // Continue the channels over both poles. Shore scallops stay smaller than the navigable channels.
-    const noise=Math.sin(lon*d*9+lat*d*4)*.83+Math.sin(lat*d*13-lon*d*7)*.56;
-    return Math.min(eastWest,northSouth)+noise;
+    let peak=-40;
+    for(const m of masses){
+      const dy=lat-m.lat,dx=wrap(lon-m.lon);
+      if(Math.abs(dy)>m.ry+8||Math.abs(dx)>m.rx+12)continue;
+      const e=Math.hypot(dx/m.rx,dy/m.ry);
+      peak=Math.max(peak,(1-e)*Math.min(m.rx,m.ry));
+    }
+    const shape=Math.sin(lon*d*7+lat*d*3)*1.64+Math.cos(lat*d*12-lon*d*4)*1.05+
+      Math.sin(lat*d*17+lon*d*9)*.55;
+    const bay=(x,y,width,depth)=>depth*Math.exp(-(wrap(lon-x)**2+(lat-y)**2)/(width*width));
+    return peak+shape-bay(-47,-1,10,12)-bay(44,-16,11,12)-bay(137,-24,10,11)-bay(-156,-13,12,12);
   }
   const sea=p=>height(...coord(p))<=0;
-  function dock([lon,lane]){return point(lon,tides(lon)[lane]);}
+  const berthCache=new Map();
+  function dock([lon,lat,bearing=0]){
+    const key=[lon,lat,bearing].join('/');
+    if(!berthCache.has(key)){
+      const anchor=point(lon,lat);
+      let result=anchor;
+      if(height(lon,lat)>-1.2){
+        outer: for(let radius=.5;radius<=46;radius+=.5){
+          for(let turn=0;turn<32;turn++){
+            const a=bearing*d+(turn%2?-1:1)*Math.ceil(turn/2)*Math.PI/16;
+            const p=steered(anchor,Math.sin(a),Math.cos(a),radius*d);
+            if(height(...coord(p))<-1.2){result=p;break outer;}
+          }
+        }
+      }
+      berthCache.set(key,result);
+    }
+    return berthCache.get(key);
+  }
   const tangent=(a,b)=>{const v=b.map((n,i)=>n-a[i]*dot(a,b));return Math.hypot(...v)<1e-8?basis(a).east:unit(v);};
   function move(p,v,amount){
     if(!amount)return p;
@@ -32,15 +66,19 @@ const Planet=(()=>{
     const east=Math.hypot(p[0],p[2])<.00001?[0,0,1]:unit([-p[2],0,p[0]]);
     return {east,north:cross(east,p)};
   }
-  function steer(p,x,y,amount){
+  function steered(p,x,y,amount){
     const {east,north}=basis(p),v=unit(east.map((n,i)=>n*x+north[i]*y));
-    const next=move(p,v,amount);
-    return sea(next)?next:p;
+    return move(p,v,amount);
+  }
+  function steer(p,x,y,amount){
+    if(!Math.hypot(x,y)||!amount)return p;
+    const next=steered(p,x,y,amount);
+    return clear(p,next)?next:p;
   }
   function clear(a,b){
-    const gap=distance(a,b);
-    for(let i=0;i<=Math.ceil(gap/d);i++){
-      if(!sea(toward(a,b,i*d)))return false;
+    const gap=distance(a,b),step=d*.7,segments=Math.max(1,Math.ceil(gap/step));
+    for(let i=0;i<=segments;i++){
+      if(!sea(toward(a,b,gap*i/segments)))return false;
     }
     return true;
   }
@@ -85,7 +123,9 @@ const Planet=(()=>{
   }
 
   // Precompute colors in geographic texture space. The projected disc uses the same water predicate.
-  const tw=720,th=360,texture=new Uint32Array(tw*th);
+  const tw=720,th=360;let texture;
+  function bake(){
+  texture=new Uint32Array(tw*th);
   for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
     const lat=(y+.5)/2-90,lon=(x+.5)/2-180,elevation=height(lon,lat);
     const bands=Math.sin((lon*17+lat*7)*d)+Math.cos((lat*21-lon*8)*d);
@@ -100,8 +140,10 @@ const Planet=(()=>{
     const channels=c.map(v=>clamp(Math.round(v+bands*4+grid*9),0,255));
     texture[x+y*tw]=(channels[0]<<16)|(channels[1]<<8)|channels[2];
   }
+  }
   const frames=new WeakMap();
-  function view(canvas,center,{zoom=1,ports=[],focus='',ship=null,path=[],signals=[]}={}){
+  function view(canvas,center,{zoom=1,ports=[],focus='',ship=null,path=[],signals=[],globe=false}={}){
+    if(!texture)bake();
     const ctx=canvas.getContext('2d');
     const {width:w,height:h}=canvas,cx=w*.5,cy=h*.5,r=Math.min(w,h)*.456*zoom;
     const {east,north}=basis(center);
@@ -156,8 +198,9 @@ const Planet=(()=>{
         labels.push({left,top,width});
       }
     }
-    if(ship){
-      const [x,y]=project(ship)||[cx,cy];
+    if(ship&&project(ship)){
+      const [x,y]=project(ship);
+      if(globe){ctx.fillStyle='#ffd175';ctx.strokeStyle='#153d49';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-7);ctx.lineTo(x+5,y+5);ctx.lineTo(x-5,y+5);ctx.closePath();ctx.fill();ctx.stroke();return project;}
       ctx.fillStyle='#123e50';ctx.beginPath();ctx.ellipse(x,y+9,13,5,0,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#e2a365';ctx.beginPath();ctx.moveTo(x-12,y+2);ctx.lineTo(x+13,y+2);ctx.lineTo(x+6,y+10);ctx.lineTo(x-8,y+10);ctx.fill();
       ctx.fillStyle='#fff1c7';ctx.beginPath();ctx.moveTo(x,y-15);ctx.lineTo(x,y+3);ctx.lineTo(x-11,y+3);ctx.closePath();ctx.fill();
@@ -165,6 +208,6 @@ const Planet=(()=>{
     }
     return project;
   }
-  return {point,coord,wrap,tides,height,sea,dock,distance,toward,steer,course,view};
+  return {point,coord,wrap,height,sea,dock,distance,toward,steered,steer,clear,basis,course,view};
 })();
 if(typeof module==='object'&&module.exports)module.exports=Planet;

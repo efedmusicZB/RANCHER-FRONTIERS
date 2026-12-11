@@ -88,7 +88,9 @@ window.World = (() => {
     forest:[['return','Ranch gate',0,9],['clue','Reed spring',-10,-6],['wild','Fern crossing',6,-6]]
   };
   const extraShore=[['return','Windlass landing',0,9],['wild','Wildlife trail',10,-8]];
-  const sceneSites=name=>sites[name]||window.Frontiers?.sites[name]||(Mischara.ports[name]?.shore?extraShore:null);
+  const sideDock=name=>Mischara.docks[name]&&!Mischara.ports[name];
+  const islandShore=[['return','Windlass dock',0,9],['islandVisit','Shore station',-6,0],['wild','Headland lookout',9,-9]];
+  const sceneSites=name=>sites[name]||window.Frontiers?.sites[name]||(Mischara.ports[name]?.shore?extraShore:sideDock(name)?islandShore:null);
   const moor=()=>sceneState.homestead?.home?'cove':region;
   let siteList=[],siteSignature='';
   function stations(){
@@ -104,7 +106,7 @@ window.World = (() => {
         siteList.push({id:'basket',name:'Partner’s basket',x:-4,z:5});
         if(moor()==='cove')siteList.push({id:'kettle',name:'Kit’s kettle',x:-12,z:-15});
       }
-      if(sceneName!=='ranch'&&sceneSites(sceneName)){
+      if(sceneName!=='ranch'&&sceneSites(sceneName)&&!sideDock(sceneName)){
         siteList.push({id:'tournament',name:'Cup pavilion',x:5,z:14});
         siteList.push({id:'shoreWatch',name:'Shore field marker',x:-9,z:3});
         siteList.push({id:'shoreKeeper',name:'Harbor keeper',x:-8,z:13});
@@ -342,6 +344,29 @@ window.World = (() => {
     if(sceneName==='battle'){
       Arena.build(m,{person,cottage,pennant,bunting,bell,boat,dock,tree,fir,palette,rng,lighthouse,barrel},sceneState);return;
     }
+    if(sideDock(sceneName)){
+      const local=Mischara.docks[sceneName],col=local.color||'#8cae83';
+      path(m,[[0,12],[-4,5],[-6,0],[-1,-5],[9,-9]],1.65,'#dfc48b');
+      dock(m,1,14,-.18,5.5);boat(m,2,-2.55,19,1.04,.14,'#c77257');
+      const h=(x,z)=>height(x,z);
+      const palette=sceneName==='reedhaven'?['#57968a','#c0845e','#c7a061']:
+        sceneName==='lantern'?['#be814f','#bc6855','#7c9093']:['#688f84','#959e72','#b17251'];
+      for(let i=0;i<3;i++)cottage(m,-8-i*2,h(-8-i*2,-2-i*3),-2-i*3,.64+i*.06,.13+i*.22,palette[i]);
+      if(sceneName==='skerry'||sceneName==='lantern'){
+        const y=h(-4,-2);
+        pennant(m,-4,y,-2,4.9,sceneName==='skerry'?'#dd975b':'#e5bd75');
+        m.blob(-4,y+3.9,-1.95,.18,.21,.16,'#f7da88',6,3);
+      }else if(sceneName==='arch'){
+        for(const x of [6,12])m.tube(x,h(x,-11),-11,1.42,.88,4.1,'#8c9c92',8,.13);
+        m.pole([6,4.2+h(6,-11),-11],[12,4.2+h(12,-11),-11],1.16,'#809789',8);
+      }
+      for(const [x,z,r] of [[5,2,.9],[12,-4,1.8],[-14,8,1.28],[4,-10,1.25],[-8,-13,1.5]]){
+        m.blob(x,h(x,z)+.47,z,r,.83*r,r*.75,col,7,3);
+        m.blob(x-.42,h(x,z)+.32,z+.44,r*.62,.54*r,r*.51,'#adab89',7,3);
+      }
+      person(m,-6.7,h(-6.7,0),0,.25,1,'#b98151',0,false);
+      return;
+    }
     const school=Homesteads.schools[sceneName];
     if(school){
       const [x,z]=school.lodge,[a,b]=school.witness;
@@ -350,7 +375,7 @@ window.World = (() => {
       for(let j=0;j<5;j++){const xx=a-1+j*.42;m.pole([xx,height(xx,b),b],[xx+.2,height(xx,b)+1.2+j*.08,b],.065,'#a69353');}
       if(sceneName==='basin')for(let j=0;j<7;j++){const xx=-51-j*2.8,zz=-29-j*3.15;m.blob(xx,height(xx,zz)+.3,zz,.45,.26,.3,'#82d7cd');}
     }
-    if(sceneName!=='ranch'&&sceneSites(sceneName)){
+    if(sceneName!=='ranch'&&sceneSites(sceneName)&&!sideDock(sceneName)){
       path(m,[[-9,3],[-8,13],[0,10],[5,14]],1.1,'#dec69a');
       cottage(m,6.8,height(6.8,15)-.08,15,.68,.3,'#4e7e86');
       person(m,-7.4,height(-7.4,13),13,.35,1,'#d68d5d',0,false);
@@ -687,7 +712,7 @@ window.World = (() => {
       Shipyard.actors(sceneName,state.projects,anim,epoch,{height,actor});
       if(sceneName!=='ranch'){
         const wild=stations().find(s=>s.id==='wild');
-        const profile=wildlife.profile(wildlife.wild[sceneName]||Mischara.ports[sceneName].breed,sceneName);
+        const profile=wildlife.profile(wildlife.wild[sceneName]||Mischara.docks[sceneName]?.breed||'Scoopbill',region);
         actor(profile,wild.x+.65,wild.z-.8,Math.sin(anim*.36),1.14,anim,false);
         if(sceneName==='amber'&&!state.buttonFriend)actor(Mischara.critters.button.art,-6.4,-26.5,anim*.41,.44,anim,false,'mon',height(-6.4,-26.5)+.55+.13*Math.sin(anim*2));
         if(sceneName==='basin'){
@@ -744,7 +769,7 @@ window.World = (() => {
     modelCache.clear();waterBoat=rotorMesh=bellBody=null;sceneKey='';buffers={};
     init(canvas,nearCallback);scene(name,state);restore(here);
   }
-  return {Mesh,init,scene,raisingPerformance,endRaisingPerformance:()=>{raising=null;},tick:render,tide:()=>Shipyard.tide(anim),near:()=>nearItem,stations,markers,project,
+  return {Mesh,cameraMatrix,init,scene,raisingPerformance,endRaisingPerformance:()=>{raising=null;},tick:render,tide:()=>Shipyard.tide(anim),near:()=>nearItem,stations,markers,project,
     guide:id=>walkTo(stations().find(s=>s.id===id)),walkTo,groundAt,siteAt,stopWalking:()=>{waypoints=[];},
     destination:()=>waypoints.at(-1),floorPoint:(x,z)=>project(x,height(x,z)+.12,z),
     canRide,mounted:()=>mounted,toggleRide:()=>{inspection=null;mounted=canRide()&&!mounted;return mounted;},

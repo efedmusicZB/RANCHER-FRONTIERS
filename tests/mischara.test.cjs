@@ -54,7 +54,7 @@ test('physical route gates, Amberwilds charter and transfer work together withou
   assert.throws(()=>Career.relocate(s,'coast'));
   const resumed=Career.parse(Career.serialize(s));
   assert.equal(resumed.trip.life,life);assert.equal(resumed.activeCritter,'button');
-  Career.endTrip(resumed);assert.equal(resumed.region,'amber');assert.equal(resumed.week,week+1);
+  Career.endTrip(resumed,'amber');assert.equal(resumed.region,'amber');assert.equal(resumed.week,week+1);
   Career.relocate(resumed,'coast');Career.relocate(resumed,'amber');
   assert.equal(resumed.region,'amber');assert.equal(resumed.week,week+1);
   assert.throws(()=>Career.chooseCritter(resumed,'wick'));

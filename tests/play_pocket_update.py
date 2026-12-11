@@ -12,7 +12,7 @@ from playwright.sync_api import TimeoutError, sync_playwright
 from play_mobile import ROOT, GLES, tap, back, visit, state, until
 
 FILES = ['index.html', 'sw.js', 'frontiers.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']
-POCKET_PALS = 'bbd8ac0'
+WORLD_OF_MISCHARA = '6269de6'
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -30,7 +30,7 @@ def run():
         deploy = root / 'RANCHER-FRONTIERS'
         deploy.mkdir()
         for name in FILES:
-            (deploy / name).write_bytes(subprocess.check_output(['git', 'show', f'{POCKET_PALS}:{name}'], cwd=ROOT))
+            (deploy / name).write_bytes(subprocess.check_output(['git', 'show', f'{WORLD_OF_MISCHARA}:{name}'], cwd=ROOT))
         server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=folder))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         url = f'http://127.0.0.1:{server.server_port}/RANCHER-FRONTIERS/'
@@ -45,7 +45,8 @@ def run():
         tap(page, '^Train')
         tap(page, 'Capstan pull'); tap(page, 'Train · 1 week'); tap(page, 'Begin week 2')
         tap(page, 'Adventure'); visit(page, 'ship')
-        tap(page,'Set out for Brinewake'); tap(page,'Step ashore')
+        tap(page,'Cast off')
+        tap(page,'Land at Brinewake'); tap(page,'Step ashore')
         original = state(page)
 
         # An update downloaded on the old client must leave its outing in progress.
@@ -63,9 +64,10 @@ def run():
             if isinstance(previous, dict):
                 return all(k in current and retained(v, current[k]) for k,v in previous.items())
             return current == previous
-        assert migrated["version"]==3 and original["version"]==2
+        assert migrated["version"]==4 and original["version"]==3
         assert retained({k:v for k,v in original.items() if k not in {"version","inventory"}},migrated)
-        assert migrated["inventory"]["salve"]+migrated["trip"]["pack"].count("potion")==original["inventory"]["salve"]
+        assert migrated["inventory"]==original["inventory"]
+        assert migrated["trip"]["pack"]==original["trip"]["pack"]
         assert migrated['trip']['life']==page.evaluate('Career.maxLife(App.state.mon)')
         assert page.evaluate("App.mode==='coast'")
 
@@ -112,7 +114,7 @@ def run():
         tap(page,'Continue journey')
         assert state(page)==saved
         browser.close();server.shutdown();server.server_close()
-        print('Passed Pocket Pals field save and pack migration, mixed release rejection, outing deferral, explicit restart and offline resume.')
+        print('Passed World of Mischara field save and pack migration, mixed release rejection, outing deferral, explicit restart and offline resume.')
 
 
 if __name__=='__main__':

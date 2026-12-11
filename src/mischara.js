@@ -31,7 +31,37 @@ const Mischara=(()=>{
     ports[id]={name,land,water,mark,chart:[lon,lane],breed,palette,deed,work,shore:true,
       open:()=>true,home:s=>s.charters.includes(id),rumor:'Ask the shore keeper how you can help.'};
   }
-  Object.entries({coast:[-50,0],forest:[-17,0],amber:[8,0],basin:[42,0],ridge:[52,1],market:[-9,1]}).forEach(([id,chart])=>ports[id].chart=chart);
+  const anchors={
+    coast:[-83,0,90],forest:[-1,6,90],amber:[-37,-27,180],basin:[36,-10,235],
+    ridge:[-27,51,180],market:[20,27,270],mire:[-29,-30,180],chalk:[74,32,60],
+    orchard:[68,2,180],mangrove:[113,9,340],dunes:[157,-40,180],steppe:[-164,-24,180],
+    moor:[-133,26,60],basalt:[-110,-30,180],aurora:[-63,62,290]
+  };
+  const docks={};
+  for(const [id,port] of Object.entries(ports)){
+    port.chart=anchors[id];
+    docks[id]={...port,region:id};
+  }
+  const minor={
+    skerry:{name:'Gannet Skerry',mark:'GS',chart:[-65,-4,180],region:'coast',land:'Saltwake outer islets',
+      color:'#9ca276',breed:'Scoopbill',task:'Hang the signal pennant',speaker:'Pilot Fen',
+      clue:'The signal pole has fallen. Gannets stare across the water at a packet boat searching for the skerry.',
+      result:'Fen runs the pennant up the pole. The packet answers with two short whistles.'},
+    lantern:{name:'Lantern Spit',mark:'LP',chart:[-53,38,90],region:'market',land:'Lantern Keys',
+      color:'#bb9270',breed:'Loomwing',task:'Rig the spare lantern',speaker:'Tallow',
+      clue:'A stranded lamplighter has a dry wick and a cracked hook. The evening fog is closing around the spit.',
+      result:'The new light picks out the safe channel, and three tiny sails turn toward it.'},
+    reedhaven:{name:'Reedhaven',mark:'RH',chart:[-14,-25,135],region:'forest',land:'Brambleward',
+      color:'#77a184',breed:'Siltwhisk',task:'Float the basket across',speaker:'Nell',
+      clue:'Nell needs to get a basket of river seeds past the shallows without treading on the new reed beds.',
+      result:'The empty basket comes back on the current, carrying a little paper thank-you boat.'},
+    arch:{name:'Tern Arch',mark:'TA',chart:[104,19,180],region:'mangrove',land:'Tangle Coast',
+      color:'#609992',breed:'Overlook',task:'Record the lookout call',speaker:'Surveyor Sedge',
+      clue:'A rare Overlook waits beneath the arch. The surveyor wants someone to remember the way it calls.',
+      result:'Sedge copies the call into the tide book. The great owl folds back into the mist.'}
+  };
+  Object.entries(minor).forEach(([id,dock])=>{docks[id]={...dock,minor:true};});
+  docks.cove={name:'Stillwater Beach',mark:'SB',chart:[15,-29,200],region:'basin',land:'Uncharted inlet',private:true};
   const circuit=['coast','forest','amber','basin','ridge','market','mire','chalk','orchard','mangrove','dunes','steppe','moor','basalt','aurora'];
   const crossings=[['coast','forest'],['forest','amber'],['forest','basin'],['basin','ridge'],['ridge','market']];
   const critters={
@@ -42,6 +72,6 @@ const Mischara=(()=>{
     button:{name:'Button',kind:'Lamploom',biome:'Amberwilds',look:'Copperleaf',favorite:'He walks around your thumb three times, then settles in the warmest crease.',ready:s=>s.buttonFriend,
       art:{family:'Button',form:'Copperleaf Lamploom',body:'moth',feature:'eyespot',color:'#a25f43',accent:'#e5aa5c',rig:'wing'}}
   };
-  return {ports,circuit,crossings,critters};
+  return {ports,docks,circuit,crossings,critters};
 })();
 if(typeof module==='object'&&module.exports)module.exports=Mischara;

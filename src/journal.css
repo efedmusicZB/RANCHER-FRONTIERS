@@ -54,3 +54,10 @@
 .pack-slots div{min-height:44px;display:grid;place-items:center;border:1px solid #bdc1a2;background:#f5ecd2;color:#596c64;font-weight:700;font-size:11px}
 .pack-slots .packed{background:#e0eac9;border-color:#7c997d;color:#265453}
 .ranch-calendar{max-height:265px;overflow-y:auto}
+.atlas-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.jn .atlas-legend{font-size:11px;color:#456054}
+.cal-feature{display:grid;gap:3px;border-left:4px solid #ca8751;background:#ebdab1;padding:9px 10px;margin:3px 0 10px}
+.cal-feature strong{font:700 16px var(--serif);color:#375153}
+.cal-feature span{font-size:12px;color:#5f5344}
+.jn .cal-month{margin:0;padding:7px 9px;background:#cedccc;color:#31585a;letter-spacing:.06em;font-size:11px;text-transform:uppercase;font-weight:850}
+.jn-stock-row .cal-mash{font-size:11px;color:#954a2b}

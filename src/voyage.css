@@ -1,6 +1,7 @@
 #voyage-host{position:absolute;inset:0;overflow:hidden;background:#163542;color:#fff6df}
 #voyage-host[hidden]{display:none}
 .sea-globe{width:100%;height:100%;display:block;object-fit:cover;touch-action:none}
+.sea-globe[hidden]{display:none}
 .sea-ledger{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:8px;padding:7px 9px;background:#143b43ee;border:1px solid #cee2c77d;border-radius:4px}
 .sea-ledger div{margin-right:auto}.sea-ledger small{display:block;font-size:9px;letter-spacing:.15em;color:#ffd490}.sea-ledger strong{font-size:13px}
 #voyage-host button,.sea-plot select{min-height:44px;background:#f9edcc;color:#183f45;border:1px solid #acb89b;border-radius:3px;font-weight:750;touch-action:manipulation}
@@ -18,3 +19,5 @@
 .atlas-globe{touch-action:none;cursor:grab}.atlas-globe:active{cursor:grabbing}
 .atlas-rotate{display:flex;justify-content:center;gap:6px;margin:7px 0}
 .atlas-rotate button{min-width:44px;min-height:44px}
+.sea-picture{position:absolute;inset:0}
+.sea-ledger small{font-weight:700}.sea-ledger strong{font-family:var(--serif);font-size:16px}
