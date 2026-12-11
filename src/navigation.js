@@ -14,7 +14,7 @@ const TrailNavigation = (() => {
     }
     return null;
   }
-  function route(start, requested, obstacles, bounds) {
+  function route(start, requested, obstacles, bounds, passable=null) {
     const limit=(n,l,h)=>Math.max(l,Math.min(n,h));
     const end={x:limit(requested.x,bounds[0],bounds[1]),z:limit(requested.z,bounds[2],bounds[3])};
     for(const o of obstacles){
@@ -23,6 +23,7 @@ const TrailNavigation = (() => {
       end.x=o.x+dx/d*(o.r+.40);end.z=o.z+dz/d*(o.r+.40);
     }
     function clear(a,b) {
+      if(passable&&!passable(a,b))return false;
       const dx=b.x-a.x,dz=b.z-a.z,length=dx*dx+dz*dz;
       return obstacles.every(o=>{
         const t=length?limit(((o.x-a.x)*dx+(o.z-a.z)*dz)/length,0,1):0;

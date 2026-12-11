@@ -7,6 +7,7 @@
   const wildlife=typeof Wildlife==='undefined'?require('./wildlife.js'):Wildlife;
   const mischara=typeof Mischara==='undefined'?require('./mischara.js'):Mischara;
   const planet=typeof Planet==='undefined'?require('./planet.js'):Planet;
+  const landMap=typeof Overland==='undefined'?require('./overland.js'):Overland;
   const VERSION=2, SAVE_VERSION=4, birthdayWeeks=12, packSlots=5;
   const LEGACY=1;
   const STATS = ['LIF','POW','INT','SPD','DEF'];
@@ -120,7 +121,7 @@
     }
     return base.regionalForm||base.nativeForm;
   }
-  const signatureAt=(base,age)=>base.version===VERSION&&age>=birthdayWeeks?wildlife.signatures[base.family]:undefined;
+  const signatureAt=(base,age)=>base.version!==LEGACY&&age>=birthdayWeeks?wildlife.signatures[base.family]:undefined;
   function familyForms(f){return f.regional?[...f.forms,...f.forms.map(name=>growthForms[name]).filter(Boolean)]:f.forms;}
 
   const variants=['Suncoast','Highland','Rainwood'];
@@ -129,13 +130,18 @@
     const rgb=hues[variant].map((delta,i)=>cap(parseInt(color.slice(1+i*2,3+i*2),16)+delta,255).toString(16).padStart(2,'0'));
     return '#'+rgb.join('');
   }
-  function generate(input,version=VERSION) {
+  // v2 inscriptions retain the original 25-entry modulus, including arbitrary words.
+  const voyageFamilies=families.slice(0,25);
+  function generate(input,version) {
     const code=String(input ?? '').trim().toUpperCase();
     check(/^[A-Z0-9]{10}$/.test(code),'Enter exactly ten letters or digits.');
+    const named=seals.get(wildlife.aliases[code]||code);
+    version??=named&&!voyageFamilies.includes(named.f)?3:VERSION;
     const seed=hash('rancher-frontiers/inscription/v'+version+'/'+code),random=seeded(seed);
     const legacy=version===LEGACY;
-    const seal=legacy?null:seals.get(wildlife.aliases[code]||code);
-    const f=legacy?(legacyCodes.get(code)||legacyFamilies[seed%legacyFamilies.length]):(seal?.f||families[seed%families.length]);
+    const pool=version===VERSION?voyageFamilies:families;
+    const seal=!legacy&&named&&pool.includes(named.f)?named:null;
+    const f=legacy?(legacyCodes.get(code)||legacyFamilies[seed%legacyFamilies.length]):(seal?.f||pool[seed%pool.length]);
     const pick=random(),variation=Math.floor(pick*3);
     const form=legacy?null:(seal?.form||f.regional[0]);
     const aptitudes={},stats={};
@@ -188,7 +194,7 @@
   }
   function birthday(s,m){
     let text=' '+m.name+' celebrates birthday '+(m.age/birthdayWeeks)+'.';
-    if(m.version!==VERSION)return text;
+    if(m.version===LEGACY)return text;
     const log=m.residence, lastMonth=Math.ceil((s.week-1)/4);
     const local=families.find(f=>f.name===m.family).regional.find(form=>form.biome===log.region);
     const fed=[lastMonth-1,lastMonth].every(month=>log.meals.includes(month));
@@ -226,9 +232,9 @@
     s.region=dest;s.homestead.home=false;settle(s);
     return 'The Windlass is home at '+regions[dest].name+'.';
   }
-  function sightWildlife(s){
+  function sightWildlife(s,region=s.region,breed=wildlife.wild[region]||regions[region].breed){
     check(s.trip,'Find wild Mons on an expedition.');
-    const subject=wildlife.profile(wildlife.wild[s.region]||regions[s.region].breed,s.region);
+    const subject=wildlife.profile(breed,region);
     if(!subject||s.forms.includes(subject.form))return false;
     once(s.discovered,subject.family);once(s.forms,subject.form);
     record(s,'Recorded '+subject.form+' in the field guide.');
@@ -282,7 +288,7 @@
     const profile=generate(code), nickname=String(name||profile.family).trim();
     check(nameOK(nickname),'Choose a name of 1–24 letters, numbers or plain text without markup.');
     if(!s.atlasSeed)s.atlasSeed=hash('windlass/atlas/'+profile.code)||1;
-    s.mon={...profile,residence:residence(s.region,s.week),...(profile.version===VERSION?{regionalForm:profile.nativeForm}:{}),id:uniqueID(),name:nickname,age:0,fatigue:0,stress:0,loyalty:42,stage:'Newborn',
+    s.mon={...profile,residence:residence(s.region,s.week),...(profile.version!==LEGACY?{regionalForm:profile.nativeForm}:{}),id:uniqueID(),name:nickname,age:0,fatigue:0,stress:0,loyalty:42,stage:'Newborn',
       gear:null,cupRank:'E',wins:0,losses:0,ties:0,history:[],fedWeek:0,careWeek:0,
       event:{kind:'effort',text:'Your partner stands still while you fasten its lead.'}};
     if(s.flags.echo) once(s.mon.knownMoves,'echo');
@@ -464,6 +470,7 @@
   }
   function castOff(s){
     check(s.trip&&!s.trip.voyage,'Make landfall before casting off again.');
+    check(!s.trip.overland,'Reach the shore before boarding.');
     s.trip.guest=false;
     s.trip.voyage={position:planet.dock(docks[s.trip.landing].chart),target:null,heading:0};
   }
@@ -474,6 +481,37 @@
     check(dockable(s,id),'Bring the Windlass close to the landing.');
     s.trip.voyage=null;
     return rememberLanding(s,id);
+  }
+  function startWalk(s){
+    const t=s.trip;
+    check(t&&!t.voyage&&!t.guest&&!t.overland,'Leave from a public trailhead.');
+    const {gate,village}=landMap.entry(t.landing);
+    t.overland={...gate,yaw:Math.atan2(landMap.wrap(gate.x-village.x),gate.z-village.z)};
+  }
+  function beach(s){
+    const v=s.trip?.voyage,p=v&&landMap.shore(v.position,true,2.5);
+    check(p,'Approach a beach to go ashore.');
+    s.trip.overland={...landMap.project(p),yaw:0};
+    s.trip.voyage=null;
+  }
+  function launch(s){
+    const p=s.trip?.overland,wet=p&&landMap.shore(landMap.point(p.x,p.z),false,2.5);
+    check(wet,'Walk down to the water to board.');
+    s.trip.voyage={position:wet,target:null,heading:0};
+    delete s.trip.overland;
+  }
+  function enterDistrict(s,id){
+    const p=s.trip?.overland;
+    check(p&&knownDock(s,id)&&landMap.near(p,landMap.entry(id).gate)<=2.1,'Reach the district gate first.');
+    delete s.trip.overland;return rememberLanding(s,id);
+  }
+  function surveyTrail(s,id,kind){
+    const p=s.trip?.overland,e=Object.hasOwn(regions,id)&&landMap.entry(id);
+    const phase=s.trailSurveys?.[id]||0;
+    check(e&&p&&phase<3&&kind===(phase===1?'habitat':'village')&&landMap.near(e[kind],p)<=2.1,'Visit the marked place with your partner.');
+    (s.trailSurveys??={})[id]=phase+1;
+    if(phase===1)sightWildlife(s,id,id==='basin'?'Charjo':regions[id].breed||wildlife.wild[id]);
+    if(phase===2){s.coins+=8;record(s,'Walked the keeper’s circuit at '+e.data[0]+'.');}
   }
   function fastDock(s,id){
     check(s.trip?.voyage&&knownDock(s,id)&&canBerth(s,id),'Fast travel is available between earned ranch docks from the Windlass.');
@@ -656,7 +694,7 @@
   function readMon(source,weekNumber,careerRank,home,oldCareer){
     need(object(source));
     const m=source;
-    need(m.version===LEGACY||m.version===VERSION);
+    need([LEGACY,VERSION,3].includes(m.version));
     const base=generate(source.code,m.version);
     need(m.family===base.family);
     need(nameOK(m.name)&&short(m.id,100)&&/^[a-z0-9-]+$/i.test(m.id));
@@ -665,7 +703,7 @@
     const form=base.version===LEGACY?formAt(base,m.age):m.regionalForm||base.nativeForm;
     need(familyForms(allFamilies.find(f=>f.name===base.family)).includes(form)&&
       (m.form===form||(oldCareer&&m.form===growthForms[form]))&&m.stage===stageName);
-    if(base.version===VERSION){
+    if(base.version!==LEGACY){
       need(families.find(f=>f.name===base.family).forms.includes(form));
       regionalLook(base,form);
     }
@@ -703,6 +741,12 @@
     const oldCareer=raw.version!==SAVE_VERSION;
     check(raw.debug===(debug===true),'Career and sandbox files must be opened in their own mode.');
     const s=newGame(debug);
+    if(raw.trailSurveys!==undefined){
+      need(object(raw.trailSurveys));s.trailSurveys={};
+      for(const [id,n] of Object.entries(raw.trailSurveys)){
+        need(Object.hasOwn(regions,id)&&integer(n,1,3));s.trailSurveys[id]=n;
+      }
+    }
     s.atlasSeed=raw.atlasSeed??(raw.mon?hash('windlass/atlas/'+raw.mon.code)||1:0);
     need(raw.roaming===undefined||typeof raw.roaming==='boolean');s.roaming=raw.roaming??false;
     s.deliveries=raw.deliveries??0;
@@ -787,8 +831,17 @@
         (v.heading===undefined||(Number.isFinite(v.heading)&&Math.abs(v.heading)<=Math.PI*2)));
       const voyage=v?{position:planet.sea(v.position)?[...v.position]:planet.dock(docks[landing].chart),
         target:v.target,heading:v.heading??0}:null;
+      if(voyage&&!voyage.target){
+        const old=Object.values(docks).find(d=>d.previousChart&&planet.distance(planet.dock(d.previousChart),voyage.position)<1e-7);
+        if(old)voyage.position=planet.dock(old.chart);
+      }
       s.trip={id:t.id,region:t.region,landing,guest,visits,life,homePort,homeCove,pack:[...pack],voyage,week:t.week,
         wildPrize:t.wildPrize,reading:t.reading??false,dispatch:t.dispatch??0,courierWin:t.courierWin??false};
+      if(t.overland!==undefined){
+        const p=t.overland;
+        need(!voyage&&!guest&&object(p)&&[p.x,p.z,p.yaw].every(Number.isFinite)&&Math.abs(p.x)<=180*landMap.units&&landMap.dry(p.x,p.z));
+        s.trip.overland={x:p.x,z:p.z,yaw:p.yaw};
+      }
       if(t.convoy!==undefined){
         need(t.region==='ridge'&&s.surveys.basin&&s.trip.reading&&!s.surveys.ridge&&crossing.valid(t.convoy)&&!(t.convoy.mail===2&&t.convoy.timber===2));
         const {signal,mail,timber,pocket}=t.convoy;s.trip.convoy={signal,mail,timber,pocket};
@@ -812,5 +865,6 @@
   }
   const api={VERSION:SAVE_VERSION,birthdayWeeks,packSlots,calendarEvents,schedule,completeCup,castOff,dockable,land,fastDock,knownDock,canBerth,visitRanch,islandJob,chartShore,charterShore,salvage,maxLife,sail,canRanch,relocate,amberTrail,sightWildlife,chooseCritter,legacyFamilies,familyForms,STATS,RIGS,cups,ranks,entryRank,regions,accessible,surveyMark,survey,convoySignal,witnessCase,dispatchPost,takeDispatch,deliver,items,families,examples,newGame,generate,randomCode,adopt,localDrill,forecast,condition,train,rest,feed,care,buy,use,beginTrip,endTrip,discover,travel,equip,battleResult,retire,advanceDebug,serialize,parse,save,load};
   root.Career=api;
+  Object.assign(api,{startWalk,beach,launch,enterDistrict,surveyTrail});
   if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

@@ -6,6 +6,7 @@ const Voyage=(()=>{
   let host,canvas,deckCanvas,state,trip,callbacks,select,helm,dockButton,salvageButton,breaker,life,mate,fix;
   let legs=[],angle=[0,0],finger=null,lastDraw=0,lastSaved=0,time=0,speed=0,flow=0,moored=null,departing=null;
   let view3D=false,readout=0,available=[],steering=false;
+  const paces={drift:.024,cruise:.052,passage:.16};
   const awake=()=>!!host&&!host.hidden;
   function signpost(id){
     const p=byId[id].position;
@@ -45,11 +46,11 @@ const Voyage=(()=>{
     host.innerHTML='<div class="sea-picture"></div>'+
       '<header class="sea-ledger"><div><small id="sea-fix"></small><strong id="sea-course-state"></strong></div><span id="sea-life"></span>'+
       '<button type="button" data-sea="chart">Globe</button><button type="button" data-sea="menu">Menu</button></header>'+
-      '<div class="sea-plot"><label for="sea-course">Course</label><select id="sea-course"><option value="">Manual helm</option></select></div>'+
-      '<div class="sea-helm" aria-label="Manual helm"><button type="button" data-x="0" data-y="1" aria-label="Steer north">↑</button>'+
-      '<button type="button" data-x="-1" data-y="0" aria-label="Steer west">←</button>'+
-      '<button type="button" data-x="0" data-y="-1" aria-label="Steer south">↓</button>'+
-      '<button type="button" data-x="1" data-y="0" aria-label="Steer east">→</button></div>'+
+      '<div class="sea-plot"><label for="sea-course">Course</label><select id="sea-course"><option value="">Manual helm</option></select><select id="sea-pace" aria-label="Sailing pace"><option value="drift">Drift</option><option value="cruise">Cruise</option><option value="passage">Passage</option></select></div>'+
+      '<div class="sea-helm" aria-label="Manual helm"><button type="button" data-x="0" data-y="1" aria-label="Sail ahead">↑</button>'+
+      '<button type="button" data-x="-1" data-y="0" aria-label="Turn to port">←</button>'+
+      '<button type="button" data-x="0" data-y="-1" aria-label="Back astern">↓</button>'+
+      '<button type="button" data-x="1" data-y="0" aria-label="Turn to starboard">→</button></div>'+
       '<div class="sea-dock"><button type="button" data-sea="salvage" hidden>Recover lost mail</button><button type="button" data-sea="land" disabled>Approach a dock</button></div>'+
       '<p class="sea-tip" role="status"></p>';
     const picture=host.querySelector('.sea-picture');
@@ -67,9 +68,11 @@ const Voyage=(()=>{
       const option=document.createElement('option');option.value=p.id;option.textContent=Mischara.docks[p.id].name;select.append(option);
     }
     select.onchange=()=>select.value?plot(select.value):stopCourse();
+    const pace=host.querySelector('#sea-pace');pace.value=callbacks.pace();
+    pace.onchange=()=>callbacks.setPace(pace.value);
     host.querySelector('[data-sea="chart"]').onclick=callbacks.atlas;
     host.querySelector('[data-sea="menu"]').onclick=callbacks.menu;
-    dockButton.onclick=()=>{const here=closest();if(here)callbacks.land(here.id);};
+    dockButton.onclick=disembark;
     salvageButton.onclick=()=>{if(mailInReach())callbacks.salvage();};
     for(const button of helm.querySelectorAll('button')){
       const x=Number(button.dataset.x),y=Number(button.dataset.y);
@@ -89,6 +92,10 @@ const Voyage=(()=>{
       if(gap<best){near=berth;best=gap;}
     }
     return near;
+  }
+  function disembark(){
+    if(!awake()||dockButton.disabled)return;
+    const here=closest();if(here)callbacks.land(here.id);else callbacks.beach();
   }
   function mailInReach(){
     return !callbacks?.hasMail()&&Planet.distance(trip.voyage.position,signpost(trip.landing))<.035;
@@ -123,10 +130,11 @@ const Voyage=(()=>{
       readout=time;
       say(fix,Math.abs(Math.round(lat))+'° '+(lat<0?'S':'N')+' · '+Math.abs(Math.round(lon))+'° '+(lon<0?'W':'E'));
       say(life,trip.life+' LIFE');
-      dockButton.disabled=!here;say(dockButton,here?'Land at '+Mischara.docks[here.id].name:'Approach a dock');
+      const beach=!here&&Planet.height(lon,lat)>-6&&Overland.shore(position,true,2.5);
+      dockButton.disabled=!here&&!beach;say(dockButton,here?'Land at '+Mischara.docks[here.id].name:beach?'Land on this beach':'Approach a coast');
       salvageButton.hidden=!mailInReach();
       say(mate,moored?'Moored at '+Mischara.docks[moored].name:target?'Course to '+Mischara.docks[target].name:'The Windlass');
-      const note=moored?'Gangway ready. Steer to cast off again.':target?'Steer to take over.':'Hold a direction to steer, or plot a course.';
+      const note=moored?'Gangway ready. Steer to cast off again.':target?'Steer to take over.':salvageButton.hidden&&local.flotsam?'Mail pennant nearby. Approach to recover it.':'↑ Ahead · ← → Turn · ↓ Astern';
       say(breaker,(mood?state.mon.name+' is '+mood+'. ':'')+note);
     }
   }
@@ -146,20 +154,18 @@ const Voyage=(()=>{
     steering=!!(x||z);
     const {voyage}=trip,p=voyage.position;
     let next=p,heading=voyage.heading;
+    const pace=paces[callbacks.pace()]||paces.cruise;
     if((x||z)&&!moored){
       stopCourse();
-      const requested=Math.atan2(x,z);
-      const angleDelta=Math.atan2(Math.sin(requested-heading),Math.cos(requested-heading));
-      heading+=angleDelta*Math.min(1,dt*9);
-      speed=Math.min(.37,speed+dt*1.25);
+      heading+=Math.max(-1,Math.min(1,x))*dt*1.62;
+      const throttle=z<0?-.48:z>0?1:.62;
+      speed+=(pace*throttle-speed)*Math.min(1,dt*3.6);
       next=Planet.steer(p,Math.sin(heading),Math.cos(heading),dt*speed);
-      if(next===p){
-        heading=requested;next=Planet.steer(p,x,z,dt*speed*.65);
-        if(next===p)speed=0;
-      }
+      if(next===p)speed=0;
     }else if(legs.length){
-      speed=.55;
-      heading=headToward(p,legs[0]);
+      speed=Math.min(pace*1.18,Math.max(0,speed)+dt*pace*1.9);
+      const targetHeading=headToward(p,legs[0]);
+      heading+=Math.atan2(Math.sin(targetHeading-heading),Math.cos(targetHeading-heading))*Math.min(1,dt*4.5);
       next=Planet.toward(p,legs[0],dt*speed);
       if(next===legs[0])legs.shift();
     }else speed=0;
@@ -171,20 +177,20 @@ const Voyage=(()=>{
         (Planet.distance(next,here.position)<.036||voyage.target===here.id&&!legs.length))moor(here);
     const interval=view3D?(callbacks.quality()==='low'?44:31):68;
     if(now-lastDraw>interval||!lastDraw){paint();lastDraw=now;}
-    if(next!==p&&now-lastSaved>1400){callbacks.save();lastSaved=now;}
+    if((next!==p||steering)&&now-lastSaved>1400){callbacks.save();lastSaved=now;}
   }
   function hide(){
     if(host){host.hidden=true;host.replaceChildren();}
     reset();trip=null;legs=[];
   }
-  function chart(canvas,{current,unlocked=[],berths=[],ship=null,home,privateOpen=false,onChoose}={}){
-    const position=ship||byId[current]?.position||byId.coast.position;
+  function chart(canvas,{current,unlocked=[],berths=[],ship=null,walker=null,home,privateOpen=false,onChoose}={}){
+    const position=walker||ship||byId[current]?.position||byId.coast.position;
     const ports=entries.filter(entry=>!Mischara.docks[entry.id].private||privateOpen);
     let [lon,lat]=Planet.coord(position);
     let hit,drag;
     function draw(){
       hit=Planet.view(canvas,Planet.point(lon,lat),{ports:ports.map(port=>({...port,
-        color:port.id===home?'#ffd175':berths.includes(port.id)?'#a9efd2':unlocked.includes(port.id)?'#fff2c7':'#c0c8bd'})),focus:current,ship,globe:true});
+        color:port.id===home?'#ffd175':berths.includes(port.id)?'#a9efd2':unlocked.includes(port.id)?'#fff2c7':'#c0c8bd'})),focus:current,ship,signals:walker?[{position:walker,label:'You',color:'#ffd276'}]:[],globe:true});
     }
     function rotate(dx,dy){lon=Planet.wrap(lon+dx);lat=Math.max(-85,Math.min(85,lat+dy));draw();}
     canvas.addEventListener('pointerdown',e=>{
@@ -213,5 +219,5 @@ const Voyage=(()=>{
     });
     draw();return rotate;
   }
-  return {show,hide,tick,reset,chart,plot,fastTravel,closest,mailInReach};
+  return {show,hide,tick,reset,chart,plot,fastTravel,closest,mailInReach,disembark};
 })();

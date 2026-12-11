@@ -2,7 +2,7 @@
 import os
 import shutil
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from play_bundle import Player
 
 
@@ -33,7 +33,7 @@ def run():
           return missing;
         }""")
         assert not unreachable, unreachable
-        page.wait_for_function("World.near()?.id === 'companion'")
+        expect(page.locator("#interaction")).to_contain_text("Napybara")
         player.key("e")
         player.click("Pet Napybara")
         assert "Napybara" in page.locator("#notice").inner_text()
@@ -68,7 +68,7 @@ def run():
         player.guide("return")
         player.click("Cast off again")
         page.select_option("#sea-course","forest")
-        page.wait_for_function("Voyage.closest()?.id==='forest'",timeout=80000)
+        expect(page.locator("#sea-course-state")).to_have_text("Moored at Fernwake Reach",timeout=100000)
         player.click("Land at Fernwake")
         player.click("Step ashore")
         arrival = player.state()

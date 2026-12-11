@@ -135,8 +135,18 @@ window.Frontiers=(()=>{
   }
   function coastField(m,k,port,rand){
     const h=k.height;
-    k.path(m,[[0,10],[-4,4],[1,-2],[10,-8]],2.2,'#dec59a');
+    const region=Mischara.circuit.find(id=>Mischara.ports[id]===port),style=Overland.districts[region][5],pigment=Landscape.palettes[style];
+    const road=style==='reed'?[[0,10],[-4,7],[-5,-1],[4,-6],[10,-8]]:style==='snow'?[[0,10],[2,5],[4,-3],[10,-8]]:[[0,10],[-4,4],[1,-2],[10,-8]];
+    k.path(m,road,2.2,style==='snow'?'#afc4c8':'#dec59a');
     k.boat(m,-1,-2.50,19,1.35,.2,'#d47f54');
+    const district=style==='reed'?[[8,6,1.03,-.9],[9,1,.80,-1.2],[-13,-4,.9,.54]]:
+      style==='snow'?[[-5,-5,1.15,.70],[-9,-9,.93,.34],[-1,-11,.78,.64]]:
+      [[-13,0,1,.82],[-12,-5,.85,.72],[7,-12,.8,-.45]];
+    for(const [x,z,size,yaw] of district){
+      Landscape.house(m,x,h(x,z),z,size,yaw,style,pigment);
+      k.solid(x,z,1.44*size);
+    }
+    Landscape.commons(m,road[1][0],road[1][1],.2,style,pigment,h);
     for(let i=0;i<18;i++){
       const x=(i%2?1:-1)*(10+rand()*11),z=-15+rand()*20,sc=.68+rand()*.88;
       if(/polar|coast|sea/i.test(port.water)){

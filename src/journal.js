@@ -129,7 +129,11 @@ window.Journal = (() => {
     const s=state(), m=partner();
     const title = m ? esc(m.name) : "Open berth";
     const card='<div class="jn-id">'+(m?portraitBox():"")+'<div>'+badge("WEEK "+s.week)+'<h3>'+title+'</h3><p>'+esc(m?m.form+" · "+Career.condition(m):"Visit the Sealer’s Shrine to meet your partner.")+'</p><p>'+esc(s.rank)+' rank · '+esc(s.coins)+' coins</p></div></div>';
-    present("Field journal","TRAVELLING RANCH",card,[
+    const surveys=Object.entries(s.trailSurveys||{}).map(([id,stage])=>{
+      const [village,habitat,keeper]=Overland.districts[id];
+      return line(village,stage===3?'Survey complete':stage===2?'Report to '+keeper:'Observe '+habitat);
+    }).join('');
+    present("Field journal","TRAVELLING RANCH",card+(surveys?'<h4>Keeper surveys</h4>'+surveys:''),[
       ...(s.trip?[nav("Trail pack","trailPack",s.trip.life+" / "+Career.maxLife(m)+" LIFE")]:[]),
       ...(m?[nav("Partner record","profile",m.stage),nav("Techniques","equipment","Four equipped slots")]:[]),
       nav("Encyclopedia","archive",Career.families.filter(f=>s.discovered.includes(f.name)).length+" breeds met"),
@@ -226,7 +230,7 @@ window.Journal = (() => {
     const met=entries.filter(it=>s.discovered.includes(it.name)).length;
     let body='<label class="jn-select">Breed <select id="jn-family">'+entries.map((it,i)=>'<option value="'+i+'" '+(it===f?"selected":"")+'>'+esc(it.name)+(s.discovered.includes(it.name)?" · recorded":"")+'</option>').join("")+'</select></label>';
     if(f.regional.length>1)body+='<label class="jn-select">Regional form <select id="jn-form">'+f.regional.map(it=>'<option value="'+it.code+'" '+(it===form?"selected":"")+'>'+esc(it.name+" · "+Wildlife.biomes[it.biome]+(s.forms.includes(it.name)?" · recorded":""))+'</option>').join("")+'</select></label>';
-    body+='<div class="jn-id">'+portraitBox()+'<div>'+badge(form.biome===f.home?"HOME FORM":"REGIONAL FORM")+'<h3>'+esc(form.name)+'</h3><p>'+esc(form.description)+'</p></div></div>';
+    body+='<figure class="jn-specimen"><canvas class="jn-portrait" width="480" height="220" role="img" aria-label="'+esc(form.name)+' in profile"></canvas><figcaption>'+badge(Wildlife.biomes[form.biome])+'<h3>'+esc(form.name)+'</h3><p>'+esc(form.description)+'</p></figcaption></figure>';
     body+='<div class="jn-ledger">'+line("Breed",f.name)+line("Native biome",Wildlife.biomes[form.biome])+line("Breed home",Wildlife.biomes[f.home])+line("Sealer’s inscription",form.code)+line("Temperament",profile.temperament)+line("Growth aptitudes",fields)+line("Lifespan",profile.lifespan+" weeks")+line("GUTS recovery",profile.gutsRate+" / second")+'</div>';
     body+='<h4>Starting Techniques</h4><div class="jn-tech-list">'+profile.loadout.map(id=>'<div>'+moveInfo(id)+'</div>').join("")+'</div>';
     const signature=Wildlife.signatures[f.name];
@@ -259,7 +263,7 @@ window.Journal = (() => {
     const bar='<div class="atlas-tabs">'+btn("atlas-all",fast?"All landings":"✓ All landings")+btn("atlas-ranches",fast?"✓ Ranch docks":"Ranch docks")+'</div>';
     const body='<canvas class="atlas-globe" width="360" height="222" tabindex="0" aria-label="Rotatable Mischara globe and docks"></canvas>'+
       '<div class="atlas-rotate">'+btn("atlas-west","←")+btn("atlas-east","→")+btn("atlas-north","↑")+btn("atlas-south","↓")+'</div>'+
-      hint(tip)+'<p class="atlas-legend">◆ Ship · Gold home · Mint ranch dock · Cream discovered</p>'+bar+'<div class="jn-stock atlas-ports">'+cards+'</div>';
+      hint(tip)+'<p class="atlas-legend">'+(s.trip?.overland?'You · Walking party':'◆ Windlass')+' · Gold home · Mint ranch dock · Cream discovered</p>'+bar+'<div class="jn-stock atlas-ports">'+cards+'</div>';
     present("Mischara atlas","THE WINDLASS · OCEAN CHART",body,[],atSea?close:goBack);
     const choose=id=>{
       if(atSea){
@@ -269,7 +273,7 @@ window.Journal = (() => {
       }else document.querySelector('[data-atlas-dock="'+id+'"]')?.scrollIntoView({block:"nearest"});
     };
     const rotate=Voyage.chart(document.querySelector(".atlas-globe"),{current,home,unlocked:s.landfalls,berths,
-      ship:s.trip?.voyage?.position,privateOpen:s.homestead.cove,onChoose:id=>{if(!fast||berths.includes(id))choose(id);}});
+      ship:s.trip?.voyage?.position,walker:s.trip?.overland?Overland.point(s.trip.overland.x,s.trip.overland.z):null,privateOpen:s.homestead.cove,onChoose:id=>{if(!fast||berths.includes(id))choose(id);}});
     handle("atlas-west",()=>rotate(-20,0));handle("atlas-east",()=>rotate(20,0));
     handle("atlas-north",()=>rotate(0,15));handle("atlas-south",()=>rotate(0,-15));
     handle("atlas-all",()=>atlas("world"));handle("atlas-ranches",()=>atlas("ranches"));
@@ -393,7 +397,7 @@ window.Journal = (() => {
     body+='<label class="jn-select">Scenery detail<select id="jn-quality"><option value="high">Full effects</option><option value="balanced">Balanced</option><option value="low">Reduced effects</option></select></label>';
     const phone=document.documentElement.classList.contains('touch-ui');
     body+=hint(phone?"Tap ground to walk, drag to look, or tap a landmark to visit. Route book lists every destination. In a duel hold distance with one thumb and tap a Technique with the other.":"Walk with WASD or the left stick. Drag to orbit, or use the right stick. In a duel, approach or retreat to line up the four equipped Techniques.");
-    body+=hint('The Mischaran Voyage · RF-0.9.0');
+    body+=hint('The Mischara Remaster · RF-0.10.0');
     if(window.PocketInstall)body+='<section class="jn-pocket"><h4>Home Screen & offline play</h4><p id="pocket-status" role="status"></p><button id="pocket-update" class="jn-btn" hidden>Save &amp; restart into update</button><button id="pocket-check" class="jn-btn">Check for update</button><p id="pocket-guide"></p><button id="pocket-install" class="jn-btn" hidden>Add to Home Screen</button></section>';
     body+='<details class="jn-mapkeys"><summary>Keyboard bindings</summary><div class="jn-keys">'+Object.entries(cfg.bindings||{}).map(([k,v])=>btn("bind-"+k,labels[k]||k,'<kbd>'+esc(v)+'</kbd>')).join("")+'</div></details>';
     body+='<details class="jn-mapkeys"><summary>Gamepad bindings</summary><div class="jn-keys">'+Object.entries(cfg.padBindings||{}).map(([k,v])=>'<label class="jn-select">'+esc(labels[k]||k)+'<select data-pad="'+esc(k)+'">'+padNames.map((name,i)=>'<option value="'+i+'" '+(i===v?"selected":"")+'>'+name+'</option>').join("")+'</select></label>').join("")+'</div></details>';

@@ -1,0 +1,4 @@
+# Offline installation verifies the published bytes against the generated worker.
+*.html text eol=lf
+sw.js text eol=lf
+*.webmanifest text eol=lf

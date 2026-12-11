@@ -1,5 +1,13 @@
 # Release history
 
+## The Mischara Remaster · RF-0.10.0
+
+- Continuous overland walking and riding use the voyage coastline. The ranch trailhead, public beaches and district gates connect to the existing outing, including its origin, LIFE and five-slot pack.
+- Fifteen inland communities have keeper surveys. Sailcloth frames, reed stilt houses, warm kilns and hooded highland lamps distinguish regional settlements. The atlas tracks the walking party and the journal records survey progress.
+- The helm uses ship-relative steering and three saved paces. Seven offshore chart pins moved alongside their beaches. Exact saved moorings migrate with them.
+- Napybara and Snoball share a new continuous silhouette. Charjo and Tidefan Charjo join the Encyclopedia with a dry-bank fan and an estuary keel. Partner calls, illustrated portraits and regional Technique effects share the live creature profiles.
+- Field taps intersect 3D interaction volumes. Labels use their measured screen bounds. Generated releases use consistent line endings for offline asset verification. [Remaster checkpoint](REMASTER.md)
+
 ## The Mischaran Voyage · RF-0.9.0
 
 - The Windlass has a directly steerable 3D helm, a captain at the wheel, a companion with breed-dependent shipboard behavior, and automatic mooring. The globe and ship collision share the new geography at about 48% land and 52% water.

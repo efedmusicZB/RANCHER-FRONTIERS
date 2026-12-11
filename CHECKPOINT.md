@@ -2,6 +2,8 @@
 
 All stages build from the repository root with `node tools/build.mjs`. Each produces `RANCHER_FRONTIERS.html`.
 
+**Current checkpoint — RF-0.10.0.** Play the Amberwilds–Tallowfen route from the [remaster guide](REMASTER.md). Extend geography in `src/overland.js`, streamed scenery in `src/landscape.js` and shared breed anatomy in `src/wildlife-art.js`. Keep the original quest quarters accessible through their gates. Re-run the mobile journey, offline update and land regression tests before the next release.
+
 | Stage | Verified at the time | Next step recorded at that stage |
 | --- | --- | --- |
 | First playable harbor | The bundled game supported adoption, a walkable Ranch, a coastal encounter, return and portable saves. | Finish Kit's rematch and the ferry encounter. |

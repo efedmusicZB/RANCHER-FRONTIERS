@@ -8,7 +8,7 @@
   document.documentElement.classList.toggle('touch-ui',touch);
   TouchTravel.viewport();
   const defaults = {
-    music:.38, effects:.65, sensitivity:1, quality:touch?'balanced':'high',
+    music:.38, effects:.65, sensitivity:1, sailPace:'cruise', quality:touch?'balanced':'high',
     bindings:{interact:'KeyE',journal:'KeyJ',jump:'Space',recenter:'KeyC',approach:'KeyW',retreat:'KeyS',slot1:'Digit1',slot2:'Digit2',slot3:'Digit3',slot4:'Digit4'},
     padBindings:{confirm:0,back:1,menu:9,jump:2,recenter:3,slot1:0,slot2:2,slot3:3,slot4:1}
   };
@@ -22,7 +22,7 @@
   let visitId='',lastTrail='',trailTime=0,resetFinger=()=>{},raf=0,lastPaint=0,graphicsLost=false;
   let lastTime=0, lastHUD=0, jump=false, recenter=false, lookX=0, lookY=0, drag=null, padLast=[];
   const held = new Set();
-  const locations={ranch:'The Windlass',guest:'Guest ranch',...Object.fromEntries(Object.entries(Mischara.docks).map(([id,r])=>[id,r.name]))};
+  const locations={ranch:'The Windlass',guest:'Guest ranch',overland:'Mischara trails',...Object.fromEntries(Object.entries(Mischara.docks).map(([id,r])=>[id,r.name]))};
   const homePages={training:'training',rest:'rest',shop:'shop',archive:'archive'};
   const hints={training:'Pick a weekly drill',rest:'Food, care and bunks',shop:'Supplies and equipment',archive:'Meet the families',shrine:'Inscriptions and partners',map:'Plan an expedition',rival:'Kit and her sparring partner',tournament:'Rank trials and prize purse',crew:'Talk with the crew',return:'Close this expedition',clue:'Follow the sound',boss:'Harbor bell',wild:'Optional encounter'};
   const padNames=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','↑','↓','←','→','Guide'];
@@ -33,7 +33,7 @@
   }
   const exploration=()=>Object.hasOwn(locations,mode);
   const modal=()=>!$('#pane-wrap').hidden;
-  const groundMode=()=>state.trip?.guest?'guest':state.trip?.landing||state.region;
+  const groundMode=()=>state.trip?.overland?'overland':state.trip?.guest?'guest':state.trip?.landing||state.region;
   const flag=k=>Boolean(state?.flags?.[k]);
   function toast(text) {
     clearTimeout(noticeTimer); $('#notice').textContent=text || ''; $('#notice').classList.toggle('visible',!!text);
@@ -47,11 +47,17 @@
   const trailStamp=()=>[state.mon.id,state.region,state.week,state.trip?.id||0,state.trip?groundMode():'home'].join('/')+(!state.trip&&state.homestead.home?'/cove':'');
   function storeTrail(){
     if(!state?.mon||!exploration()||mode!==(state.trip?groundMode():'ranch'))return;
+    if(mode==='overland'){
+      const p=World.position(),key=[p.x,p.z,p.yaw,state.trip.id].join('/');
+      if(lastTrail!==key){syncWalk();save();lastTrail=key;}
+      return;
+    }
     const p=World.position(),text=JSON.stringify({stamp:trailStamp(),x:+p.x.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(3)});
     if(lastTrail===text)return;
     try{localStorage.setItem(trailKey(),text);lastTrail=text;}catch{storageFailure();}
   }
   function readTrail(){
+    if(state.trip?.overland)return state.trip.overland;
     try{
       const p=JSON.parse(localStorage.getItem(trailKey()));
       if(p?.stamp===trailStamp()&&[p.x,p.z,p.yaw].every(Number.isFinite)&&Math.abs(p.x)<=78&&p.z>=-69&&p.z<=42)return p;
@@ -109,13 +115,14 @@
     $('#marks').replaceChildren();
   }
   function renderState() {
-    return {partner:mode==='shrine'?preview:state?.mon,region:state?.region||'coast',cleared:flag('boss'),surveys:state?.surveys,homestead:state?.trip?{...state.homestead,home:mode==='guest'&&state.trip.landing==='cove'}:state?.homestead,projects:state?.projects,atlasSeed:state?.atlasSeed,amber:state?.amber,buttonFriend:state?.buttonFriend,critter:Mischara.critters[state?.activeCritter]?.art,quality:settings.quality,touch,battle:mode==='battle'?Battle.view():null};
+    return {privateOpen:state?.homestead?.cove,partner:mode==='shrine'?preview:state?.mon,region:state?.region||'coast',cleared:flag('boss'),surveys:state?.surveys,homestead:state?.trip?{...state.homestead,home:mode==='guest'&&state.trip.landing==='cove'}:state?.homestead,projects:state?.projects,atlasSeed:state?.atlasSeed,amber:state?.amber,buttonFriend:state?.buttonFriend,critter:Mischara.critters[state?.activeCritter]?.art,quality:settings.quality,touch,battle:mode==='battle'?Battle.view():null};
   }
   function scene(name,where=null){
     hidePanel();clearTimeout(noticeTimer);$('#notice').classList.remove('visible');Title.hide();mode=name;near=null;aimId='';sceneSeconds=0;$('#interaction').replaceChildren();$('#marks').replaceChildren();
     stopTravel();$('#game').dataset.scene=name;
     if(name==='sea')Voyage.show(state,{save,land:dest=>guard(()=>landfall(dest)),atlas:()=>Journal.open('atlas'),
-      menu:pauseExplore,note:toast,quality:()=>settings.quality,hasMail:()=>state.flotsam.includes(state.region),
+      menu:pauseExplore,note:toast,quality:()=>settings.quality,pace:()=>settings.sailPace,
+      setPace:value=>{settings.sailPace=value;applySettings();},beach:()=>{Career.beach(state);openTrail();},hasMail:()=>state.flotsam.includes(state.region),
       salvage:()=>{toast(Career.salvage(state));save();GameAudio.sfx('discovery');}});
     else{Voyage.hide();World.scene(name==='guest'?'ranch':name,renderState());if(where)World.restore(where);}
     GameAudio.scene(name==='sea'?'coast':name==='guest'?'ranch':name);$('#hud').hidden=!exploration();$('#battle-host').hidden=name!=='battle';hud();
@@ -171,6 +178,11 @@
   }
   function objective(){
     if(!state?.mon)return ['Welcome a partner at the Shrine.','shrine'];
+    if(mode==='overland'){
+      const p=World.position(),e=Overland.district(p.x,p.z),stage=state.trailSurveys?.[e.id]||0;
+      return stage===1?['Observe the Wildlife at '+e.data[1]+'.','habitat-'+e.id]:stage===2?['Bring your observation to '+e.data[2]+'.','village-'+e.id]:
+        [stage===3?'Follow the shore or visit another settlement.':'Meet '+e.data[2]+' at '+e.data[0]+'.','village-'+e.id];
+    }
     if(mode==='guest')return ['Visit the grounds or return to the Windlass.','ship'];
     if(Mischara.docks[mode]?.minor)return state.islandJobs.includes(mode)?
       ['Walk to the lookout or continue sailing.','wild']:['Visit '+Mischara.docks[mode].speaker+' by the shore station.','islandVisit'];
@@ -223,6 +235,11 @@
     $('#partner-name').textContent=state.mon?.name || 'Open berth';
     $('#partner-condition').textContent=state.mon?state.mon.form+' · '+(state.trip?state.trip.life+'/'+Career.maxLife(state.mon)+' LIFE':Career.condition(state.mon)):'Visit the Shrine';
     $('#objective span').textContent=objective()[0];
+    if(mode==='overland'){
+      const p=World.position(),e=Overland.district(p.x,p.z),closest=World.stations()[0];
+      $('#place-kind').textContent='MISCHARA · ON THE TRAIL';
+      $('#place').textContent=closest&&Overland.near(closest,p)<10?closest.name:Mischara.ports[e.id].name;
+    }
     $('#world-controls').textContent=device==='touch'?'Tap ground to walk · Drag to look':device==='gamepad'?'Left stick  Walk   ·   Right stick  Look   ·   Confirm  Interact':'WASD  Walk   ·   Drag / ← →  Look   ·   Space  Jump   ·   E  Interact   ·   M  '+(home&&!state.roaming?'Ranch desk':'Route book');
   }
   function visit(site){
@@ -329,7 +346,9 @@
     const points=World.stations().filter(p=>!p.secret), target=objective()[1];
     const cards=points.map(p=>'<button class="route-card" data-route="'+esc(p.id)+'"><b>'+(p.id===target?'◇ ':'')+esc(p.name)+'</b><small>'+esc(hints[p.id]||(p.id==='scout'?'Read the signal and take a dispatch':p.id.startsWith('post')?'Outer trail beacon':'Visit station'))+'</small></button>').join('');
     const routeHint=device==='touch'?'Tap a place to walk there and visit. Tap other ground to change course.':'Select a place to walk there with your partner. Move manually to leave the path.';
-    panel({eyebrow:locations[mode]+' · wayfinding',title:'Route book',wide:true,body:'<p>'+esc(objective()[0])+' '+routeHint+'</p><div class="route-list">'+cards+'</div>',actions:[A('Back to the trail',close),...(mode==='ranch'?[A('Return to raising',endRoam,'No week cost')]:[]),...(state.trip?[A('Signal for pickup',pickup,'Finish outing · 1 week')]:[])]});
+    const landActions=mode==='overland'?[A('Study the globe',()=>Journal.open('atlas')),
+      ...(Overland.shore(Overland.point(World.position().x,World.position().z),false,2.5)?[A('Board the Windlass here',()=>{syncWalk();Career.launch(state);save();scene('sea');},'Coastal tender · Same expedition')]:[])]:[];
+    panel({eyebrow:locations[mode]+' · wayfinding',title:'Route book',wide:true,body:'<p>'+esc(objective()[0])+' '+routeHint+'</p><div class="route-list">'+cards+'</div>',actions:[A('Back to the trail',close),...landActions,...(mode==='ranch'?[A('Return to raising',endRoam,'No week cost')]:[]),...(state.trip?[A('Signal for pickup',pickup,'Finish outing · 1 week')]:[])]});
     document.querySelectorAll('[data-route]').forEach(el=>el.onclick=()=>{const id=el.dataset.route;close();aimId=id;
       const site=points.find(p=>p.id===id);
       if(device==='touch')visit(site);else {World.guide(id);toast('Walking to '+site.name);}
@@ -441,11 +460,49 @@
   }
   function landfall(dest){
     const fresh=Career.land(state,dest);save();scene(dest);GameAudio.sfx('discovery');
-    const arrival=passages[dest]||(dest==='forest'?'Tall alder crowns close over the water. Pip listens for the reeds.':
-      dest==='coast'?'A bell calls the ferry home.':'The harbor keeper raises a flag and waves you toward the footpath.');
+    const district=Overland.districts[Mischara.docks[dest].region];
+    const arrival=passages[dest]||Mischara.docks[dest].clue||(dest==='forest'?'Tall alder crowns close over the water. Pip listens for the reeds.':
+      dest==='coast'?'A bell calls the ferry home.':'A trail board points inland to '+district[0]+'. '+district[2]+' has marked a Wildlife crossing.');
     panel({eyebrow:'Windlass · '+locations[dest],title:(fresh?'Discovered ':'Landfall at ')+locations[dest],
       body:'<p>'+esc(arrival)+'</p><p>'+esc(state.mon.name)+' is first down the plank.</p>',
-      actions:[A('Step ashore',close),...(Career.canBerth(state,dest)?[A('Visit the regional ranch',visitRegionalRanch,'Keep expedition active')]:[]),...(dest==='forest'&&flag('boss')&&!state.homestead.letter?[A('Read the letter with Kit',letter)]:[])]});
+      actions:[A('Walk inland',startWalk,district[0]+' · World trail'),A('Step ashore',close,'Visit the harbor district'),...(Career.canBerth(state,dest)?[A('Visit the regional ranch',visitRegionalRanch,'Keep expedition active')]:[]),...(dest==='forest'&&flag('boss')&&!state.homestead.letter?[A('Read the letter with Kit',letter)]:[])]});
+  }
+  function syncWalk(){
+    if(mode!=='overland'||!state.trip?.overland)return;
+    const {x,z,yaw}=World.position();Object.assign(state.trip.overland,{x:Overland.wrap(x),z,yaw});
+  }
+  function openTrail(){save();scene('overland',state.trip.overland);}
+  function startWalk(){
+    if(mode==='ranch'&&!state.trip){
+      const count=Math.min(Career.packSlots,state.inventory.salve);
+      const options=Array.from({length:count+1},(_,i)=>'<option value="'+i+'">'+i+'</option>').join('');
+      panel({title:'Set out on foot?',eyebrow:Mischara.ports[state.region].name+' · Trailhead',
+        body:'<p>The coastal path meets the inland road. Signal for the Windlass from any beach.</p><label class="jn-select">Pack Potions<select id="trail-potions">'+options+'</select></label>',
+        actions:[A('Take the landward trail',()=>{
+          Career.beginTrip(state,state.region,state.homestead.home,Number($('#trail-potions').value));
+          Career.startWalk(state);openTrail();
+        },'Finish the expedition for one week'),A('Stay at the ranch',close)]});
+      $('#trail-potions').value=String(count);return;
+    }
+    if(mode==='guest')state.trip.guest=false;
+    Career.startWalk(state);openTrail();
+  }
+  function trailSite(site){
+    syncWalk();
+    const {port,kind}=site,e=Overland.entry(port);
+    if(kind==='gate'){
+      return panel({title:site.name,eyebrow:'District gate',body:'<p>The harbor path leads to the gangway and the local quarter.</p>',
+        actions:[A('Enter '+site.name,()=>{Career.enterDistrict(state,port);save();scene(port);}),A('Stay on the trail',close)]});
+    }
+    const [village,habitat,keeper,clue,result]=e.data,phase=state.trailSurveys?.[port]||0;
+    const ready=phase<3&&kind===(phase===1?'habitat':'village');
+    const copy=phase===3?result:kind==='village'?phase===2?'The keeper unfolds the map and waits for your observation.':keeper+' points out '+habitat+' on a hand-painted board. '+clue:
+      phase===1?state.mon.name+' goes still beside you. '+clue:'There are fresh tracks here. Ask '+keeper+' at '+village+' about them.';
+    panel({eyebrow:village+' · '+(kind==='habitat'?'Wildlife survey':keeper),title:site.name,body:'<p>'+esc(copy)+'</p>',
+      actions:[...(ready?[A(['Take the survey','Record the observation','Mark the keeper’s map'][phase],()=>{
+        Career.surveyTrail(state,port,kind);save();GameAudio.sfx('discovery');
+        story(site.name,keeper,[clue,'The observation is in your Field Journal. Return to '+village+'.',result+' The keeper pays eight coins.'][phase]);
+      })]:[]),A('Back to the trail',close)]});
   }
   function visitRegionalRanch(){
     Career.visitRanch(state);save();scene('guest');
@@ -510,7 +567,7 @@
     const reply=()=>{const f=[...Career.families,...Career.legacyFamilies].find(f=>f.name===m.family);story('A word between friends',name,
       (m.fatigue>=55?name+' leans close and shuts both eyes while you speak. A quiet week sounds good.':(f?.description||name+' turns toward you.')+' At the sound of its name, it comes back to your side.')+(state.trip?' The landing is still behind you.':''));};
     panel({eyebrow:'Trail companions · '+m.temperament,title:name,body:'<p>'+esc(m.form+' · '+condition)+'</p>',actions:[
-      A('Pet '+name,()=>{close();World.pet();GameAudio.sfx('menu');toast(name+' '+pet);}),
+      A('Pet '+name,()=>{close();World.pet();GameAudio.call(m);toast(name+' '+pet);}),
       A('Talk to '+name,reply),
       ...(World.canRide()?[A(World.mounted()?'Dismount':'Ride together',()=>{close();toast(World.toggleRide()?'You settle onto '+name+'’s back.':'You slide down beside '+name+'.');})]:[]),
       ...(nearby?[A('Investigate nearby',()=>{close();World.investigate(nearby);aimId=nearby.id;toast(name+' noses toward '+nearby.name+'. Follow along and interact there.');},nearby.name)]:[]),
@@ -654,6 +711,12 @@
     if(!exploration()||modal())return;
     if(id==='companion')return companion();
     if(!id)return toast('Move beside your partner or a landmark to interact.');
+    if(id==='trailhead')return startWalk();
+    if(mode==='overland'){
+      const site=World.stations().find(s=>s.id===id);
+      if(site&&Overland.near(site,World.position())<2.1)return trailSite(site);
+      return;
+    }
     if(id==='ship')return map();
     if(id==='islandVisit')return islandVisit();
     if(id==='wild'&&Mischara.docks[mode]?.minor)return islandWildlife();
@@ -811,7 +874,7 @@
     const k=settings.bindings;
     if(mode==='battle'){for(let i=0;i<4;i++)if(e.code===k['slot'+(i+1)])Battle.attack(i);return;}
     if(mode==='sea'){
-      if(e.code===k.interact&&Voyage.closest())guard(()=>landfall(Voyage.closest().id));
+      if(e.code===k.interact)guard(Voyage.disembark);
       if(e.code===k.journal)Journal.open('journal');
       if(e.code==='KeyM')Journal.open('atlas');
       return;
@@ -865,7 +928,7 @@
     }else if(mode==='sea'){
       if(edge(map.back)||edge(map.menu))pauseExplore();
       else if(edge(5))Journal.open('atlas');
-      else if(edge(map.confirm)&&Voyage.closest())guard(()=>landfall(Voyage.closest().id));
+      else if(edge(map.confirm))guard(Voyage.disembark);
     }else if(exploration()){
       if(edge(map.confirm))guard(()=>interact());if(edge(map.back))pauseExplore();if(edge(map.menu))Journal.open('journal');
       if(edge(map.jump))jump=true;if(edge(map.recenter))recenter=true;if(edge(5))routeBook();
@@ -878,8 +941,7 @@
     const chosen=[];const goal=objective()[1];
     const list=World.markers().sort((a,b)=>(b.id===goal)-(a.id===goal)||a.distance-b.distance);
     for(const p of list){
-      if(chosen.length>=(touch?3:4)||chosen.some(q=>Math.abs(p.x-q.x)<110&&Math.abs(p.y-q.y)<(touch?46:22)))continue;
-      chosen.push(p);
+      if(chosen.length>=(touch?3:4))break;
       let mark=marks.querySelector('[data-site="'+p.id+'"]');
       if(!mark||mark.tagName!==(touch?'BUTTON':'SPAN')){
         mark?.remove();mark=document.createElement(touch?'button':'span');mark.className='marker';mark.dataset.site=p.id;
@@ -888,8 +950,12 @@
       }
       const label=(p.id===goal?'◇ ':'')+p.name;
       if(mark.firstChild.textContent!==label)mark.firstChild.textContent=label;
-      const left=touch?Math.max(57,Math.min(marks.clientWidth-57,p.x)):p.x;
+      mark.hidden=false;
+      const width=mark.offsetWidth,half=width*.5,left=Math.max(half+4,Math.min(marks.clientWidth-half-4,p.x));
       mark.style.left=left+'px';mark.style.top=p.y+'px';
+      const rect=mark.getBoundingClientRect();
+      if(chosen.some(q=>rect.left<q.rect.right+5&&rect.right+5>q.rect.left&&rect.top<q.rect.bottom+3&&rect.bottom+3>q.rect.top)){mark.remove();continue;}
+      chosen.push({id:p.id,rect});
     }
     for(const el of [...marks.children])if(!chosen.some(p=>p.id===el.dataset.site))el.remove();
     const item=World.near(),box=$('#interaction');
@@ -919,11 +985,12 @@
     }
     const x=pressed('KeyD')-pressed('KeyA')+pad.x,z=pressed('KeyW','ArrowUp')-pressed('KeyS','ArrowDown')+pad.z;
     const input=on?{x,z,sprint:pressed('ShiftLeft','ShiftRight'),jump,recenter,lookX:(lookX+dt*1.9*(pressed('ArrowLeft')-pressed('ArrowRight'))+pad.rx)*settings.sensitivity,lookY:(lookY+pad.ry)*settings.sensitivity}:{};
-    const frozen=mode==='battle'&&!on&&size===lastViewport;
+    const frozen=(mode==='battle'||mode==='overland')&&!on&&size===lastViewport;
     if(!frozen)World.tick(mode==='battle'&&!on?0:dt,input,renderState());
     lastViewport=size;
     if(mode==='battle')Battle.paintStage();sceneSeconds+=dt;lookX=lookY=0;jump=recenter=false;
     if(exploration()&&on){
+      if(mode==='overland')syncWalk();
       if(x||z)visitId='';
       const target=World.destination(),pin=$('#trail-pin');
       const point=touch&&target?World.floorPoint(target.x,target.z):null;
@@ -936,7 +1003,7 @@
       if(time-trailTime>4500){storeTrail();trailTime=time;}
       if(time-lastHUD>140){
         updateMarkers();
-        const sig=[mode,state.week,state.coins,state.mon?.id,state.mon?.form,objective()[0],device].join('/');
+        const sig=[mode,state.week,state.coins,state.mon?.id,state.mon?.form,objective()[0],device,mode==='overland'?World.stations()[0]?.id:''].join('/');
         if(sig!==hudSignature){hud();hudSignature=sig;}lastHUD=time;
       }
     }

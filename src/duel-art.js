@@ -179,7 +179,7 @@
   function cast(m,b,f,s,t,sign,detail){
     const other=f===b.player?b.enemy:b.player;
     const utility=s.style==='utility',flare=s.id==='flare';
-    const pal=s.id==='drain'?dusk:s.id==='dart'?mint:flare?sun:surf;
+    const pal=f.profile.family==='Charjo'?(f.profile.coat==='estuary'?mint:sun):f.profile.coat==='snow'?surf:s.id==='drain'?dusk:s.id==='dart'?mint:flare?sun:surf;
     const from=f.distance+.5*sign,to=other.distance-.24*sign;
     const flight=clamp((t-.26)/.74), yAt=u=>1.16+Math.sin(Math.PI*u)*(flare?1.02:utility?.04:.16);
     if(t<.39){
@@ -316,7 +316,13 @@
           for(let j=0;j<(detail?7:4);j++){
             const a=j*TAU/7+t*2,rad=.68+bank*.42;
             const x=p.x+Math.cos(a)*rad,z=Math.sin(a)*rad;
-            m.blob(x,.18+bank*(.32+j%3*.24),z,.10+bank*.10,.14+bank*.15,.12,snow?'#c6e9f6':j%2?'#ecbd70':'#ad6b42',6,3);
+            const y=.18+bank*(.32+j%3*.24);
+            if(snow)diamond(m,x,y,z,.08,.24+bank*.14,.05,.085,'#91c4d0','#f6f5db');
+            else{
+              const dx=Math.cos(a)*.22,dz=Math.sin(a)*.22;
+              m.tri([x-dx,y-.12,z-dz],[x+dz*.54,y+.035,z-dx*.54],[x+dx,y+.16,z+dz],j%2?'#df9052':'#ab6142');
+              m.tri([x-dx,y-.12,z-dz],[x+dx,y+.16,z+dz],[x-dz*.54,y+.02,z+dx*.54],'#edbd6d');
+            }
           }
         }
         if(s.id==='starfall'){

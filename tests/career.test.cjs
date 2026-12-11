@@ -43,7 +43,7 @@ test('every original breed and regional form can be summoned, drawn, trained, fi
     assert(bout.enemy.hp<bout.enemy.hpMax,'Legal hit in wild bout: '+form.name);
     Career.endTrip(s);assert.equal(s.mon.id,m.id);roundTrip(s);
   }
-  assert.equal(Career.families.length,25);assert.equal(codes.size,37);assert.equal(meshes.size,codes.size);
+  assert.equal(Career.families.length,26);assert.equal(codes.size,39);assert.equal(meshes.size,codes.size);
 });
 test('ten-character normalization is stable, newborns are reproducible, duplicate adoptions are independent',()=>{
   assert.deepEqual(Career.generate(' stevEStone '),Career.generate('STEVESTONE'));

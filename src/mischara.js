@@ -62,6 +62,14 @@ const Mischara=(()=>{
   };
   Object.entries(minor).forEach(([id,dock])=>{docks[id]={...dock,minor:true};});
   docks.cove={name:'Stillwater Beach',mark:'SB',chart:[15,-29,200],region:'basin',land:'Uncharted inlet',private:true};
+  // Bring offshore chart pins alongside their nearest playable beach. Remember exact
+  // old berths so a crew saved at the gangway still loads beside that gangway.
+  const coastalFixes={basin:[36.72,-7.37],market:[17.10,27.01],steppe:[-167.08,-13.66],
+    basalt:[-111.94,-30.47],lantern:[-47.43,33.71],reedhaven:[-15.89,-23.32],cove:[19.36,-43.56]};
+  for(const [id,fix] of Object.entries(coastalFixes)){
+    const dock=docks[id];dock.previousChart=dock.chart;dock.chart=[...fix,dock.chart[2]];
+    if(ports[id])ports[id].chart=dock.chart;
+  }
   const circuit=['coast','forest','amber','basin','ridge','market','mire','chalk','orchard','mangrove','dunes','steppe','moor','basalt','aurora'];
   const crossings=[['coast','forest'],['forest','amber'],['forest','basin'],['basin','ridge'],['ridge','market']];
   const critters={

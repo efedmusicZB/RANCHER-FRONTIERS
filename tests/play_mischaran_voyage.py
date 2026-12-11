@@ -52,13 +52,15 @@ def play(page):
     tap(page, "^Return to helm")
     before = state(page)["trip"]["voyage"]["position"]
     cdp = page.context.new_cdp_session(page)
-    bounds = page.get_by_role("button", name="Steer east").bounding_box()
+    bounds = page.get_by_role("button", name="Turn to starboard").bounding_box()
     cdp.send("Input.dispatchTouchEvent", {"type":"touchStart","touchPoints":[
         {"x":bounds["x"]+22,"y":bounds["y"]+22}]})
     page.wait_for_timeout(700)
     cdp.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
     after = state(page)["trip"]["voyage"]["position"]
-    assert page.evaluate("([a,b])=>Planet.distance(a,b)", [before, after]) > .035
+    assert state(page)["trip"]["voyage"]["heading"] > .15
+    assert page.evaluate("([a,b])=>Planet.distance(a,b)", [before, after]) > .001
+    page.locator("#sea-pace").select_option("passage")
     page.screenshot(path=EVIDENCE/"voyage-helm.png", scale="css")
     tap(page, "^Globe$")
     globe = page.locator(".atlas-globe")

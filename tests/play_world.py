@@ -49,13 +49,15 @@ def play(page):
     tap(page,"^Cast off")
     before=state(page)["trip"]["voyage"]["position"]
     cdp=page.context.new_cdp_session(page)
-    bounds=page.get_by_role("button",name="Steer east").bounding_box()
+    bounds=page.get_by_role("button",name="Turn to starboard").bounding_box()
     cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[
         {"x":bounds["x"]+22,"y":bounds["y"]+22}]})
     page.wait_for_timeout(460)
     cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
     after=state(page)["trip"]["voyage"]["position"]
-    assert page.evaluate("([a,b])=>Planet.distance(a,b)",[before,after])>.035
+    assert state(page)["trip"]["voyage"]["heading"]>.15
+    assert page.evaluate("([a,b])=>Planet.distance(a,b)",[before,after])>.001
+    page.locator("#sea-pace").select_option("passage")
     tap(page,"^Globe$")
     picture=page.locator(".atlas-globe").evaluate("e=>e.toDataURL()")
     page.locator('[data-j="atlas-east"]').tap()
@@ -76,6 +78,7 @@ def play(page):
         else{times.sort((a,b)=>a-b);resolve({median:times[50],p95:times[94]});}}
       requestAnimationFrame(sample);
     })""")
+    expect(page.locator("#sea-course-state")).to_have_text("Moored at Aurora Shelf",timeout=100000)
     land(page,"Aurora Shelf")
     assert page.evaluate("App.mode")=="aurora"
     assert not state(page)["flags"]["boss"]

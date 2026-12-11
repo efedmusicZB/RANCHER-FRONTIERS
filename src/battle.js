@@ -152,6 +152,7 @@
     }else {
       startShot(s,actor);
       sound(s,castSounds[move.id]||(move.style==='contact'?'swing':move.style==='guard'?'focus':'cast'));
+      if(s.audio)globalThis.GameAudio?.call?.(actor.profile,'attack');
     }
     return true;
   }

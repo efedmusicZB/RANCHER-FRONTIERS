@@ -32,10 +32,12 @@ const Wildlife=(()=>{
     ['Canopycoil','CANOPYCO01','forest','disruptor','snake','hood','548066','e4bd6d','A branch-dwelling serpent that opens its little hood when its balance is threatened.'],
     ['Lanternseal','LANTSEAL01','coast','disruptor','seal','whisker','74858d','d6bb81','A pale chin catches the light when it swims beside a boat below the surface.'],
     ['Glassjack','GLASSJACK1','basin','skirmisher','hare','sail','a78f72','ecc98c','Tall ears shed heat among the slag heaps. Clear veins show through in the sun.'],
-    ['Flagtail','FLAGTAIL01','market','skirmisher','fox','flag','707e89','dfaa76','A small dock fox that holds its tail upright as it weaves between boots.']
+    ['Flagtail','FLAGTAIL01','market','skirmisher','fox','flag','707e89','dfaa76','A small dock fox that holds its tail upright as it weaves between boots.'],
+    ['Charjo','CHARJO0001','basin','skirmisher','newt','mantle','ad5845','efbe65','A spring-bank newt. Its two ochre throat fans open to the warmth rising between firing tiles.']
   ];
   // Regional forms retain their breed's anatomy and play style.
   const adaptations={
+    Charjo:[['Tidefan Charjo','TIDEFAN001','mangrove','497f7a','eeab7a','Broad fin webs and a deep tail keel carry this estuary form between the mangrove roots.','estuary']],
     Napybara:[['Snoball','SNOBALL001','ridge','cbdce4','deeaf2','A dense, frost-pale winter coat rounds off the same stubby ears, broad nose and short feet.','snow']],
     Brindleap:[['Driftleap','DRIFTLEAP1','ridge','a6bbc5','f4ece1','Long snowshoe toes spread its weight across fresh powder.','snow'],
       ['Chalkbounce','CHALKBNCE1','chalk','b2a58a','e8dfc9','Short pale fur hides the leaping ears among chalk banks.']],

@@ -207,5 +207,16 @@ window.GameAudio = (() => {
     if(scheduler){clearInterval(scheduler);scheduler=null;}
     if(context?.state==='running')context.suspend().catch(()=>{});
   }
-  return {unlock,scene,sfx,volume,suspend};
+  function call(profile,intent='greet'){
+    if(!context||context.state!=='running'||!profile?.body)return;
+    const motif=profile.family==='Charjo'?[440,660,480]:profile.coat==='snow'?[235,320]:
+      profile.family==='Napybara'?[179,238,187]:['owl','bird','moth'].includes(profile.body)?[860,1080,780]:[360,490];
+    const t=context.currentTime,strong=intent==='attack',step=strong?.058:.106;
+    motif.forEach((hz,i)=>{
+      const pitch=hz*(strong?.84:1);
+      tone(effectsBus,t+i*step,pitch,step*1.7,'sine',strong?.24:.20,pitch*(i===0?1.23:.78),.018);
+      tone(roomSend,t+i*step,pitch*2.02,step*1.3,'triangle',.065,pitch*1.67,.015);
+    });
+  }
+  return {unlock,scene,sfx,volume,suspend,call};
 })();

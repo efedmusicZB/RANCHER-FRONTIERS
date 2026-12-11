@@ -1,0 +1,25 @@
+{
+  "arrival": "Amberwilds",
+  "walked_to": "Tallowfen",
+  "survey": "Copperleaf Fold",
+  "saved_on_trail": true,
+  "week_after_return": 2,
+  "performance": {
+    "raf_samples": 1751,
+    "raf_median_ms": 4.2,
+    "raf_p95_ms": 12.5,
+    "render_samples": 288,
+    "render_cpu_median_ms": 0.2,
+    "render_cpu_p95_ms": 1.2,
+    "max_cached": 31,
+    "max_built": 2,
+    "max_triangles": 40773
+  },
+  "browser": "158.0.4370.61",
+  "viewport": {
+    "width": 390,
+    "height": 664
+  },
+  "environment": "Windows headless Chromium phone emulation, ANGLE SwiftShader",
+  "sha256": "d2ce177cf95f4207dbf58dd2d81cfb832fc42211cb571615e3f0d220a637d0a6"
+}

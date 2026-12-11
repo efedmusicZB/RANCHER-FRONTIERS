@@ -4,6 +4,10 @@
 
 **[Play on GitHub Pages](https://efedmusiczb.github.io/RANCHER-FRONTIERS/)** · [Design and roadmap](DESIGN.md) · [Release history](CHANGELOG.md)
 
+## The Mischara Remaster · RF-0.10.0
+
+Walk out of the Ranch through the **Landward trailhead**, or choose **Walk inland** when the Windlass docks. Follow the trail from Amberwilds to Copperleaf Fold. Miri needs help locating a Napybara sleeping bank. From there you can walk across the same landmass to Tallowfen, visit its harbor and sail home with your expedition still intact. [Player guide and verification](REMASTER.md)
+
 ## The Mischaran Voyage · RF-0.9.0
 
 Take the Windlass helm, turn the globe to pick a shore, or sail by hand. Fifteen biome harbors and four smaller public landings are open from the first adventure. Earn ranch docks for fast travel while keeping your voyage LIFE and supplies. [Voyage guide, phone checklist and test results](VOYAGE.md)

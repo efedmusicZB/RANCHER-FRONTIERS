@@ -25,4 +25,6 @@ The designer has played the earlier Pages build on iPhone. Each subsequent relea
 
 ## Release workflow
 
+RF-0.10.0 uses the voyage sphere as the authority for overland collision. The walking renderer unwraps longitude around the player and streams local terrain. Existing quest districts retain their authored interiors and state machines behind geographically placed gates. A keeper survey has three physical steps and a single completion reward. Additions to the land chart, the settlement names and Charjo's visual design are Pocket Pals proposals. See [remaster design and limits](REMASTER.md).
+
 Build with `node tools/build.mjs`. Run `node --test tests/*.test.cjs` and the affected UI journeys in `tests/`. Root index.html, sw.js, manifest and icons are generated together. The mobile folder mirrors them for packaging. The separate RANCHER_FRONTIERS.html runs offline from disk. Publish a tested commit to main using a fast-forward push. Check Pages build status and compare served bytes or version to that commit. Record any verification blocked by network policy.

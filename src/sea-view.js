@@ -4,7 +4,7 @@ const SeaView=(()=>{
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const mix=(a,b,t)=>a+(b-a)*t;
   let gl,program,canvas,uniform,attributes,hull,sea,packet,wake,dockMesh,mailFloat,hat,crew=[],mon=new Map(),coast=new Map(),metrics={};
-  let ready=false,frame=0;
+  let ready=false,frame=0,sky;
   const vertex=`
     attribute vec3 aPos,aNormal,aColor;
     uniform mat4 uCamera;
@@ -13,6 +13,9 @@ const SeaView=(()=>{
     uniform float uYaw,uRoll;
     varying vec3 vColor,vPosition,vNormal;
     void main(){
+      if(uMode==3.0){
+        vPosition=aPos;vColor=aColor;vNormal=aNormal;gl_Position=vec4(aPos.xy,.9999,1.0);return;
+      }
       vec3 p=aPos*uScale,n=aNormal;
       if(uMode==1.0){
         p=vec3(dot(p,uRight),dot(p,uUp)-68.0,dot(p,uForward));
@@ -32,6 +35,13 @@ const SeaView=(()=>{
     uniform vec3 uFog;
     varying vec3 vColor,vPosition,vNormal;
     void main(){
+      if(uMode==3.0){
+        vec2 uv=vPosition.xy;
+        vec3 sky=mix(uFog,vec3(.25,.57,.71),smoothstep(.05,.92,uv.y));
+        float cloud=sin(uv.x*5.2+uv.y*8.0+uTime*.015)+.53*cos(uv.x*12.0-uv.y*20.0);
+        sky=mix(sky,vec3(.92,.92,.82),smoothstep(.93,1.19,cloud)*smoothstep(.25,.85,uv.y)*.65);
+        gl_FragColor=vec4(sky,1.0);return;
+      }
       vec3 n=normalize(vNormal);
       float light=.73+.3*max(0.0,dot(n,normalize(vec3(-.5,.8,.45))));
       vec3 col=vColor*light;
@@ -39,7 +49,8 @@ const SeaView=(()=>{
         vec2 uv=vPosition.xz;
         float chop=sin(uv.y*1.3+sin(uv.x*.73)+uFlow*1.7)+.6*cos(uv.x*2.0+uv.y*.53+uTime*1.8);
         float foam=smoothstep(1.36,1.60,chop)*.18;
-        col=mix(vec3(.10,.44,.52),vec3(.29,.68,.69),.48+chop*.15)+foam;
+        float reflection=smoothstep(.72,1.60,chop)*smoothstep(6.0,30.0,uv.y)*(.5+.5*cos(uv.x*.24));
+        col=mix(vec3(.085,.36,.46),vec3(.26,.67,.67),.5+chop*.17)+vec3(.18,.14,.075)*reflection+foam*.65;
       }
       float fog=smoothstep(17.0,49.0,length(vec3(vPosition.x,vPosition.y,vPosition.z+4.0)));
       gl_FragColor=vec4(mix(col,uFog,fog*.93),1.0);
@@ -123,6 +134,7 @@ const SeaView=(()=>{
       attributes.forEach(i=>gl.enableVertexAttribArray(i));
       const mesh=draw=>{const m=new World.Mesh();draw(m);return upload(m);};
       hull=mesh(m=>boatMesh(m));packet=mesh(m=>boatMesh(m,true));
+      sky=mesh(m=>m.tri([-1,-1,0],[3,-1,0],[-1,3,0],'#ffffff'));
       hat=mesh(m=>{m.tube(0,0,0,.24,.22,.05,'#17303d',9);m.tube(0,.04,0,.20,.16,.117,'#243f53',9);m.box(0,.064,.174,.12,.039,.031,'#f4be67');});
       crew=Array.from({length:7},(_,i)=>mesh(m=>Models.person(m,0,0,0,0,.79,'#2b5769',i,
         i<5,false,i<5?null:{frame:i===6?7:5})));
@@ -172,7 +184,7 @@ const SeaView=(()=>{
       if(elev<-.26||Math.max(a.alt,b.alt,c.alt)<=0)return;
       const tone=elev<1.55?'#d6be88':elev>11?'#677c6f':Math.abs(a.lat)>49?'#a5b7a1':
         a.lat< -15?'#a69b68':elev>6?'#778965':'#879c72';
-      mesh.tri(a.p,b.p,c.p,tone);
+      mesh.tri(a.p,c.p,b.p,tone);
     }
     for(let j=0;j<res;j++)for(let i=0;i<res;i++){
       const n=j*(res+1)+i;
@@ -250,7 +262,7 @@ const SeaView=(()=>{
       dw=Math.round(w*resolution),dh=Math.round(h*resolution);
     if(canvas.width!==dw||canvas.height!==dh){canvas.width=dw;canvas.height=dh;}
     const {east,north}=Planet.basis(position);
-    const right=east.map((x,i)=>x*Math.cos(heading)-north[i]*Math.sin(heading)),
+    const right=east.map((x,i)=>-x*Math.cos(heading)+north[i]*Math.sin(heading)),
       forward=east.map((x,i)=>x*Math.sin(heading)+north[i]*Math.cos(heading));
     const fog=position[1]>.55?[.67,.79,.84]:[.59,.79,.82],bob=.078*Math.sin(time*2.7),roll=.044*Math.sin(time*1.7);
     gl.viewport(0,0,dw,dh);gl.clearColor(...fog,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -258,11 +270,13 @@ const SeaView=(()=>{
     gl.uniform3fv(uniform.uFog,fog);gl.uniform3fv(uniform.uUp,position);
     gl.uniform3fv(uniform.uRight,right);gl.uniform3fv(uniform.uForward,forward);
     gl.uniform1f(uniform.uTime,time);gl.uniform1f(uniform.uFlow,flow);
-    bind(sea,2);
+    gl.depthMask(false);bind(sky,3);gl.depthMask(true);bind(sea,2);
     tiles(position,right,forward,quality==='high');
     if(port){
       const x=dot(port.position,right)*radius,z=dot(port.position,forward)*radius;
-      bind(dockMesh,0,[x+(Math.abs(x)<1.65?-2:0),0,z+2.8],-.9);
+      const gate=Overland.entry(port.id).gate,land=Overland.point(gate.x,gate.z);
+      const dx=dot(land,right)*radius-x,dz=dot(land,forward)*radius-z,angle=Math.atan2(dx,dz);
+      bind(dockMesh,0,[x+Math.cos(angle)*1.45,-.10,z-Math.sin(angle)*1.45],angle,0,[.84,1,Math.max(.8,Math.hypot(dx,dz)/2)]);
     }
     for(const other of visitors){
       const x=dot(other.position,right)*radius,z=dot(other.position,forward)*radius;
@@ -272,9 +286,9 @@ const SeaView=(()=>{
       const x=dot(flotsam,right)*radius,z=dot(flotsam,forward)*radius;
       if(Math.hypot(x,z)<23&&z>-5)bind(mailFloat,0,[x,bob, z],time*.3,roll);
     }
-    if(speed>.05)bind(wake,0);
+    if(Math.abs(speed)>.012)bind(wake,0);
     bind(hull,0,[0,bob,0],0,roll);
-    const boarding=Math.min(1,time/1.8),captainZ=mix(-1.79,-1.24,boarding),idx=boarding<1?Math.floor(time*9)%5:speed>.09?6:5;
+    const boarding=Math.min(1,time/1.8),captainZ=mix(-1.79,-1.24,boarding),idx=boarding<1?Math.floor(time*9)%5:Math.abs(speed)>.012?6:5;
     bind(crew[idx],0,[0,.51+bob,captainZ],0,roll);
     if(boarding>.18)bind(hat,0,[0,.51+bob+mix(.88,1.86,Math.max(0,(boarding-.18)/.82))*.79,captainZ],0,roll,[.79,.79,.79]);
     const mate=partnerMotion(partner,time),dozing=mate.mode==='dozing on deck';

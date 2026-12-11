@@ -126,8 +126,10 @@ const Planet=(()=>{
   const tw=720,th=360;let texture;
   function bake(){
   texture=new Uint32Array(tw*th);
+  const relief=new Float32Array(tw*th);
+  for(let y=0;y<th;y++)for(let x=0;x<tw;x++)relief[x+y*tw]=height((x+.5)/2-180,(y+.5)/2-90);
   for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
-    const lat=(y+.5)/2-90,lon=(x+.5)/2-180,elevation=height(lon,lat);
+    const lat=(y+.5)/2-90,lon=(x+.5)/2-180,elevation=relief[x+y*tw];
     const bands=Math.sin((lon*17+lat*7)*d)+Math.cos((lat*21-lon*8)*d);
     const grid=x%60===0||y%60===0?1:0;
     let c;
@@ -137,7 +139,9 @@ const Planet=(()=>{
     else if(lat<-26)c=[167,143,90];
     else if(lat>36)c=[115,150,123];
     else c=Math.cos(lon*d*3)>.15?[138,162,94]:[100,156,115];
-    const channels=c.map(v=>clamp(Math.round(v+bands*4+grid*9),0,255));
+    const slope=relief[(x+1)%tw+y*tw]-relief[x+Math.max(0,y-1)*tw];
+    const contour=elevation>2&&elevation%4<.28?-6:0;
+    const channels=c.map(v=>clamp(Math.round(v+bands*3+grid*6+(elevation>0?clamp(slope*15,-15,15)+contour:0)),0,255));
     texture[x+y*tw]=(channels[0]<<16)|(channels[1]<<8)|channels[2];
   }
   }
@@ -159,7 +163,7 @@ const Planet=(()=>{
     const data=frame.image.data,rays=frame.rays;
     for(let i=0,j=0;i<rays.length;i+=3,j+=4){
       const u=rays[i],v=rays[i+1],n=rays[i+2];
-      if(Number.isNaN(n)){data[j]=22;data[j+1]=53;data[j+2]=66;data[j+3]=255;continue;}
+      if(Number.isNaN(n)){const glow=Math.max(0,1-(u*u+v*v-1)*5);data[j]=15+glow*38;data[j+1]=42+glow*65;data[j+2]=56+glow*68;data[j+3]=255;continue;}
       const x=u*east[0]+v*north[0]+n*center[0],y=u*east[1]+v*north[1]+n*center[1],z=u*east[2]+v*north[2]+n*center[2];
       const lon=Math.atan2(z,x)/d,lat=Math.asin(clamp(y,-1,1))/d;
       const tx=clamp(Math.floor((lon+180)*2),0,tw-1),ty=clamp(Math.floor((lat+90)*2),0,th-1);

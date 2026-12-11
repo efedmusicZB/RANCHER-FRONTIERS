@@ -94,6 +94,13 @@ window.World = (() => {
   const moor=()=>sceneState.homestead?.home?'cove':region;
   let siteList=[],siteSignature='';
   function stations(){
+    if(sceneName==='overland'){
+      const key=[Math.floor(px/4),Math.floor(pz/4),sceneState.privateOpen].join('/');
+      if(key!==siteSignature){
+        siteSignature=key;siteList=Overland.stations(px,pz,sceneState.privateOpen);
+      }
+      return siteList;
+    }
     const q=sceneState.projects,signature=[sceneName,region,moor(),q?.nursery,q?.loft,sceneState.critter?.family,sceneState.homestead?.forest,sceneState.homestead?.basin,sceneState.surveys?.basin].join('/');
     if(signature!==siteSignature){
       siteSignature=signature;
@@ -102,6 +109,7 @@ window.World = (() => {
         const layout=Moorings.plans[moor()]||Moorings.plans.coast;
         layout.forEach(([x,z],i)=>Object.assign(siteList[i],{x,z}));
         siteList.push({id:'ship',name:'Windlass gangway',x:2,z:-19});
+        siteList.push({id:'trailhead',name:'Landward trailhead',x:-2,z:11});
         if(sceneState.critter)siteList.push({id:'critter',name:sceneState.critter.family+'’s perch',x:5,z:7});
         siteList.push({id:'basket',name:'Partner’s basket',x:-4,z:5});
         if(moor()==='cove')siteList.push({id:'kettle',name:'Kit’s kettle',x:-12,z:-15});
@@ -111,6 +119,7 @@ window.World = (() => {
         siteList.push({id:'shoreWatch',name:'Shore field marker',x:-9,z:3});
         siteList.push({id:'shoreKeeper',name:'Harbor keeper',x:-8,z:13});
       }
+      if(sceneName!=='ranch'&&Mischara.docks[sceneName])siteList.push({id:'trailhead',name:'Overland trailhead',x:2,z:6});
       const school=Homesteads.schools[sceneName];
       if(school){
         siteList.push({id:'school',name:school.name,x:school.lodge[0],z:school.lodge[1]});
@@ -133,19 +142,24 @@ window.World = (() => {
     return path.length>0;
   }
   function companionSite(){return {id:'companion',name:sceneState.partner?.name||'Partner',x:partnerX,z:partnerZ};}
-  const bounds=()=>sceneName==='amber'?[-44,44,-43,22]:fieldChart?[-78,78,-69,42]:sceneName==='ranch'?[-28,28,-20,22]:[-21,21,-15,19];
+  const bounds=()=>sceneName==='overland'?[px-200,px+200,-359,359]:sceneName==='amber'?[-44,44,-43,22]:fieldChart?[-78,78,-69,42]:sceneName==='ranch'?[-28,28,-20,22]:[-21,21,-15,19];
   function walkTo(point){
-    waypoints=point?TrailNavigation.route({x:px,z:pz},point,obstacles,bounds()):[];
+    if(point&&sceneName==='overland'&&!Overland.dry(point.x,point.z)){waypoints=[];return false;}
+    waypoints=point?TrailNavigation.route({x:px,z:pz},point,obstacles,bounds(),sceneName==='overland'?Overland.clear:null):[];
     return waypoints.length>0;
   }
-  function groundAt(x,y){
+  function rayAt(x,y){
     if(!rayView)return null;
     const {eye,at,fov,aspect}=rayView,forward=unit(sub(at,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
     const v=Math.tan(fov/2),u=(2*x/dims[0]-1)*v*aspect,w=(1-2*y/dims[1])*v;
-    return TrailNavigation.ground(eye,unit(forward.map((n,i)=>n+right[i]*u+up[i]*w)),height,bounds());
+    return unit(forward.map((n,i)=>n+right[i]*u+up[i]*w));
+  }
+  function groundAt(x,y){
+    const ray=rayAt(x,y);
+    return ray?TrailNavigation.ground(eye,ray,height,bounds()):null;
   }
   let buffers={},uniform={},skyUniform={},dims=[0,0],forest=false,detail=true,companionStride=0;
-  const height=(x,z)=>sceneName==='battle'||sceneName==='shrine'?0:
+  const height=(x,z)=>sceneName==='overland'?Overland.relief(x,z):sceneName==='battle'||sceneName==='shrine'?0:
     (sceneName==='ranch'&&moor()==='cove'?-3.1*clamp((-z-15)/7,0,1):0)+.24*Math.sin(x*.24)+.2*Math.cos(z*.36+x*.12)+.16*Math.sin(x*.42-z*.2)+
     (sceneName==='coast'||sceneName==='forest'?1.85*Math.exp(-((x+11)**2+(z+6)**2)/45):(window.Frontiers?.relief(sceneName,x,z)||0));
   const terrainCol=(x,z,r)=>sceneName==='ranch'&&moor()==='cove'?mix('#e8c48b','#fff0ba',r*.4+.28):mix(theme?.ground[0]||(forest?'#648e5a':'#9fbf67'),theme?.ground[1]||(forest?'#97b976':'#c5cc77'),clamp(.45+.24*Math.sin(z*.37)+r*.36,0,1));
@@ -267,7 +281,7 @@ window.World = (() => {
     m.pose=null;
   }
   function kit(field=false){
-    const art={height,path,tree,cottage,fir,boat,island,person,bunting,pennant};
+    const art={height,path,tree,cottage,fir,boat,island,person,bunting,pennant,solid:(x,z,r)=>obstacles.push({x,z,r})};
     if(field){
       for(const [kind,radius] of [['fir',1.2],['tree',1.55],['cottage',1.9]]){
         const draw=art[kind];
@@ -468,19 +482,25 @@ window.World = (() => {
   const demo={...wildlife.profile('Brindleap'),temperament:'Curious'};
   const guardian={rig:'shell',family:'Tollback',form:'Tollback',color:'#528f87',accent:'#edbb70'};
   function scene(name,state={}){
+    clearLandscape();
     raising=null;
     mounted=false;inspection=null;affectionUntil=0;sceneName=name;sceneState=state;region=name==='title'?'coast':state.region||'coast';theme=Frontiers.styles[region]||Frontiers.coastStyle(Mischara.ports[region]);forest=region==='forest';waypoints=[];nearItem=null;siteSignature='';rayView=null;
     fieldChart=name==='amber'?[]:Frontiers.chart(name,state.atlasSeed||0);
     const projects=state.projects;const projectKey=projects?[projects.nursery,projects.loft,projects.float].join('.'):'base';
     const key=name+'/'+moor()+'/'+projectKey+'/'+region+'/'+(fieldChart?state.atlasSeed:0)+'/'+(state.surveys?.[region]||'')+(name==='amber'?'/'+state.amber:'')+(name==='battle'?'/'+(state.battle?.kind==='boss'?'bell':'ring'):'');
-    if(sceneKey!==key){
+    if(name==='overland'){
+      obstacles.length=0;cameraScenery.length=0;
+    }else if(sceneKey!==key||sceneKey==='overland'){
       const m=new Mesh(),rand=rng(817+(forest?100:0)+(fieldChart?(state.atlasSeed||0):0));obstacles.length=0;cameraScenery.length=0;props(m,rand);
       if(name!=='battle'&&name!=='shrine')meadow(m,rand,name==='title');
+      if(Mischara.docks[name])pennant(m,3.1,height(3.1,6),6,2.5,'#ca6947');
+      if(name==='ranch')pennant(m,-3.1,height(-3.1,11),11,2.5,'#ca6947');
       if(name==='shrine'){island(m,0,0,7,5,-.25,-4,'#aabd83',rand);}
       background(m,rand);staticCount=uploadGeometry(m,buffers.land,true);
       surface.bake(buffers.land,()=>triangles(buffers.land,staticCount),state.touch?512:1024);sceneKey=key;
       if(waterBoat)release(waterBoat.buf);waterBoat=null;if(name==='coast'){const boatMesh=new Mesh();boat(boatMesh,0,0,0,1.25,0,palette.teal);waterBoat=cacheMesh(boatMesh);}
     }
+    if(name==='overland')sceneKey='overland';
     const beachArrival=name==='ranch'&&moor()==='cove';
     px=beachArrival?-10:0;pz=beachArrival?-17:name==='ranch'?5.7:9;py=0;velY=0;grounded=true;look=0;pitch=.09;partnerX=px+1.1;partnerZ=pz+.25;partnerAngle=Math.PI;facing=Math.PI;stepPhase=0;epoch=0;
   }
@@ -523,6 +543,40 @@ window.World = (() => {
     gl.uniform1f(uniform.flash,flash);gl.uniform1f(uniform.staticMesh,buf===buffers.land?1:0);triangles(buf,count,buf===buffers.land);
   }
   function cacheMesh(m){const buf=gl.createBuffer();return {buf,count:uploadGeometry(m,buf)};}
+  const tiles=new Map();
+  let streaming={},activeCell='',landRegion='';
+  function clearLandscape(){
+    for(const t of tiles.values())release(t.buf);
+    tiles.clear();activeCell=landRegion='';
+  }
+  function drawLandscape(){
+    const size=Overland.tile,cx=Math.floor(px/size),cz=Math.floor(pz/size);
+    const key=cx+'/'+cz,planes=Geometry.frustum(cam),visible=[];
+    for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++){
+      const x=cx+dx,z=cz+dz,k=x+'/'+z;
+      if(Geometry.visible({lo:[x*size-7,-3,z*size-7],hi:[(x+1)*size+7,32,(z+1)*size+7]},planes)||Math.abs(dx)+Math.abs(dz)<=1)
+        visible.push({x,z,k,d:dx*dx+dz*dz});
+    }
+    visible.sort((a,b)=>a.d-b.d);
+    let built=0,draws=0,triangles=0;
+    for(const cell of visible){
+      let t=tiles.get(cell.k);
+      if(!t){
+        if(built>=2)continue;
+        const {mesh,solids}=Landscape.build(cell.x,cell.z);
+        t={...cacheMesh(mesh),solids,x:cell.x,z:cell.z};tiles.set(cell.k,t);built++;
+      }
+      // Touch the entry so eviction keeps the current view.
+      tiles.delete(cell.k);tiles.set(cell.k,t);
+      draw(t.buf,t.count);draws++;triangles+=t.count/3;
+    }
+    while(tiles.size>72){const [k,t]=tiles.entries().next().value;release(t.buf);tiles.delete(k);}
+    if(built||activeCell!==key){
+      activeCell=key;obstacles.length=0;
+      for(const t of tiles.values())if(Math.abs(t.x-cx)<=1&&Math.abs(t.z-cz)<=1)obstacles.push(...t.solids);
+    }
+    streaming={cached:tiles.size,built,draws,triangles};
+  }
   const modelCache=new Map(), raisingProps=new Map();
   let raising=null;
   function raisingPerformance(kind='idle', stat='POW'){
@@ -587,6 +641,12 @@ window.World = (() => {
     const n=hypot(dx,dz);
     if(n>.08){const amount=dt*v/Math.max(n,1);let nx=px+dx*amount,nz=pz+dz*amount;
       for(const o of obstacles){const delta=hypot(nx-o.x,nz-o.z);if(delta<o.r+.27&&delta>.0001){nx=o.x+(nx-o.x)*(o.r+.27)/delta;nz=o.z+(nz-o.z)*(o.r+.27)/delta;}}
+      if(sceneName==='overland'&&!Overland.dry(nx,nz)){
+        if(Overland.dry(nx,pz))nz=pz;
+        else if(Overland.dry(px,nz))nx=px;
+        else{nx=px;nz=pz;}
+        if(target)waypoints=[];
+      }
       const [xmin,xmax,zmin,zmax]=bounds();px=clamp(nx,xmin,xmax);pz=clamp(nz,zmin,zmax);facing=Math.atan2(dx,dz);stepPhase+=dt*v*2.3;
     }
     if(i.jump&&grounded){velY=5.8;grounded=false;}
@@ -602,10 +662,14 @@ window.World = (() => {
         const goal=inspection.path[0]||inspection.site;tx=goal.x;tz2=goal.z;
       }
     }
+    if(sceneName==='overland'&&!Overland.dry(tx,tz2)){tx=px;tz2=pz;}
     const gap=hypot(tx-partnerX,tz2-partnerZ),speed=Math.min(8,gap*(temp==='Watchful'?5:3.8));
     if(gap>.10){const f=Math.min(1,dt*speed/gap);partnerX=lerp(partnerX,tx,f);partnerZ=lerp(partnerZ,tz2,f);partnerAngle=Math.atan2(tx-partnerX,tz2-partnerZ);}
     else if(temp==='Bold'&&nearItem?.id==='rival'){partnerAngle=Math.atan2(nearItem.x-partnerX,nearItem.z-partnerZ);}
-    else if(temp==='Watchful')partnerAngle=Math.atan2(px-partnerX,pz-partnerZ);
+    else if(temp==='Watchful'||sceneName==='overland'){
+      const toward=Math.atan2(px-partnerX,pz-partnerZ);
+      partnerAngle+=Math.atan2(Math.sin(toward-partnerAngle),Math.cos(toward-partnerAngle))*Math.min(1,dt*3);
+    }
     companionSpeed=speed;companionStride+=dt*(speed>.25?Math.max(4,speed*2):1.5);
     if(mounted){partnerX=px;partnerZ=pz;partnerAngle=facing;companionSpeed=n*v;companionStride=stepPhase;}
     let next=null,best=2.0;
@@ -629,7 +693,11 @@ window.World = (() => {
     const factor=resolution(dt,state.quality);const w=Math.max(2,Math.round(canvas.clientWidth*factor)),h=Math.max(2,Math.round(canvas.clientHeight*factor));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
     anim+=dt;epoch+=dt;sceneState=state;detail=state.quality==='high';
-    const free=!!sceneSites(sceneName),walk=free&&!raising&&movement(dt,i);
+    const land=sceneName==='overland',free=land||!!sceneSites(sceneName),walk=free&&!raising&&movement(dt,i);
+    if(land){
+      const local=Overland.district(px,pz);
+      if(landRegion!==local.region){landRegion=local.region;theme=Frontiers.styles[landRegion]||Frontiers.coastStyle(Mischara.ports[landRegion]);}
+    }
     if(raising)raising.time+=dt;
     const b=state.battle;let at,fov=.88;const poses=b?['player','enemy'].map(side=>DuelArt.pose(b,b[side],side,anim)):null;
     if(sceneName==='title'){eye=[2.25,3.8,16.5];at=[.1,2.9,-8];fov=.94;}
@@ -669,7 +737,7 @@ window.World = (() => {
     cam=cameraMatrix(eye,at,w/h,fov);dims=[canvas.clientWidth,canvas.clientHeight];surface.begin(w,h);
     gl.clearColor(.58,.8,.82,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);gl.useProgram(prog);gl.uniformMatrix4fv(uniform.vp,false,cam);gl.uniformMatrix4fv(uniform.lightVP,false,surface.lightVP);
-    gl.uniform1i(uniform.shadeMap,0);gl.uniform1f(uniform.detail,detail?1:0);
+    gl.uniform1i(uniform.shadeMap,0);gl.uniform1f(uniform.detail,detail&&!land?1:0);
     let groundA=[px,height(px,pz),pz,1.02],groundB=[partnerX,height(partnerX,partnerZ),partnerZ,1.08];
     if(sceneName==='battle'&&poses){groundA=[poses[0].x,.09,poses[0].z,1.7];groundB=[poses[1].x,.09,poses[1].z,b.kind==='boss'?2.25:1.63];}
     if(raising){groundA=[raising.x-.92,height(raising.x-.92,raising.z),raising.z-.15,1];groundB=[raising.x+.7,height(raising.x+.7,raising.z),raising.z,1.08];}
@@ -677,7 +745,7 @@ window.World = (() => {
     if(sceneName==='shrine')groundA=groundB=[0,sealHeight*shrineScale,0,1.02];
     gl.uniform4fv(uniform.groundA,groundA);gl.uniform4fv(uniform.groundB,groundB);
     gl.uniform3fv(uniform.eye,eye);gl.uniform3fv(uniform.fog,theme?.fog||[.80,.87,.79]);gl.uniform1f(uniform.time,anim);
-    draw(buffers.land,staticCount);
+    if(land)drawLandscape();else draw(buffers.land,staticCount);
     const mon=state.partner || demo;
     if(sceneName==='title'){
       actor(human,4,8.55,-2.6,1.34,anim,false,'human');actor(demo,5.45,8.7,-.55,1.52,anim,false);
@@ -708,6 +776,17 @@ window.World = (() => {
       if(effects.v.length)draw(buffers.fx,upload(effects,buffers.fx,gl.DYNAMIC_DRAW));
     }else if(raising){
       raisingActors(mon,raising);
+    }else if(land){
+      for(const site of stations()){
+        if(hypot(px-site.x,pz-site.z)>26)continue;
+        const e=Overland.entry(site.port);
+        if(site.kind==='village')actor({...human,color:Landscape.palettes[e.data[5]][4]},site.x+.85,site.z-.45,1.15,.96,anim,false,'human');
+        if(site.kind==='habitat'){
+          const wild=wildlife.profile(e.region==='basin'?'Charjo':Mischara.ports[e.region].breed||wildlife.wild[e.region],e.region);
+          if(wild){const t=anim*.41;actor(wild,site.x+1.65*Math.sin(t),site.z+1.35*Math.cos(t),t+1.57,1.17,anim*3,true);}
+        }
+      }
+      drawTravellers(mon,walk);
     }else if(free){
       Shipyard.actors(sceneName,state.projects,anim,epoch,{height,actor});
       if(sceneName!=='ranch'){
@@ -752,26 +831,33 @@ window.World = (() => {
     });
   }
   function siteAt(x,y){
-    let pick=null,nearest=25;
+    const ray=rayAt(x,y);if(!ray)return null;
+    let pick=null,nearest=Infinity;
     for(const site of [...stations(),...(sceneState.partner?[companionSite()]:[])]){
-      const d=hypot(site.x-px,site.z-pz);if(d>nearest||site.secret&&d>4)continue;
-      const ground=height(site.x,site.z),foot=project(site.x,ground,site.z),head=project(site.x,ground+1.9,site.z);
-      if(!head||!foot||y<head.y-4||y>foot.y+3)continue;
-      const mix=clamp((y-head.y)/Math.max(1,foot.y-head.y),0,1);
-      if(Math.abs(x-lerp(head.x,foot.x,mix))>clamp((foot.y-head.y)*.22,12,30))continue;
-      pick=site;nearest=d;
+      if(hypot(site.x-px,site.z-pz)>(site.secret?4:25))continue;
+      const companion=site.id==='companion',ry=companion?.59:1.13,r=companion?.66:.81;
+      const offset=[(eye[0]-site.x)/r,(eye[1]-height(site.x,site.z)-ry)/ry,(eye[2]-site.z)/r];
+      const dir=[ray[0]/r,ray[1]/ry,ray[2]/r],a=dot(dir,dir),b=dot(dir,offset),disc=b*b-a*(dot(offset,offset)-1);
+      if(disc<0)continue;
+      const t=(-b-Math.sqrt(disc))/a;
+      if(t>.1&&t<nearest){nearest=t;pick=site;}
+    }
+    if(pick)for(let t=.3;t<nearest;t+=.35){
+      const x=eye[0]+ray[0]*t,z=eye[2]+ray[2]*t,y=eye[1]+ray[1]*t;
+      if(y<height(x,z))return null;
+      if(obstacles.some(o=>hypot(x-o.x,z-o.z)<o.r&&hypot(pick.x-o.x,pick.z-o.z)>o.r+.6&&y<height(o.x,o.z)+Math.min(3,o.r*3)))return null;
     }
     return pick;
   }
   function restore(p){if(!p)return;px=p.x;pz=p.z;look=p.yaw||0;partnerX=px+1;partnerZ=pz+.5;}
   function recover(state){
     const here={x:px,z:pz,yaw:look},name=sceneName;
-    modelCache.clear();waterBoat=rotorMesh=bellBody=null;sceneKey='';buffers={};
+    tiles.clear();modelCache.clear();waterBoat=rotorMesh=bellBody=null;sceneKey='';buffers={};
     init(canvas,nearCallback);scene(name,state);restore(here);
   }
   return {Mesh,cameraMatrix,init,scene,raisingPerformance,endRaisingPerformance:()=>{raising=null;},tick:render,tide:()=>Shipyard.tide(anim),near:()=>nearItem,stations,markers,project,
     guide:id=>walkTo(stations().find(s=>s.id===id)),walkTo,groundAt,siteAt,stopWalking:()=>{waypoints=[];},
     destination:()=>waypoints.at(-1),floorPoint:(x,z)=>project(x,height(x,z)+.12,z),
-    canRide,mounted:()=>mounted,toggleRide:()=>{inspection=null;mounted=canRide()&&!mounted;return mounted;},
+    landscapeStats:()=>({...streaming}),canRide,mounted:()=>mounted,toggleRide:()=>{inspection=null;mounted=canRide()&&!mounted;return mounted;},
     investigate,pet:()=>{inspection=null;affectionUntil=anim+1.5;},position:()=>({x:px,z:pz,yaw:look}),restore,recover,setQuality:q=>{detail=q==='high';}};
 })();

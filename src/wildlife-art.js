@@ -14,7 +14,65 @@ const WildlifeArt=(()=>{
     seal:[.38,.66,.37,.28,.13,.06,.30]
   };
   const ink='#28383d', cream='#fff2d5';
+  // A continuous coat loft joins the haunch, shoulder, forehead and muzzle.
+  // Each cross section specifies depth, center height and two radii.
+  function coatLoft(m,sections,top,underside){
+    const rings=sections.map(([z,y,w,h])=>Array.from({length:12},(_,i)=>{
+      const a=i*Math.PI/6;return [Math.sin(a)*w,y+Math.cos(a)*h,z];
+    }));
+    for(let i=1;i<rings.length;i++)for(let j=0;j<12;j++){
+      const k=(j+1)%12;
+      m.quad(rings[i-1][j],rings[i][j],rings[i][k],rings[i-1][k],j>=4&&j<8?underside:top);
+    }
+  }
+  function benchmark(m,p,gait,walk,gesture){
+    const newt=p.family==='Charjo',snow=p.coat==='snow',fin=p.coat==='estuary';
+    const lift=walk?Math.abs(Math.sin(gait))*(newt?.04:.063):.014*Math.sin(gait);
+    const tuck=(gesture?.frame||0)*.013,breath=lift-tuck;
+    const top=p.color,light=snow?'#eef0e5':newt?p.accent:'#dbaf79',shade=snow?'#92afc0':newt?'#724b43':'#966752';
+    const shape=newt?[[-1.28,.22,.015,.025],[-.88,.28,.14,.13],[-.49,.35,.29,.24],[.02,.42,.35,.29],[.35,.48,.32,.25],[.56,.52,.38,.22],[.78,.46,.26,.14],[.88,.47,.018,.02]]:
+      [[-.89,.51,.02,.045],[-.73,.56,.37,.36],[-.48,.61,.50,.44],[-.04,.62,.53,.45],[.26,.66,.47,.42],[.48,.78,.40,.34],[.65,.77,.35,.28],[.83,.65,.32,.21],[.97,.63,.22,.13],[1.01,.63,.025,.035]];
+    m.material=8;coatLoft(m,shape.map(([z,y,w,h])=>[z,y+breath,w*(snow?1.13:1),h*(snow?1.16:1)]),top,light);
+    for(const s of [-1,1]){
+      for(const row of [-1,1]){
+        const stride=walk?.16*Math.sin(gait+s*row*Math.PI/2):0,z=row*(newt?.36:.43),x=s*(newt?.33:.30);
+        const toe=.085+Math.max(0,stride)*.57;
+        m.pole([x,(newt?.32:.48)+breath,z],[x*(newt?1.50:1.02),toe+.04,z+stride],newt?.082:.145,shade,7,newt?.052:.105);
+        m.blob(x*(newt?1.50:1.02),toe,z+stride+.06,newt?.10:snow?.173:.14,.087,newt?.13:.17,newt?light:shade,8,3);
+      }
+      const ey=newt?.56:.86,ex=newt?.292:.295,ez=newt?.646:.625;
+      const blink=!walk&&Math.cos(gait)<-.94;
+      m.blob(s*ex,ey+breath,ez,.073,blink?.019:newt?.073:.066,.065,ink,10,4);
+      if(!blink)m.blob(s*(ex+.040),ey+breath+.025,ez+.048,.020,.022,.014,cream,6,3);
+      if(newt){
+        // A folded fan opens on the cast. Estuary membranes extend past the shoulders.
+        const span=(fin?.47:.32)+tuck*.9+.035*Math.sin(gait);
+        const root=[s*.26,.50+breath,.42];
+        for(let j=0;j<4;j++){
+          const ray=k=>[s*(.31+Math.sin((k+1)*.56)*span),.66+breath-k*.075,.48-k*.15];
+          m.tri(root,ray(j),ray(j+1),j%2?light:shade);
+          m.pole(root,ray(j),.013,light,4,.005);
+        }
+        for(let i=0;i<3;i++)m.blob(s*(.28-i*.035),.59+breath-i*.04,.21-i*.25,.042,.028,.083,light,7,3);
+      }else{
+        const ey=1.045+breath,ex=s*(snow?.32:.30);
+        m.blob(ex,ey,.38,.11,snow?.101:.134,.080,shade,9,4,s*.022);
+        m.blob(ex,ey+.012,.44,.073,.079,.032,snow?'#c2b2ae':'#e4aa83',8,3);
+        m.blob(s*.112,.695+breath,.952,.044,.026,.029,ink,7,3);
+        for(let k=0;k<3;k++)m.blob(s*(.27+k*.024),.643+breath+k*.009,.845-k*.045,.014,.011,.016,shade,5,3);
+        if(snow)for(let j=0;j<3;j++)m.blob(s*(.44-j*.03),.67+breath+j*.065,-.01+j*.12,.145,.17,.18,j===1?light:top,8,4);
+      }
+    }
+    if(newt&&fin){
+      m.tri([0,.42+breath,-.4],[0,.58+breath,-1.05],[0,.21+breath,-1.23],light);
+    }else if(!newt&&!snow){
+      const sway=.04*Math.sin(gait);
+      m.tri([-.14,.98+breath,-.28],[.11+sway,1.17+breath,-.44],[.17,1.02+breath,-.15],'#ce7545');
+      m.tri([-.14,.98+breath,-.28],[.17,1.02+breath,-.15],[.24,.99+breath,-.10],'#edbc65');
+    }
+  }
   function draw(m,p,gait,walk,gesture){
+    if(p.family==='Napybara'||p.family==='Charjo'){benchmark(m,p,gait,walk,gesture);return;}
     const [w,l,y,h,muzzle,ear,tail]=anatomy[p.body];
     const kind=p.body,feature=p.feature,coat=p.color,accent=p.accent,snow=p.coat==='snow';
     const neck=['deer','goat','bird','owl'].includes(kind)?.22:.065;
@@ -82,11 +140,16 @@ const WildlifeArt=(()=>{
     }
     if(winged){
       for(const side of [-1,1]){
-        const span=kind==='moth'?.79:.48, lift=(walk?Math.sin(gait)*.15:0)+effort*.21;
+      const span=kind==='moth'?.79:.48, lift=(walk||kind==='moth'?Math.sin(gait)*.15:0)+effort*.21;
         const root=[side*w*.81,bodyY+.05,.10],tip=[side*(w+span),bodyY+.22+lift,-.36];
         fin(root,tip,[side*(w*.60),bodyY-.13,-l*.95],accent);
         fin(root,[side*(w+span*.82),bodyY+.31+lift,.02],tip,coat);
-        if(kind==='moth')ball(side*(w+span*.47),bodyY+.205+lift*.57,-.29,.107,.074,.13,ink,8);
+        if(kind==='moth'){
+          const lower=[side*(w+span*.60),bodyY-.03+lift*.40,-.62];
+          fin(root,tip,lower,accent);fin(root,lower,[side*w,bodyY-.12,-.41],coat);
+          ball(side*(w+span*.47),bodyY+.205+lift*.57,-.29,.119,.060,.135,ink,8);
+          ball(side*(w+span*.47),bodyY+.235+lift*.57,-.28,.068,.039,.082,cream,7);
+        }
       }
     }
     if(swimmer){
@@ -127,7 +190,7 @@ const WildlifeArt=(()=>{
   function portrait(canvas,profile,mesh){
     const ctx=canvas.getContext('2d');
     if(!ctx)return;
-    const {width,height}=canvas,angle=-.65;
+    const {width,height}=canvas,angle=-.56;
     mesh.at(0,0,0,angle,1);
     draw(mesh,profile,0,false,null);
     const points=[],triangles=[];
@@ -140,11 +203,18 @@ const WildlifeArt=(()=>{
     }
     const low=[Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1]))];
     const high=[Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))];
-    const scale=Math.min((width-26)/(high[0]-low[0]),(height-25)/(high[1]-low[1]));
-    const x=width/2-scale*(low[0]+high[0])/2,y=height/2-scale*(low[1]+high[1])/2;
-    ctx.fillStyle='#c2d8c5';ctx.fillRect(0,0,width,height);
-    ctx.strokeStyle='#6a91794c';
-    for(let radius=28;radius<width;radius+=18){ctx.beginPath();ctx.arc(width/2,height/2,radius,0,Math.PI*2);ctx.stroke();}
+    const scale=Math.min(width*.82/(high[0]-low[0]),height*.74/(high[1]-low[1]));
+    const x=width/2-scale*(low[0]+high[0])/2,y=height*.51-scale*(low[1]+high[1])/2;
+    const cold=profile.coat==='snow',kiln=profile.biome==='basin',sky=ctx.createLinearGradient(0,0,width*.28,height);
+    sky.addColorStop(0,cold?'#aac8da':kiln?'#e2b990':'#accaab');sky.addColorStop(.72,cold?'#f1ecde':kiln?'#f8dfab':'#f3dfad');
+    sky.addColorStop(1,cold?'#96b8be':kiln?'#c99e75':'#a7bc89');ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
+    ctx.fillStyle='#fff3c9a8';ctx.beginPath();ctx.arc(width*.77,height*.22,height*.14,0,Math.PI*2);ctx.fill();
+    for(let i=0;i<2;i++){
+      const base=height*(.55+i*.21);ctx.fillStyle=i?'#788d7d50':'#9cae9e70';ctx.beginPath();ctx.moveTo(0,height);
+      for(let j=0;j<=8;j++)ctx.lineTo(j*width/8,base-Math.sin(j*1.43+i)*height*.065);
+      ctx.lineTo(width,height);ctx.fill();
+    }
+    ctx.fillStyle='#515a5433';ctx.beginPath();ctx.ellipse(width*.51,y+high[1]*scale-2,width*.29,height*.038,0,0,Math.PI*2);ctx.fill();
     for(const {vertices,color} of triangles.sort((a,b)=>a.depth-b.depth)){
       ctx.fillStyle=ctx.strokeStyle='rgb('+color.join(',')+')';
       ctx.beginPath();vertices.forEach(([px,py],i)=>i?ctx.lineTo(x+px*scale,y+py*scale):ctx.moveTo(x+px*scale,y+py*scale));

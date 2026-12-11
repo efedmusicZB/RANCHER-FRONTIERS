@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const read = (file) => readFile(path.join(root, 'src', file), 'utf8');
-const scripts = ['convoy.js', 'homesteads.js', 'commissions.js', 'wildlife.js', 'mischara.js', 'planet.js', 'career.js', 'voyage.js', 'models.js', 'wildlife-art.js', 'geometry.js', 'surface.js', 'frontiers.js', 'shipyard.js', 'arena.js', 'duel-art.js', 'navigation.js', 'moorings.js', 'raising-art.js', 'world.js', 'sea-view.js', 'audio.js', 'duel-hud.js', 'battle.js', 'journal.js', 'title.js', 'touch.js', 'main.js'];
+const read = async (file) => (await readFile(path.join(root, 'src', file), 'utf8')).replace(/\r\n/g,'\n');
+const scripts = ['convoy.js', 'homesteads.js', 'commissions.js', 'wildlife.js', 'mischara.js', 'planet.js', 'overland.js', 'landscape.js', 'career.js', 'voyage.js', 'models.js', 'wildlife-art.js', 'geometry.js', 'surface.js', 'frontiers.js', 'shipyard.js', 'arena.js', 'duel-art.js', 'navigation.js', 'moorings.js', 'raising-art.js', 'world.js', 'sea-view.js', 'audio.js', 'duel-hud.js', 'battle.js', 'journal.js', 'title.js', 'touch.js', 'main.js'];
 const styles = ['game.css', 'title.css', 'battle.css', 'journal.css', 'mobile.css', 'voyage.css'];
 const css = (await Promise.all(styles.map(read))).join('\n');
 const js = (await Promise.all(scripts.map(read))).join('\n;\n').replace(/<\/script/gi, '<\\/script');
